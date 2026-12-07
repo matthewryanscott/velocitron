@@ -143,3 +143,5 @@ python3 tools/layer_lint.py
 ```
 
 CI runs that command. It exits non-zero and prints each illegal edge.
+Planted defects for this lint live in `tools/gate_fixtures/layer_lint/`.
+See [CONTRIBUTING.md](../CONTRIBUTING.md).

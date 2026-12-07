@@ -1,0 +1,9 @@
+layers:
+  engine:
+    python: velocitron_engine
+    typescript: "@velocitron/engine"
+    allow: []
+  viz:
+    python: velocitron_viz
+    typescript: "@velocitron/viz"
+    allow: [engine]

@@ -1,0 +1,10 @@
+{
+  "diagnostic": {
+    "code": "PN000",
+    "message": "planted mismatch"
+  },
+  "source": {
+    "sourceId": "gate.petrinet",
+    "text": "net gate \"Gate\"\n\n(ready) -item-> [go] -item-> (done)\n\n[go] handler \"go\"\n\nmarking initial (ready) <- $missing\n"
+  }
+}

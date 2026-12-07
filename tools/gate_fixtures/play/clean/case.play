@@ -1,0 +1,6 @@
+play gate "One step"
+net "gate.petrinet"
+marking initial
+
+fire [go]
+expect (done) count 1

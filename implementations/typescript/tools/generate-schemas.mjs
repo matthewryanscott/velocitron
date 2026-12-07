@@ -5,7 +5,20 @@ import Ajv2020 from "ajv/dist/2020.js";
 import standaloneCode from "ajv/dist/standalone/index.js";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const repositoryRoot = resolve(packageRoot, "../..");
+const defaultRoot = resolve(packageRoot, "../..");
+
+function option(name) {
+  const index = process.argv.indexOf(name);
+  if (index === -1) return undefined;
+  const value = process.argv[index + 1];
+  if (value === undefined || value.startsWith("--")) {
+    throw new Error(`${name} needs a path`);
+  }
+  return value;
+}
+
+const repositoryRootArg = option("--repository-root");
+const repositoryRoot = repositoryRootArg ? resolve(repositoryRootArg) : defaultRoot;
 const generatedRoot = resolve(
   repositoryRoot,
   "packages/petrinet/typescript/src/generated",
@@ -20,7 +33,7 @@ const inputs = [
 // The browser-seam forbidden-token inventory is the single shared source of truth
 // (see tools/browser-seam-inventory.json); do not embed a local token copy here.
 const browserSeamInventory = JSON.parse(
-  await readFile(resolve(repositoryRoot, "tools/browser-seam-inventory.json"), "utf8"),
+  await readFile(resolve(defaultRoot, "tools/browser-seam-inventory.json"), "utf8"),
 );
 const forbiddenBrowserSeamTokens = browserSeamInventory.tokens.map(
   ({label, pattern}) => [label, new RegExp(pattern)],

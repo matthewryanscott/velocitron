@@ -1,0 +1,8 @@
+net gate "Gate"
+
+(ready) -item-> [go] -item-> (done)
+
+[go] handler "go"
+
+marking initial (ready) <- $item
+$item: item {}

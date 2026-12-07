@@ -9,6 +9,7 @@ Python and TypeScript checks cannot drift into two configs. See
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import re
@@ -28,6 +29,9 @@ _SKIP_DIRS = {
     "__pycache__",
     ".pytest_cache",
     "conformance",
+    # Planted-defect trees (tools/gate_fixtures) must not become layer edges
+    # if a copy ever lands under a package.
+    "gate_fixtures",
 }
 
 
@@ -373,14 +377,20 @@ def find_cycles(graph: Mapping[str, Iterable[str]]) -> list[tuple[str, ...]]:
     return found
 
 
-def lint(layers: dict[str, Layer] | None = None) -> list[str]:
-    catalog = layers if layers is not None else parse_layers(LAYERS_PATH.read_text(encoding="utf-8"))
+def lint(layers: dict[str, Layer] | None = None, *, root: Path | None = None) -> list[str]:
+    """Return layer-lint problems under ``root`` (the repository, unless a fixture is passed)."""
+    root = ROOT if root is None else root
+    catalog = (
+        layers
+        if layers is not None
+        else parse_layers((root / "layers.yaml").read_text(encoding="utf-8"))
+    )
     problems: list[str] = []
-    problems.extend(_declared_dependency_problems(catalog))
+    problems.extend(_declared_dependency_problems(catalog, root))
     py_graph: dict[str, set[str]] = {}
     ts_graph: dict[str, set[str]] = {}
-    problems.extend(_python_import_problems(catalog, py_graph))
-    problems.extend(_typescript_import_problems(catalog, ts_graph))
+    problems.extend(_python_import_problems(catalog, py_graph, root))
+    problems.extend(_typescript_import_problems(catalog, ts_graph, root))
     for cycle in find_cycles(py_graph):
         problems.append("runtime import cycle: " + " -> ".join((*cycle, cycle[0])))
     for cycle in find_cycles(ts_graph):
@@ -388,12 +398,12 @@ def lint(layers: dict[str, Layer] | None = None) -> list[str]:
     return problems
 
 
-def _python_roots(layer: Layer) -> list[tuple[Path, Path]]:
+def _python_roots(layer: Layer, root: Path) -> list[tuple[Path, Path]]:
     """Return ``(module root, scan root)`` pairs. The module root is the parent of the top package."""
     if layer.name == "spec":
-        base = ROOT / "packages" / "spec"
+        base = root / "packages" / "spec"
     elif layer.python:
-        base = ROOT / "packages" / layer.name / "python"
+        base = root / "packages" / layer.name / "python"
     else:
         return []
     pairs = [(base / "src", base / "src")]
@@ -404,26 +414,28 @@ def _python_roots(layer: Layer) -> list[tuple[Path, Path]]:
     return [(module_root, scan) for module_root, scan in pairs if scan.is_dir()]
 
 
-def _typescript_roots(layer: Layer) -> list[Path]:
+def _typescript_roots(layer: Layer, root: Path) -> list[Path]:
     if layer.name == "spec":
-        return [ROOT / "packages" / "spec"]
+        return [root / "packages" / "spec"]
     if layer.typescript:
-        base = ROOT / "packages" / layer.name / "typescript"
+        base = root / "packages" / layer.name / "typescript"
         return [path for path in (base / "src", base / "test") if path.is_dir()]
     return []
 
 
-def _python_import_problems(layers: dict[str, Layer], graph: dict[str, set[str]]) -> list[str]:
+def _python_import_problems(
+    layers: dict[str, Layer], graph: dict[str, set[str]], root: Path
+) -> list[str]:
     by_python = {layer.python: layer for layer in layers.values() if layer.python}
     problems: list[str] = []
     for layer in layers.values():
-        for module_root, scan in _python_roots(layer):
+        for module_root, scan in _python_roots(layer, root):
             for path in _python_files(scan):
                 module, is_package = _python_module(path, module_root)
                 try:
                     imports = python_imports(path.read_text(encoding="utf-8"), module, is_package)
                 except SyntaxError as exc:
-                    problems.append(f"{_rel(path)}:{exc.lineno}: syntax error: {exc.msg}")
+                    problems.append(f"{_rel(path, root)}:{exc.lineno}: syntax error: {exc.msg}")
                     continue
                 vendor = "_vendor" in path.parts
                 for item in imports:
@@ -443,7 +455,7 @@ def _python_import_problems(layers: dict[str, Layer], graph: dict[str, set[str]]
                             owner,
                             item.target,
                             public=item.target == owner.python,
-                            where=f"{_rel(path)}:{item.lineno}",
+                            where=f"{_rel(path, root)}:{item.lineno}",
                         )
                     )
                     if item.module_level and not item.type_only and owner.python:
@@ -451,18 +463,20 @@ def _python_import_problems(layers: dict[str, Layer], graph: dict[str, set[str]]
     return problems
 
 
-def _typescript_import_problems(layers: dict[str, Layer], graph: dict[str, set[str]]) -> list[str]:
+def _typescript_import_problems(
+    layers: dict[str, Layer], graph: dict[str, set[str]], root: Path
+) -> list[str]:
     by_name = {layer.typescript: layer for layer in layers.values() if layer.typescript}
     problems: list[str] = []
     for layer in layers.values():
-        entry = _ts_entry(layer)
-        for scan in _typescript_roots(layer):
+        entry = _ts_entry(layer, root)
+        for scan in _typescript_roots(layer, root):
             for path in _ts_files(scan):
-                node = _ts_node(path)
+                node = _ts_node(path, root)
                 try:
                     imports = typescript_imports(path.read_text(encoding="utf-8"))
                 except UnicodeError as exc:
-                    problems.append(f"{_rel(path)}: cannot read: {exc}")
+                    problems.append(f"{_rel(path, root)}: cannot read: {exc}")
                     continue
                 for item in imports:
                     if item.relative:
@@ -471,11 +485,11 @@ def _typescript_import_problems(layers: dict[str, Layer], graph: dict[str, set[s
                         resolved = _resolve_ts(path, item.target)
                         if resolved is None:
                             problems.append(
-                                f"{_rel(path)}:{item.lineno}: unresolved relative import {item.target}"
+                                f"{_rel(path, root)}:{item.lineno}: unresolved relative import {item.target}"
                             )
                             continue
-                        owner = _layer_containing(resolved, layers)
-                        target_node = _ts_node(resolved)
+                        owner = _layer_containing(resolved, layers, root)
+                        target_node = _ts_node(resolved, root)
                         if owner is None or owner.name == layer.name:
                             if (
                                 item.module_level
@@ -485,13 +499,13 @@ def _typescript_import_problems(layers: dict[str, Layer], graph: dict[str, set[s
                                 graph.setdefault(node, set()).add(target_node)
                             continue
                         problems.append(
-                            f"{_rel(path)}:{item.lineno}: {layer.name} imports {owner.name} "
+                            f"{_rel(path, root)}:{item.lineno}: {layer.name} imports {owner.name} "
                             "through a relative path instead of that package's public root"
                         )
                         if item.module_level and not item.type_only and entry and owner.typescript:
-                            other_entry = _ts_entry(owner)
+                            other_entry = _ts_entry(owner, root)
                             if other_entry:
-                                graph.setdefault(node, set()).add(_ts_node(other_entry))
+                                graph.setdefault(node, set()).add(_ts_node(other_entry, root))
                         continue
                     owner = _ts_layer(item.target, by_name)
                     if owner is None:
@@ -504,13 +518,13 @@ def _typescript_import_problems(layers: dict[str, Layer], graph: dict[str, set[s
                             owner,
                             item.target,
                             public=item.target == owner.typescript,
-                            where=f"{_rel(path)}:{item.lineno}",
+                            where=f"{_rel(path, root)}:{item.lineno}",
                         )
                     )
                     if item.module_level and not item.type_only:
-                        other_entry = _ts_entry(owner)
+                        other_entry = _ts_entry(owner, root)
                         if other_entry:
-                            graph.setdefault(node, set()).add(_ts_node(other_entry))
+                            graph.setdefault(node, set()).add(_ts_node(other_entry, root))
     return problems
 
 
@@ -527,21 +541,23 @@ def _edge_problems(source: Layer, owner: Layer, target: str, *, public: bool, wh
     return problems
 
 
-def _declared_dependency_problems(layers: dict[str, Layer]) -> list[str]:
+def _declared_dependency_problems(layers: dict[str, Layer], root: Path) -> list[str]:
     by_dist = {layer.python.replace("_", "-"): layer for layer in layers.values() if layer.python}
     by_npm = {layer.typescript: layer for layer in layers.values() if layer.typescript}
     problems: list[str] = []
     for layer in layers.values():
-        for path in _pyprojects(layer):
+        for path in _pyprojects(layer, root):
             text = path.read_text(encoding="utf-8")
             for lineno, name in _project_dependencies(text):
                 owner = by_dist.get(name)
                 if owner is None or owner.name == layer.name:
                     continue
                 problems.extend(
-                    _edge_problems(layer, owner, name, public=True, where=f"{_rel(path)}:{lineno}")
+                    _edge_problems(
+                        layer, owner, name, public=True, where=f"{_rel(path, root)}:{lineno}"
+                    )
                 )
-        for path in _package_jsons(layer):
+        for path in _package_jsons(layer, root):
             data = json.loads(path.read_text(encoding="utf-8"))
             for field in ("dependencies", "peerDependencies"):
                 for name in data.get(field, {}):
@@ -549,24 +565,30 @@ def _declared_dependency_problems(layers: dict[str, Layer]) -> list[str]:
                     if owner is None or owner.name == layer.name:
                         continue
                     problems.extend(
-                        _edge_problems(layer, owner, name, public=True, where=f"{_rel(path)}:1")
+                        _edge_problems(
+                            layer,
+                            owner,
+                            name,
+                            public=True,
+                            where=f"{_rel(path, root)}:1",
+                        )
                     )
     return problems
 
 
-def _pyprojects(layer: Layer) -> list[Path]:
+def _pyprojects(layer: Layer, root: Path) -> list[Path]:
     if layer.name == "spec":
-        path = ROOT / "packages" / "spec" / "pyproject.toml"
+        path = root / "packages" / "spec" / "pyproject.toml"
         return [path] if path.is_file() else []
-    path = ROOT / "packages" / layer.name / "python" / "pyproject.toml"
+    path = root / "packages" / layer.name / "python" / "pyproject.toml"
     return [path] if path.is_file() else []
 
 
-def _package_jsons(layer: Layer) -> list[Path]:
+def _package_jsons(layer: Layer, root: Path) -> list[Path]:
     if layer.name == "spec":
-        path = ROOT / "packages" / "spec" / "package.json"
+        path = root / "packages" / "spec" / "package.json"
         return [path] if path.is_file() else []
-    path = ROOT / "packages" / layer.name / "typescript" / "package.json"
+    path = root / "packages" / layer.name / "typescript" / "package.json"
     return [path] if path.is_file() else []
 
 
@@ -627,16 +649,16 @@ def _ts_layer(specifier: str, by_name: dict[str, Layer]) -> Layer | None:
     return best
 
 
-def _layer_containing(path: Path, layers: dict[str, Layer]) -> Layer | None:
+def _layer_containing(path: Path, layers: dict[str, Layer], root: Path) -> Layer | None:
     for layer in layers.values():
-        for scan in _typescript_roots(layer):
+        for scan in _typescript_roots(layer, root):
             if path.is_relative_to(scan):
                 return layer
     return None
 
 
-def _ts_entry(layer: Layer) -> Path | None:
-    for scan in _typescript_roots(layer):
+def _ts_entry(layer: Layer, root: Path) -> Path | None:
+    for scan in _typescript_roots(layer, root):
         for candidate in (scan / "index.ts", scan / "index.d.ts"):
             if candidate.is_file():
                 return candidate
@@ -664,9 +686,19 @@ def _resolve_ts(source: Path, specifier: str) -> Path | None:
     return None
 
 
+def _skipped(path: Path, root: Path) -> bool:
+    """True when ``path`` sits in a directory the scan ignores.
+
+    Names are matched under ``root``, so a checkout path that itself contains
+    one of them is still scanned. ``gate_fixtures`` is ignored only when a
+    copy lands inside a package.
+    """
+    return bool(_SKIP_DIRS.intersection(path.relative_to(root).parts))
+
+
 def _python_files(root: Path) -> Iterable[Path]:
     for path in sorted(root.rglob("*.py")):
-        if _SKIP_DIRS.intersection(path.parts):
+        if _skipped(path, root):
             continue
         yield path
 
@@ -677,7 +709,7 @@ def _ts_files(root: Path) -> Iterable[Path]:
             continue
         if path.suffix not in {".ts", ".tsx", ".mts"} and not path.name.endswith(".d.ts"):
             continue
-        if _SKIP_DIRS.intersection(path.parts):
+        if _skipped(path, root):
             continue
         if path.name.endswith(".d.ts") or path.suffix in {".ts", ".tsx", ".mts"}:
             yield path
@@ -692,20 +724,28 @@ def _python_module(path: Path, module_root: Path) -> tuple[str, bool]:
     return ".".join(parts), is_package
 
 
-def _ts_node(path: Path) -> str:
-    relative = path.relative_to(ROOT).as_posix()
+def _ts_node(path: Path, root: Path) -> str:
+    relative = path.relative_to(root).as_posix()
     if relative.endswith(".d.ts"):
         return relative[: -len(".d.ts")]
     return str(Path(relative).with_suffix(""))
 
 
-def _rel(path: Path) -> str:
-    return path.relative_to(ROOT).as_posix()
+def _rel(path: Path, root: Path) -> str:
+    return path.relative_to(root).as_posix()
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=ROOT,
+        help="repository root to scan (default: this checkout)",
+    )
+    args = parser.parse_args(argv)
     try:
-        problems = lint()
+        problems = lint(root=args.root)
     except ValueError as exc:
         print(f"layers.yaml: {exc}", file=sys.stderr)
         return 1

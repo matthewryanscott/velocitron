@@ -129,6 +129,20 @@ Document loading and the `velocitron-viz` command live in `velocitron-cli`.
 or a cross-layer import below the package root. When a new package lands,
 update the list as `docs/layers.md` describes.
 
+## Planted defects
+
+Every quality gate ships with a planted-defect fixture. The fixture plants
+one problem and lives under `tools/gate_fixtures/`, outside the trees the
+gates scan (`packages/`, `implementations/`, and the conformance corpus). A
+test runs the gate on that fixture and requires its diagnostic, and runs it
+on a clean fixture that must pass. A gate that stops reporting the planted
+problem fails CI. Add the fixture in the same change as a new gate.
+
+`implementations/python/tests/test_quality_gates.py` covers layer imports,
+packaged schema copies, the facade check, the conformance runners, and the
+browser-seam audit. `implementations/typescript/tests/gates/generated-schema.test.ts`
+covers the generated Ajv validators.
+
 ## Refreshing the release allowlist
 
 `tools/release-allowlist.json` lists every file in the `velocitron-cli`

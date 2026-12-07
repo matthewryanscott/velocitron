@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "invalid-diagnostic-mismatch",
+      "invalid": [
+        {
+          "expectation": "expectation.json",
+          "id": "mismatch",
+          "phase": "resolution",
+          "structureParses": true
+        }
+      ]
+    }
+  ]
+}

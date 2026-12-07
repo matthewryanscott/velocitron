@@ -1,0 +1,9 @@
+layers:
+  engine:
+    python: velocitron_engine
+    typescript: "@velocitron/engine"
+    allow: []
+  cel:
+    python: velocitron_cel
+    typescript: "@velocitron/cel"
+    allow: []

@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "id": "clean",
+      "valid": {
+        "canonicalNet": "gate.net.json",
+        "canonicalSource": "gate.source.json",
+        "contributionIr": "gate.contribution-ir.json",
+        "expect": {
+          "arcOrder": [
+            "ready->go",
+            "go->done"
+          ],
+          "canonicalSourceFixedPoint": true,
+          "contributionIrVersion": 1,
+          "placeOrder": [
+            "ready",
+            "done"
+          ],
+          "tokenOrder": {
+            "ready": [
+              {
+                "type": "item",
+                "data": {}
+              }
+            ]
+          },
+          "transitionOrder": [
+            "go"
+          ]
+        }
+      }
+    }
+  ]
+}

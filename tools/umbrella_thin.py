@@ -273,31 +273,42 @@ def _defines(path: Path, name: str) -> bool:
     return False
 
 
-def problems(package: str) -> list[str]:
+def _under(path: Path, root: Path) -> Path:
+    return root / path.relative_to(ROOT)
+
+
+def problems(package: str, *, root: Path | None = None) -> list[str]:
+    root = ROOT if root is None else root
     found: list[str] = []
     for path in _FORBIDDEN_PATHS[package]:
-        if path.exists():
-            found.append(f"{path.relative_to(ROOT)} still exists")
+        located = _under(path, root)
+        if located.exists():
+            found.append(f"{located.relative_to(root).as_posix()} still exists")
     for path, name in _FORBIDDEN_DEFS[package]:
-        if _defines(path, name):
-            found.append(f"{path.relative_to(ROOT)} defines {name}")
+        located = _under(path, root)
+        if _defines(located, name):
+            found.append(f"{located.relative_to(root).as_posix()} defines {name}")
     for path, snippet in _FORBIDDEN_SNIPPETS.get(package, ()):
-        if path.is_file() and snippet in path.read_text(encoding="utf-8"):
-            found.append(f"{path.relative_to(ROOT)} contains {snippet}")
+        located = _under(path, root)
+        if located.is_file() and snippet in located.read_text(encoding="utf-8"):
+            found.append(f"{located.relative_to(root).as_posix()} contains {snippet}")
     return found
 
 
-def facade_problems() -> list[str]:
+def facade_problems(*, root: Path | None = None) -> list[str]:
+    root = ROOT if root is None else root
     found: list[str] = []
-    if PY.exists():
-        found.append(f"{PY.relative_to(ROOT)} still exists")
-    if TS.exists():
-        found.append(f"{TS.relative_to(ROOT)} still exists")
+    py = _under(PY, root)
+    ts = _under(TS, root)
+    if py.exists():
+        found.append(f"{py.relative_to(root).as_posix()} still exists")
+    if ts.exists():
+        found.append(f"{ts.relative_to(root).as_posix()} still exists")
     return found
 
 
-def check(package: str) -> int:
-    found = facade_problems() + problems(package)
+def check(package: str, *, root: Path | None = None) -> int:
+    found = facade_problems(root=root) + problems(package, root=root)
     if found:
         print(
             f"{package} umbrella copy is back:\n"
@@ -311,8 +322,18 @@ def check(package: str) -> int:
 
 def main(argv: list[str], package: str) -> int:
     command = argv[1] if len(argv) > 1 else "sync"
+    root = ROOT
+    if "--root" in argv:
+        index = argv.index("--root")
+        if index + 1 >= len(argv):
+            print(
+                f"usage: python3 tools/{package}_package.py [sync|check] [--root DIR]",
+                file=sys.stderr,
+            )
+            return 2
+        root = Path(argv[index + 1])
     if command == "check":
-        return check(package)
+        return check(package, root=root)
     if command == "sync":
         print(
             f"{package} is sourced from packages/{package}. "
