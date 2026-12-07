@@ -1,0 +1,238 @@
+{
+  "format": "velocitron.petrinet/contribution-ir",
+  "version": 1,
+  "documentKind": "net",
+  "document": {
+    "id": "gate.petrinet"
+  },
+  "contributions": [
+    {
+      "id": {
+        "source": "gate.petrinet",
+        "statement": 0,
+        "part": 0
+      },
+      "kind": "document.net-header",
+      "ordinal": 0,
+      "span": {
+        "source": "gate.petrinet",
+        "start": {
+          "byteOffset": 0,
+          "line": 1,
+          "column": 1
+        },
+        "end": {
+          "byteOffset": 15,
+          "line": 1,
+          "column": 16
+        }
+      },
+      "target": {
+        "type": "document"
+      },
+      "value": {
+        "name": "gate",
+        "description": "Gate"
+      }
+    },
+    {
+      "id": {
+        "source": "gate.petrinet",
+        "statement": 1,
+        "part": 0
+      },
+      "kind": "arc.declare",
+      "ordinal": 1,
+      "span": {
+        "source": "gate.petrinet",
+        "start": {
+          "byteOffset": 17,
+          "line": 3,
+          "column": 1
+        },
+        "end": {
+          "byteOffset": 37,
+          "line": 3,
+          "column": 21
+        }
+      },
+      "target": {
+        "type": "arc",
+        "id": {
+          "document": "gate.petrinet",
+          "statement": 1,
+          "part": 0
+        }
+      },
+      "value": {
+        "from": {
+          "type": "place",
+          "name": "ready"
+        },
+        "to": {
+          "type": "transition",
+          "name": "go"
+        },
+        "color": {
+          "kind": "explicit",
+          "value": "item"
+        },
+        "mode": "consume",
+        "transitionNameSpan": {
+          "source": "gate.petrinet",
+          "start": {
+            "byteOffset": 34,
+            "line": 3,
+            "column": 18
+          },
+          "end": {
+            "byteOffset": 36,
+            "line": 3,
+            "column": 20
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "source": "gate.petrinet",
+        "statement": 1,
+        "part": 1
+      },
+      "kind": "arc.declare",
+      "ordinal": 2,
+      "span": {
+        "source": "gate.petrinet",
+        "start": {
+          "byteOffset": 33,
+          "line": 3,
+          "column": 17
+        },
+        "end": {
+          "byteOffset": 52,
+          "line": 3,
+          "column": 36
+        }
+      },
+      "target": {
+        "type": "arc",
+        "id": {
+          "document": "gate.petrinet",
+          "statement": 1,
+          "part": 1
+        }
+      },
+      "value": {
+        "from": {
+          "type": "transition",
+          "name": "go"
+        },
+        "to": {
+          "type": "place",
+          "name": "done"
+        },
+        "color": {
+          "kind": "explicit",
+          "value": "item"
+        },
+        "mode": "produce"
+      }
+    },
+    {
+      "id": {
+        "source": "gate.petrinet",
+        "statement": 2,
+        "part": 0
+      },
+      "kind": "transition.handler",
+      "ordinal": 3,
+      "span": {
+        "source": "gate.petrinet",
+        "start": {
+          "byteOffset": 54,
+          "line": 5,
+          "column": 1
+        },
+        "end": {
+          "byteOffset": 71,
+          "line": 5,
+          "column": 18
+        }
+      },
+      "target": {
+        "type": "transition",
+        "name": "go"
+      },
+      "value": {
+        "handler": "go"
+      }
+    },
+    {
+      "id": {
+        "source": "gate.petrinet",
+        "statement": 3,
+        "part": 0
+      },
+      "kind": "marking.append",
+      "ordinal": 4,
+      "span": {
+        "source": "gate.petrinet",
+        "start": {
+          "byteOffset": 73,
+          "line": 7,
+          "column": 1
+        },
+        "end": {
+          "byteOffset": 105,
+          "line": 7,
+          "column": 33
+        }
+      },
+      "target": {
+        "type": "place",
+        "name": "ready"
+      },
+      "value": {
+        "count": 1,
+        "token": {
+          "template": {
+            "type": "template",
+            "name": "item"
+          }
+        }
+      }
+    },
+    {
+      "id": {
+        "source": "gate.petrinet",
+        "statement": 4,
+        "part": 0
+      },
+      "kind": "template.define",
+      "ordinal": 5,
+      "span": {
+        "source": "gate.petrinet",
+        "start": {
+          "byteOffset": 106,
+          "line": 8,
+          "column": 1
+        },
+        "end": {
+          "byteOffset": 120,
+          "line": 8,
+          "column": 15
+        }
+      },
+      "target": {
+        "type": "template",
+        "name": "item"
+      },
+      "value": {
+        "value": {
+          "type": "object",
+          "entries": []
+        }
+      }
+    }
+  ]
+}

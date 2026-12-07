@@ -12,8 +12,10 @@ the per-case parser/resolver files they replaced.
 from __future__ import annotations
 
 from copy import deepcopy
+import importlib.util
 import json
 from pathlib import Path
+import sys
 from typing import Any, cast
 
 from velocitron_engine import Wire
@@ -52,6 +54,13 @@ from velocitron_viz import (
 
 _REPO_ROOT = Path(__file__).parents[3]
 _CORPUS_ROOT = _REPO_ROOT / "packages" / "spec" / "conformance" / "petrinet"
+_GATE_SPEC = importlib.util.spec_from_file_location(
+    "conformance_gate", _REPO_ROOT / "tools" / "conformance_gate.py"
+)
+assert _GATE_SPEC is not None and _GATE_SPEC.loader is not None
+conformance_gate = importlib.util.module_from_spec(_GATE_SPEC)
+sys.modules["conformance_gate"] = conformance_gate
+_GATE_SPEC.loader.exec_module(conformance_gate)
 _MANIFEST_PATH = _CORPUS_ROOT / "manifest.json"
 _IR_SCHEMA_PATH = (
     _REPO_ROOT / "packages" / "spec" / "petrinet-contribution-ir.schema.json"
@@ -119,53 +128,10 @@ def test_valid_case_pipeline_and_order_pins(
 ) -> None:
     """Each valid case lowers, resolves, compiles, and canonicalizes exactly."""
     # given: the case's committed source, IR, document, and canonical source
-    expect = cast(dict[str, Any], valid["expect"])
-    source = _corpus_document(expect.get("source") or valid["canonicalSource"])
-    contribution_ir = _corpus_document(valid["contributionIr"])
-    is_composition = "canonicalNet" not in valid
-    document = _corpus_document(
-        valid["canonicalComposition"] if is_composition else valid["canonicalNet"]
-    )
-    canonical = _corpus_document(valid["canonicalSource"])
-
-    # when: the source is lowered against the portable IR schema
-    lowered = lower_petrinet_text(source["text"], source["sourceId"])
-    Draft202012Validator(
-        json.loads(_IR_SCHEMA_PATH.read_text(encoding="utf-8"))
-    ).validate(lowered)  # pyright: ignore[reportUnknownMemberType]
-
-    # then: the IR is the frozen portable contract with the pinned version
-    assert lowered == contribution_ir
-    assert lowered["format"] == "velocitron.petrinet/contribution-ir"
-    assert lowered["version"] == expect["contributionIrVersion"]
-
-    # and: the frozen IR resolves to the frozen document
-    assert resolve_contribution_ir(contribution_ir) == document
-
-    # and: public compilation reproduces the same document
-    assert compile_petrinet_text(source["text"], source["sourceId"]) == document
-
-    # and: the committed canonical source compiles to the same document
-    assert expect["canonicalSourceFixedPoint"] is True
-    assert compile_petrinet_text(canonical["text"], canonical["sourceId"]) == document
-
-    # and: emission is a compile-stable fixed point
-    emitted = emit_petrinet(document)
-    assert compile_petrinet_text(emitted, source["sourceId"]) == document
-    assert emit_petrinet(compile_petrinet_text(emitted, source["sourceId"])) == emitted
-
-    # and: the manifest order/token pins apply to the resolved document
-    if "placeOrder" in expect:
-        assert [place["name"] for place in document["places"]] == expect["placeOrder"]
-        assert [transition["name"] for transition in document["transitions"]] == expect[
-            "transitionOrder"
-        ]
-        assert [
-            next(iter(arc["from"].values())) + "->" + next(iter(arc["to"].values()))
-            for arc in document["arcs"]
-        ] == expect["arcOrder"]
-    if "tokenOrder" in expect:
-        assert document["initialMarking"] == expect["tokenOrder"]
+    # when: the corpus gate lowers, resolves, compiles, and canonicalizes it
+    problems = conformance_gate.check_valid_case(_CORPUS_ROOT, case_id, valid)
+    # then: the case matches the pinned fixture
+    assert problems == []
 
 
 @pytest.mark.parametrize(
@@ -179,16 +145,10 @@ def test_valid_case_pipeline_and_order_pins(
 def test_invalid_parse_phase_diagnostic(case_id: str, fixture: dict[str, Any]) -> None:
     """Parse-phase fixtures fail compilation with their exact committed diagnostic."""
     # given: the frozen expectation file for this parse-phase case
-    expectation = _corpus_document(fixture["expectation"])
-    source = cast(dict[str, str], expectation["source"])
-
-    # when: the source is compiled through the public API
-    with pytest.raises(PetrinetDslError) as raised:
-        compile_petrinet_text(source["text"], source["sourceId"])
-
+    # when: the corpus gate compiles the source
+    problems = conformance_gate.check_parse_phase(_CORPUS_ROOT, case_id, fixture)
     # then: the serialized diagnostic is the committed one
-    assert _diagnostic_payload(raised.value.diagnostic) == expectation["diagnostic"]
-    assert fixture["structureParses"] is False
+    assert problems == []
 
 
 @pytest.mark.parametrize(
@@ -206,16 +166,10 @@ def test_invalid_resolution_phase_source_diagnostic(
 ) -> None:
     """Resolution-phase source fixtures fail compilation with the committed diagnostic."""
     # given: the frozen expectation file carrying an authored source
-    expectation = _corpus_document(fixture["expectation"])
-    source = cast(dict[str, str], expectation["source"])
-
-    # when: the source is compiled through the public API
-    with pytest.raises(PetrinetDslError) as raised:
-        compile_petrinet_text(source["text"], source["sourceId"])
-
+    # when: the corpus gate compiles the source
+    problems = conformance_gate.check_resolution_source(_CORPUS_ROOT, case_id, fixture)
     # then: the serialized diagnostic is the committed one, structure-aware
-    assert _diagnostic_payload(raised.value.diagnostic) == expectation["diagnostic"]
-    assert fixture["structureParses"] is True
+    assert problems == []
 
 
 @pytest.mark.parametrize(
@@ -232,17 +186,10 @@ def test_invalid_resolution_phase_net_diagnostic(
 ) -> None:
     """Net-only fixtures are rejected by the emitter's closed reconstruction."""
     # given: the frozen expectation file carrying only the resolved net
-    expectation = _corpus_document(fixture["expectation"])
-    net = cast(dict[str, Any], expectation["net"])
-
-    # when: the tampered net is canonicalized
-    with pytest.raises(ValueError) as raised:
-        emit_petrinet(net)
-
-    # then: the emitter rejects the tampered net (exact messages pinned by probes)
-    assert "source" not in expectation
-    assert str(raised.value) != ""
-    assert fixture["structureParses"] is True
+    # when: the corpus gate canonicalizes the tampered net
+    problems = conformance_gate.check_resolution_net(_CORPUS_ROOT, case_id, fixture)
+    # then: the emitter rejects the tampered net
+    assert problems == []
 
 
 @pytest.mark.parametrize(
@@ -258,17 +205,12 @@ def test_invalid_composition_loader_structurally_compiles(
 ) -> None:
     """Composition-loader diagnostics surface downstream of public compilation."""
     # given: a resolution-phase fixture owned by the composition loader
-    expectation = _corpus_document(fixture["expectation"])
-    source = cast(dict[str, str], expectation["source"])
-
-    # when: the composition source is compiled through the public API
-    compiled = compile_petrinet_text(source["text"], source["sourceId"])
-
+    # when: the corpus gate compiles the composition through the public API
+    problems = conformance_gate.check_composition_compiles(
+        _CORPUS_ROOT, case_id, fixture
+    )
     # then: compilation succeeds structurally; the diagnostic is the loader's
-    assert "nets" in compiled
-    assert "wires" in compiled
-    assert fixture["phase"] == "resolution"
-    assert fixture["structureParses"] is True
+    assert problems == []
 
 
 @pytest.mark.parametrize(
@@ -284,22 +226,10 @@ def test_invalid_composition_loader_diagnostic_with_a_loader(
 ) -> None:
     """With the case's sibling sources as nets, the diagnostic is at the fact."""
     # given: a loader that compiles `<name>.source.json` beside the fixture
-    expectation = _corpus_document(fixture["expectation"])
-    source = cast(dict[str, str], expectation["source"])
-    directory = Path(fixture["expectation"]).parent
-
-    def load(ref: str) -> dict[str, Any]:
-        sibling = _corpus_document(
-            str(directory / ref.replace(".petrinet", ".source.json"))
-        )
-        return compile_petrinet_text(sibling["text"], sibling["sourceId"])
-
-    # when: the composition compiles with its nets loaded
-    with pytest.raises(PetrinetDslError) as raised:
-        compile_petrinet_text(source["text"], source["sourceId"], net_loader=load)
-
+    # when: the corpus gate compiles the composition with its nets loaded
+    problems = conformance_gate.check_composition_loader(_CORPUS_ROOT, case_id, fixture)
     # then: the serialized diagnostic is the committed one
-    assert _diagnostic_payload(raised.value.diagnostic) == expectation["diagnostic"]
+    assert problems == []
 
 
 # --------------------------------------------------------------------------

@@ -1,0 +1,10 @@
+{
+  "diagnostic": {
+    "code": "PN202",
+    "message": "planted: this source is valid"
+  },
+  "source": {
+    "sourceId": "gate.petrinet",
+    "text": "net gate \"Gate\"\n\n(ready) -item-> [go] -item-> (done)\n\n[go] handler \"go\"\n\nmarking initial (ready) <- $item\n$item: item {}\n"
+  }
+}

@@ -478,6 +478,9 @@ packages. Do not hide or remove them and do not hand-edit them.
   on a cycle, an edge outside that allow-list, or a cross-layer import below
   the package root. Update the list as `docs/layers.md` describes when a
   new package lands.
+- Quality gates ship with a planted-defect fixture under `tools/gate_fixtures/`.
+  The fixture is outside the trees those gates scan. A test runs the gate on
+  it and requires the diagnostic. See CONTRIBUTING.md.
 - The CLIs ship in `packages/cli`. Console scripts are `velocitron` and
   `velocitron-viz`. `main` installs canonical emission from
   `velocitron_dsl`, `explain_net` from `velocitron_explain`, equiv from

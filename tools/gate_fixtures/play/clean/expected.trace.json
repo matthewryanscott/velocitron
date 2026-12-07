@@ -1,0 +1,88 @@
+[
+  {
+    "play": "gate",
+    "path": "trunk",
+    "status": "passed",
+    "inherited": 0,
+    "initial": {
+      "ready": [
+        {
+          "type": "item",
+          "data": {}
+        }
+      ]
+    },
+    "steps": [
+      {
+        "line": 5,
+        "kind": "fire",
+        "statement": "fire [go]",
+        "records": [
+          {
+            "kind": "firing",
+            "transition": "go",
+            "status": "completed",
+            "inputTokens": {
+              "ready": [
+                {
+                  "type": "item",
+                  "data": {}
+                }
+              ]
+            },
+            "outputTokens": {
+              "done": [
+                {
+                  "type": "item",
+                  "data": {}
+                }
+              ]
+            }
+          }
+        ],
+        "afterEach": [
+          {
+            "done": [
+              {
+                "type": "item",
+                "data": {}
+              }
+            ]
+          }
+        ],
+        "checks": [],
+        "after": {
+          "done": [
+            {
+              "type": "item",
+              "data": {}
+            }
+          ]
+        }
+      },
+      {
+        "line": 6,
+        "kind": "expect",
+        "statement": "expect (done) count 1",
+        "records": [],
+        "afterEach": [],
+        "checks": [
+          {
+            "text": "(done) count 1",
+            "ok": true,
+            "detail": "(done) holds 1"
+          }
+        ],
+        "after": {
+          "done": [
+            {
+              "type": "item",
+              "data": {}
+            }
+          ]
+        }
+      }
+    ],
+    "failure": null
+  }
+]

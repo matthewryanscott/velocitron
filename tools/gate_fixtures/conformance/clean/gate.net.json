@@ -1,0 +1,57 @@
+{
+  "name": "gate",
+  "places": [
+    {
+      "name": "ready",
+      "accepts": [
+        "item"
+      ]
+    },
+    {
+      "name": "done",
+      "accepts": [
+        "item"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "name": "go",
+      "handler": "go"
+    }
+  ],
+  "arcs": [
+    {
+      "from": {
+        "place": "ready"
+      },
+      "to": {
+        "transition": "go"
+      },
+      "consume": {
+        "type": "item"
+      }
+    },
+    {
+      "from": {
+        "transition": "go"
+      },
+      "to": {
+        "place": "done"
+      },
+      "produce": {
+        "destination": "done",
+        "type": "item"
+      }
+    }
+  ],
+  "initialMarking": {
+    "ready": [
+      {
+        "type": "item",
+        "data": {}
+      }
+    ]
+  },
+  "description": "Gate"
+}

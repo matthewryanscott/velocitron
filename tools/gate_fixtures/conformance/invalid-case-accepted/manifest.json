@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "invalid-case-accepted",
+      "invalid": [
+        {
+          "expectation": "expectation.json",
+          "id": "accepted",
+          "phase": "resolution",
+          "structureParses": true
+        }
+      ]
+    }
+  ]
+}
