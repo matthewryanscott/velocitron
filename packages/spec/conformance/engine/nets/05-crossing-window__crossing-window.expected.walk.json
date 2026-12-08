@@ -1,0 +1,50 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "alert_out": [
+          {
+            "data": {
+              "source": "co2mon"
+            },
+            "type": "alert"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "detect_crossing"
+    }
+  ],
+  "final": {
+    "alert_out": [
+      {
+        "data": {
+          "source": "co2mon"
+        },
+        "type": "alert"
+      }
+    ],
+    "latest_sample": [
+      {
+        "data": {
+          "ppm": 1200,
+          "source": "co2mon"
+        },
+        "type": "sample"
+      }
+    ],
+    "previous_sample": [
+      {
+        "data": {
+          "ppm": 900,
+          "source": "co2mon"
+        },
+        "type": "sample"
+      }
+    ]
+  },
+  "raised": null
+}

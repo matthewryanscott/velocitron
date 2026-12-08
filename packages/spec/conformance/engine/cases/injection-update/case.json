@@ -1,0 +1,48 @@
+{
+  "description": "An update replaces the place, and the following firing carries the replacement token.",
+  "features": [
+    "injection-update"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "default": {
+      "rule": "carry"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxSteps": 5,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "inject",
+      "place": "inbox",
+      "replace": false,
+      "token": {
+        "data": {
+          "n": 1
+        },
+        "type": "job"
+      }
+    },
+    {
+      "op": "inject",
+      "place": "inbox",
+      "replace": true,
+      "token": {
+        "data": {
+          "n": 2
+        },
+        "type": "job"
+      }
+    },
+    {
+      "op": "advance"
+    }
+  ],
+  "seed": {}
+}

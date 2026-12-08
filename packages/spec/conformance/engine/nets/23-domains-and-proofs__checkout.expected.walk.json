@@ -1,0 +1,12 @@
+{
+  "events": [],
+  "final": {
+    "pending": [
+      {
+        "data": {},
+        "type": "checkout"
+      }
+    ]
+  },
+  "raised": null
+}

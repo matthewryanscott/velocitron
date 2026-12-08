@@ -1,0 +1,54 @@
+{
+  "description": "Omit depositViolation with a journal attached, so each engine uses its default.",
+  "features": [
+    "deposit-violation-default"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "byHandler": {
+      "ship": {
+        "outputTokens": {
+          "outbox": [
+            {
+              "data": {
+                "status": "nope"
+              },
+              "type": "job"
+            }
+          ]
+        },
+        "rule": "outputs"
+      }
+    },
+    "default": {
+      "rule": "empty"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "maxSteps": 4,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "advance"
+    }
+  ],
+  "seed": {
+    "inbox": [
+      {
+        "data": {
+          "status": "ok"
+        },
+        "type": "job"
+      }
+    ]
+  },
+  "waiver": {
+    "issue": 35,
+    "kind": "diverges",
+    "reason": "With a journal attached, Python Engine defaults depositViolation to raise (the violation is not journaled). TypeScript defaults it to record_then_raise."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "running": [
+          {
+            "data": {},
+            "type": "job"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "start"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "done": [
+          {
+            "data": {},
+            "type": "job"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "finish"
+    }
+  ],
+  "final": {
+    "budget": [
+      {
+        "data": {},
+        "type": "credit"
+      }
+    ],
+    "done": [
+      {
+        "data": {},
+        "type": "job"
+      }
+    ],
+    "switch": [
+      {
+        "data": {},
+        "type": "flag"
+      }
+    ]
+  },
+  "raised": null
+}

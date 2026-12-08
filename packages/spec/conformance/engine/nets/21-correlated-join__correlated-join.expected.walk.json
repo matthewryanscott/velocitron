@@ -1,0 +1,117 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "couriers": [
+          {
+            "data": {
+              "account": "A",
+              "region": "west",
+              "status": "ready"
+            },
+            "type": "courier"
+          }
+        ],
+        "shipped": [
+          {
+            "data": {
+              "account": "A",
+              "region": "west",
+              "status": "ready"
+            },
+            "type": "shipment"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "ship"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "couriers": [
+          {
+            "data": {
+              "account": "B",
+              "region": "east",
+              "status": "ready"
+            },
+            "type": "courier"
+          }
+        ],
+        "shipped": [
+          {
+            "data": {
+              "account": "B",
+              "region": "east",
+              "status": "ready"
+            },
+            "type": "shipment"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "ship"
+    }
+  ],
+  "final": {
+    "couriers": [
+      {
+        "data": {
+          "account": "A",
+          "region": "west",
+          "status": "ready"
+        },
+        "type": "courier"
+      },
+      {
+        "data": {
+          "account": "B",
+          "region": "east",
+          "status": "ready"
+        },
+        "type": "courier"
+      }
+    ],
+    "settings": [
+      {
+        "data": {
+          "account": "A",
+          "carrier": "post"
+        },
+        "type": "setting"
+      },
+      {
+        "data": {
+          "account": "B",
+          "carrier": "van"
+        },
+        "type": "setting"
+      }
+    ],
+    "shipped": [
+      {
+        "data": {
+          "account": "A",
+          "region": "west",
+          "status": "ready"
+        },
+        "type": "shipment"
+      },
+      {
+        "data": {
+          "account": "B",
+          "region": "east",
+          "status": "ready"
+        },
+        "type": "shipment"
+      }
+    ]
+  },
+  "raised": null
+}

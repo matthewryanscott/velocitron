@@ -1,0 +1,78 @@
+{
+  "events": [
+    {
+      "error": {
+        "message": "still failing",
+        "type": "SimulatedFailure"
+      },
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {},
+      "status": "failed",
+      "transition": "failing"
+    },
+    {
+      "error": {
+        "message": "still failing",
+        "type": "SimulatedFailure"
+      },
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {},
+      "status": "failed",
+      "transition": "failing"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "done": [
+          {
+            "data": {},
+            "type": "tick"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "passing"
+    },
+    {
+      "error": {
+        "message": "still failing",
+        "type": "SimulatedFailure"
+      },
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {},
+      "status": "failed",
+      "transition": "failing"
+    },
+    {
+      "error": {
+        "message": "still failing",
+        "type": "SimulatedFailure"
+      },
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {},
+      "status": "failed",
+      "transition": "failing"
+    }
+  ],
+  "final": {
+    "done": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ],
+    "req": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ]
+  },
+  "raised": null
+}

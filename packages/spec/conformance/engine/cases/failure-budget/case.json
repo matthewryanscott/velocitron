@@ -1,0 +1,49 @@
+{
+  "description": "A budget of two consecutive failures moves on to the later transition. That completion resets the budget, so the failing transition is tried twice more.",
+  "features": [
+    "failure-budget"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "byHandler": {
+      "failing": {
+        "error": {
+          "message": "still failing",
+          "type": "SimulatedFailure"
+        },
+        "rule": "fail"
+      }
+    },
+    "default": {
+      "rule": "empty"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxConsecutiveFailures": 2,
+    "maxSteps": 10,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "advance"
+    }
+  ],
+  "seed": {
+    "other": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ],
+    "req": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ]
+  }
+}

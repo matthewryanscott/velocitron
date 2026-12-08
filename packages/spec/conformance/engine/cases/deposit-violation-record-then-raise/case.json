@@ -1,0 +1,50 @@
+{
+  "description": "Deposit a token outside its domain under depositViolation 'record_then_raise'.",
+  "features": [
+    "deposit-violation-record-then-raise"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "byHandler": {
+      "ship": {
+        "outputTokens": {
+          "outbox": [
+            {
+              "data": {
+                "status": "nope"
+              },
+              "type": "job"
+            }
+          ]
+        },
+        "rule": "outputs"
+      }
+    },
+    "default": {
+      "rule": "empty"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "record_then_raise",
+    "maxSteps": 4,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "advance"
+    }
+  ],
+  "seed": {
+    "inbox": [
+      {
+        "data": {
+          "status": "ok"
+        },
+        "type": "job"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "events": [],
+  "final": {
+    "inbox": [
+      {
+        "data": {
+          "status": "ok"
+        },
+        "type": "job"
+      }
+    ]
+  },
+  "raised": {
+    "message": "token job into (outbox) holds status = \"nope\", outside domain job.status: \"ok\", \"held\"",
+    "type": "DepositViolation"
+  }
+}

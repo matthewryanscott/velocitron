@@ -1,0 +1,83 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "tick"
+      },
+      "from": {
+        "place": "req"
+      },
+      "to": {
+        "transition": "failing"
+      }
+    },
+    {
+      "from": {
+        "transition": "failing"
+      },
+      "produce": {
+        "data": {},
+        "destination": "done",
+        "type": "tick"
+      },
+      "to": {
+        "place": "done"
+      }
+    },
+    {
+      "consume": {
+        "type": "tick"
+      },
+      "from": {
+        "place": "other"
+      },
+      "to": {
+        "transition": "passing"
+      }
+    },
+    {
+      "from": {
+        "transition": "passing"
+      },
+      "produce": {
+        "data": {},
+        "destination": "done",
+        "type": "tick"
+      },
+      "to": {
+        "place": "done"
+      }
+    }
+  ],
+  "name": "failure_budget",
+  "places": [
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "req"
+    },
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "other"
+    },
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "done"
+    }
+  ],
+  "transitions": [
+    {
+      "handler": "failing",
+      "name": "failing"
+    },
+    {
+      "handler": "passing",
+      "name": "passing"
+    }
+  ]
+}

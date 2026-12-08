@@ -1,0 +1,41 @@
+{
+  "description": "A clock update matures a timer. Python stamps metadata.maturedBy; TypeScript tick does not.",
+  "features": [
+    "timer"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "default": {
+      "rule": "carry"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxSteps": 5,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "time",
+      "place": "clock",
+      "token": {
+        "data": {
+          "now": 5
+        },
+        "type": "clock"
+      }
+    }
+  ],
+  "waiver": {
+    "adr": "0060",
+    "issue": 34,
+    "kind": "field",
+    "path": "metadata.maturedBy",
+    "python": "present",
+    "reason": "Python advance(time=) stamps each resulting firing's metadata.maturedBy with the clock injection id. TypeScript tick performs the same update and run without that stamp.",
+    "typescript": "absent"
+  }
+}

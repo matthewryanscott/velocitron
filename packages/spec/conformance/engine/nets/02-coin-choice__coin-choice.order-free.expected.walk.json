@@ -1,0 +1,14 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {},
+      "status": "completed",
+      "transition": "return_coin"
+    }
+  ],
+  "final": {},
+  "raised": null
+}

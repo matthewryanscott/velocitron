@@ -1,0 +1,12 @@
+{
+  "events": [],
+  "final": {
+    "returns": [
+      {
+        "data": {},
+        "type": "copy"
+      }
+    ]
+  },
+  "raised": null
+}
