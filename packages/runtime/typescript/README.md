@@ -47,9 +47,10 @@ runtime back.
 
 Replace `<ref>` with a commit, tag, or branch. These snippets describe the
 intended consumer shape. They are not a claim that a particular ref is
-published. They point at this repository. Install `@velocitron/engine` and
-`@velocitron/cel` from their `packages/*/typescript` directories the same
-way.
+published. They point at this repository. `prepare` compiles
+`@velocitron/engine` and `@velocitron/cel` from this same commit into
+`dist/vendor`. Import `HandlerRegistry` from this package. A separate
+install of `@velocitron/engine` is a second copy.
 
 pnpm:
 
@@ -61,19 +62,28 @@ pnpm:
 }
 ```
 
-npm:
+pnpm 11 runs this package's `prepare` build only when `pnpm-workspace.yaml` names the repository:
+
+```yaml
+allowBuilds:
+  "@velocitron/runtime@git+https://github.com/matthewryanscott/velocitron.git": true
+```
+
+npm, with a full 40-character commit:
 
 ```json
 {
   "dependencies": {
-    "@velocitron/runtime": "github:matthewryanscott/velocitron#<ref>&path:packages/runtime/typescript"
+    "@velocitron/runtime": "github:matthewryanscott/velocitron#<full-sha>::path:packages/runtime/typescript"
   }
 }
 ```
 
+`&path:` does not select a directory for npm. A branch or tag drops `::path:`
+too, and npm installs the repository root (`velocitron-workspace`).
+
 ```typescript
-import {HandlerRegistry, type Net} from "@velocitron/engine";
-import {Runtime, type HandlerSpec} from "@velocitron/runtime";
+import {HandlerRegistry, Runtime, type HandlerSpec, type Net} from "@velocitron/runtime";
 
 export function runMove(net: Net, handler: HandlerSpec["handler"]): Runtime {
   return new Runtime({

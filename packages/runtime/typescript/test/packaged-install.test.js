@@ -117,10 +117,6 @@ test("an npm pack install runs without the implementation", () => {
       "@velocitron/engine": `file:${enginePack}`,
       "@velocitron/cel": `file:${celPack}`,
     },
-    overrides: {
-      "@velocitron/engine": `file:${enginePack}`,
-      "@velocitron/cel": `file:${celPack}`,
-    },
   }));
   writeFileSync(join(dir, "check.mjs"), checkSource);
   execFileSync("npm", ["install", "--ignore-scripts"], {cwd: dir, stdio: "pipe"});

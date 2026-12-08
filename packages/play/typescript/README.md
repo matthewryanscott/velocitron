@@ -61,15 +61,26 @@ pnpm:
 }
 ```
 
-npm accepts the same git URL, and also:
+pnpm 11 runs this package's `prepare` build only when `pnpm-workspace.yaml` names the repository:
+
+```yaml
+allowBuilds:
+  "@velocitron/play@git+https://github.com/matthewryanscott/velocitron.git": true
+```
+
+
+npm, with a full 40-character commit:
 
 ```json
 {
   "dependencies": {
-    "@velocitron/play": "github:matthewryanscott/velocitron#<ref>&path:packages/play/typescript"
+    "@velocitron/play": "github:matthewryanscott/velocitron#<full-sha>::path:packages/play/typescript"
   }
 }
 ```
+
+`&path:` does not select a directory for npm. A branch or tag drops `::path:`
+too, and npm installs the repository root (`velocitron-workspace`).
 
 ```js
 import { parsePlay } from "@velocitron/play";

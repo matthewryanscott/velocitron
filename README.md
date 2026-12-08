@@ -243,6 +243,57 @@ const engine = new Engine(new HandlerRegistry());
 This example describes current source-tree usage. It is not a claim that
 these packages are available from a public package registry.
 
+## Install the TypeScript packages from git
+
+pnpm installs a package from a subdirectory of a commit, tag, or branch.
+npm installs that subdirectory only from a full 40-character commit, using
+`::path:`. `&path:` installs the repository root (`velocitron-workspace`).
+A branch or tag drops `::path:` and installs that same root.
+
+`@velocitron/runtime`, `@velocitron/journal`, and `@velocitron/petrinet`
+compile the Velocitron packages they import into the package, from the same
+commit. pnpm 11 runs that `prepare` build only when `pnpm-workspace.yaml`
+allows the repository. Each package README has the snippet for that package.
+For the runtime, the journal, and petrinet together:
+
+```json
+{
+  "dependencies": {
+    "@velocitron/petrinet": "git+https://github.com/matthewryanscott/velocitron.git#<ref>&path:/packages/petrinet/typescript",
+    "@velocitron/runtime": "git+https://github.com/matthewryanscott/velocitron.git#<ref>&path:/packages/runtime/typescript",
+    "@velocitron/journal": "git+https://github.com/matthewryanscott/velocitron.git#<ref>&path:/packages/journal/typescript"
+  }
+}
+```
+
+```yaml
+allowBuilds:
+  "@velocitron/petrinet@git+https://github.com/matthewryanscott/velocitron.git": true
+  "@velocitron/runtime@git+https://github.com/matthewryanscott/velocitron.git": true
+  "@velocitron/journal@git+https://github.com/matthewryanscott/velocitron.git": true
+```
+
+npm, with one full commit in every selector:
+
+```json
+{
+  "dependencies": {
+    "@velocitron/petrinet": "github:matthewryanscott/velocitron#<full-sha>::path:packages/petrinet/typescript",
+    "@velocitron/runtime": "github:matthewryanscott/velocitron#<full-sha>::path:packages/runtime/typescript",
+    "@velocitron/journal": "github:matthewryanscott/velocitron#<full-sha>::path:packages/journal/typescript"
+  }
+}
+```
+
+`HandlerRegistry` passed into `Runtime` comes from `@velocitron/runtime`.
+Each of these three installs carries its own copy of the packages it
+compiles in.
+
+Deno 2.9 loads those built files through the import map in `deno.json`.
+`node:sqlite` in `@velocitron/journal/node` runs on that Deno.
+`deno run --no-lock -A tools/deno_smoke.mjs` checks engine, cel, runtime,
+petrinet, and both journal entries after `pnpm build`.
+
 ## Feedback and contributions
 
 Browse an example or model a small process of your own, then share what feels

@@ -16,6 +16,7 @@
  * import `@velocitron/core`.
  */
 
+export {HandlerRegistry, type Net} from "@velocitron/engine";
 export {Engine, type EngineOptions} from "./default-engine.js";
 export {
   Lane,

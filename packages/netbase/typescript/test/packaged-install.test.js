@@ -92,9 +92,6 @@ test("an npm pack install names the gap without the implementation", () => {
         "@velocitron/codegen": `file:${codegen}`,
         "@velocitron/netbase": `file:${packed}`,
       },
-      overrides: {
-        "@velocitron/codegen": `file:${codegen}`,
-      },
     }),
   );
   execFileSync("npm", ["install", "--ignore-scripts"], { cwd: dir, stdio: "pipe" });

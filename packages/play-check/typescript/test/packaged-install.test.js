@@ -91,10 +91,8 @@ test("an npm pack install checks a play without the implementation", () => {
   // given: packed tarballs of this package and the packages it calls
   const dir = mkdtempSync(join(tmpdir(), "velocitron-play-check-"));
   const packed = Object.fromEntries(siblings.map(([name, directory]) => [name, pack(directory, dir)]));
-  const overrides = Object.fromEntries(
-    Object.entries(packed)
-      .filter(([name]) => name !== "@velocitron/play-check")
-      .map(([name, tarball]) => [name, `file:${tarball}`]),
+  const dependencies = Object.fromEntries(
+    Object.entries(packed).map(([name, tarball]) => [name, `file:${tarball}`]),
   );
   writeFileSync(
     join(dir, "package.json"),
@@ -102,11 +100,7 @@ test("an npm pack install checks a play without the implementation", () => {
       name: "velocitron-play-check-consumer",
       private: true,
       type: "module",
-      dependencies: {
-        "@velocitron/play-check": `file:${packed["@velocitron/play-check"]}`,
-        "@velocitron/play": `file:${packed["@velocitron/play"]}`,
-      },
-      overrides,
+      dependencies,
     }),
   );
   writeFileSync(join(dir, "check.mjs"), checkSource);

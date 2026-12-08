@@ -42,17 +42,43 @@ binding `selectBinding` returns; this runtime does not search the rest.
 
 Replace `<ref>` with a commit, tag, or branch. These snippets describe the
 intended consumer shape. They are not a claim that a particular ref is
-published. They point at this repository. Install `@velocitron/play`,
-`@velocitron/petrinet`, `@velocitron/engine`, `@velocitron/cel`,
-`@velocitron/dsl`, and `@velocitron/merge` the same way.
+published. They point at this repository. `prepare` compiles the Velocitron
+packages this one imports, from this same commit, into `dist/vendor`. The
+example below also installs `@velocitron/play`, because `parsePlay` is that
+package.
+
+pnpm:
 
 ```json
 {
   "dependencies": {
-    "@velocitron/play-check": "github:matthewryanscott/velocitron#<ref>&path:packages/play-check/typescript"
+    "@velocitron/play-check": "git+https://github.com/matthewryanscott/velocitron.git#<ref>&path:/packages/play-check/typescript",
+    "@velocitron/play": "git+https://github.com/matthewryanscott/velocitron.git#<ref>&path:/packages/play/typescript"
   }
 }
 ```
+
+pnpm 11 runs this package's `prepare` build only when `pnpm-workspace.yaml` names the repository:
+
+```yaml
+allowBuilds:
+  "@velocitron/play-check@git+https://github.com/matthewryanscott/velocitron.git": true
+  "@velocitron/play@git+https://github.com/matthewryanscott/velocitron.git": true
+```
+
+npm, with a full 40-character commit:
+
+```json
+{
+  "dependencies": {
+    "@velocitron/play-check": "github:matthewryanscott/velocitron#<full-sha>::path:packages/play-check/typescript",
+    "@velocitron/play": "github:matthewryanscott/velocitron#<full-sha>::path:packages/play/typescript"
+  }
+}
+```
+
+`&path:` does not select a directory for npm. A branch or tag drops `::path:`
+too, and npm installs the repository root (`velocitron-workspace`).
 
 `tsc` compiles this package into `dist/` before it can be imported. A git
 install runs the `prepare` script, which is that build.

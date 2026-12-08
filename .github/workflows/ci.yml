@@ -461,3 +461,11 @@ jobs:
 
       - name: Build the npm package
         run: pnpm build
+
+      - name: Run the TypeScript packages under Deno
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/deno.zip https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip
+          echo "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609  /tmp/deno.zip" | sha256sum -c
+          unzip -q -d /tmp/deno-bin /tmp/deno.zip
+          /tmp/deno-bin/deno run --no-lock -A tools/deno_smoke.mjs

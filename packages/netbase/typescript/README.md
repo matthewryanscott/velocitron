@@ -47,8 +47,9 @@ not register a net. `ReplayBase` lives in `velocitron_replay`.
 
 Replace `<ref>` with a commit, tag, or branch. These snippets describe the
 intended consumer shape. They are not a claim that a particular ref is
-published. They point at this repository. `@velocitron/codegen` is installed the same
-way; this package re-exports its prefix.
+published. They point at this repository. `prepare` compiles
+`@velocitron/codegen` from this same commit into `dist/vendor` and this
+package re-exports its prefix.
 
 pnpm:
 
@@ -60,15 +61,26 @@ pnpm:
 }
 ```
 
-npm accepts the same git URL, and also:
+pnpm 11 runs this package's `prepare` build only when `pnpm-workspace.yaml` names the repository:
+
+```yaml
+allowBuilds:
+  "@velocitron/netbase@git+https://github.com/matthewryanscott/velocitron.git": true
+```
+
+
+npm, with a full 40-character commit:
 
 ```json
 {
   "dependencies": {
-    "@velocitron/netbase": "github:matthewryanscott/velocitron#<ref>&path:packages/netbase/typescript"
+    "@velocitron/netbase": "github:matthewryanscott/velocitron#<full-sha>::path:packages/netbase/typescript"
   }
 }
 ```
+
+`&path:` does not select a directory for npm. A branch or tag drops `::path:`
+too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
 import {SYNTH_HANDLER, VelocitronNet} from "@velocitron/netbase";

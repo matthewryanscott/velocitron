@@ -86,10 +86,8 @@ test("an npm pack install compiles a document without the implementation", () =>
   // given: packed tarballs of this package and the packages it calls
   const dir = mkdtempSync(join(tmpdir(), "velocitron-petrinet-"));
   const packed = Object.fromEntries(siblings.map(([name, directory]) => [name, pack(directory, dir)]));
-  const overrides = Object.fromEntries(
-    Object.entries(packed)
-      .filter(([name]) => name !== "@velocitron/petrinet")
-      .map(([name, tarball]) => [name, `file:${tarball}`]),
+  const dependencies = Object.fromEntries(
+    Object.entries(packed).map(([name, tarball]) => [name, `file:${tarball}`]),
   );
   writeFileSync(
     join(dir, "package.json"),
@@ -97,10 +95,7 @@ test("an npm pack install compiles a document without the implementation", () =>
       name: "velocitron-petrinet-consumer",
       private: true,
       type: "module",
-      dependencies: {
-        "@velocitron/petrinet": `file:${packed["@velocitron/petrinet"]}`,
-      },
-      overrides,
+      dependencies,
     }),
   );
   writeFileSync(join(dir, "check.mjs"), checkSource);

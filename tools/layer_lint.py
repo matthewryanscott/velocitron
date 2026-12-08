@@ -559,7 +559,7 @@ def _declared_dependency_problems(layers: dict[str, Layer], root: Path) -> list[
                 )
         for path in _package_jsons(layer, root):
             data = json.loads(path.read_text(encoding="utf-8"))
-            for field in ("dependencies", "peerDependencies"):
+            for field in ("dependencies", "peerDependencies", "velocitronGitDependencies"):
                 for name in data.get(field, {}):
                     owner = by_npm.get(name)
                     if owner is None or owner.name == layer.name:

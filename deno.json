@@ -1,0 +1,19 @@
+{
+  "imports": {
+    "@marcbachmann/cel-js": "npm:@marcbachmann/cel-js@8.0.0",
+    "@velocitron/cel": "./packages/cel/typescript/dist/index.js",
+    "@velocitron/codegen": "./packages/codegen/typescript/dist/index.js",
+    "@velocitron/dsl": "./packages/dsl/typescript/dist/index.js",
+    "@velocitron/engine": "./packages/engine/typescript/dist/index.js",
+    "@velocitron/journal": "./packages/journal/typescript/dist/index.js",
+    "@velocitron/merge": "./packages/merge/typescript/dist/index.js",
+    "@velocitron/petrinet": "./packages/petrinet/typescript/dist/index.js",
+    "@velocitron/play": "./packages/play/typescript/dist/index.js",
+    "@velocitron/runtime": "./packages/runtime/typescript/dist/index.js",
+    "@velocitron/viz": "./packages/viz/typescript/dist/index.js",
+    "ajv": "npm:ajv@8.20.0",
+    "antlr4": "npm:antlr4@4.13.2"
+  },
+  "lock": false,
+  "nodeModulesDir": "auto"
+}

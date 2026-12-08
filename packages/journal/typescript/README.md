@@ -55,8 +55,8 @@ journal back.
 
 Replace `<ref>` with a commit, tag, or branch. These snippets describe the
 intended consumer shape. They are not a claim that a particular ref is
-published. They point at this repository. Install `@velocitron/engine` from
-`packages/engine/typescript` the same way.
+published. They point at this repository. `prepare` compiles
+`@velocitron/engine` from this same commit into `dist/vendor`.
 
 pnpm:
 
@@ -68,15 +68,26 @@ pnpm:
 }
 ```
 
-npm accepts the same git URL, and also:
+pnpm 11 runs this package's `prepare` build only when `pnpm-workspace.yaml` names the repository:
+
+```yaml
+allowBuilds:
+  "@velocitron/journal@git+https://github.com/matthewryanscott/velocitron.git": true
+```
+
+
+npm, with a full 40-character commit:
 
 ```json
 {
   "dependencies": {
-    "@velocitron/journal": "github:matthewryanscott/velocitron#<ref>&path:packages/journal/typescript"
+    "@velocitron/journal": "github:matthewryanscott/velocitron#<full-sha>::path:packages/journal/typescript"
   }
 }
 ```
+
+`&path:` does not select a directory for npm. A branch or tag drops `::path:`
+too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
 import {InMemoryJournal, replayRecords, type Net} from "@velocitron/journal";
