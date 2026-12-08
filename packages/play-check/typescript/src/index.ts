@@ -3,7 +3,8 @@
  *
  * `checkPlay` resolves the play, then plays every path through
  * `@velocitron/engine`. A handlerless firing is symbolic: this package
- * supplies output tokens and the engine fills `data` / `data cel`.
+ * reserves a binding (`with` clauses choose it) and settles the play's
+ * output tokens. The engine fills `data` / `data cel`.
  * `walkthroughDocument` steps one checked path. `renderWalkthrough` prints
  * that path as Markdown.
  *

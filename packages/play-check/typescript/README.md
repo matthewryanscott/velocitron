@@ -20,17 +20,18 @@ trace. `walkthroughDocument` steps one path: statements, markings, and
 checks. `renderWalkthrough` prints that document as Markdown.
 `markingJson` and `traceJson` are the JSON forms.
 
-Symbolic firing registers a handler on a copy of the net and calls
-`Engine.fire`. The handler returns the play's tokens, or the carry rule.
-The engine fills `data` / `data cel` templates. `with` matches the one
-binding `selectBinding` returns; this runtime does not search the rest.
+Symbolic firing reserves a binding and settles it. A `with` clause is the
+`choose` callback passed to `reserve`, and `settle` deposits the outputs
+the play supplies, or the carry rule. The engine fills `data` / `data cel`
+templates. `explainEnablement` supplies an `SC301` reason, the viable
+bindings of an `SC302`, and the reasons on a failed `expect enabled`.
 
 ## What this package does not do
 
 - Parse `.play`. The grammar and AST are `@velocitron/play`.
-- Own the fire loop. Enablement and deposit stay in `@velocitron/engine`.
-  There is no `reserve` / `settle` here, and no `explainEnablement`, so an
-  `SC301` detail is shorter than Python's.
+- Own the fire loop. Enablement, binding, timers, and deposit stay in
+  `@velocitron/engine`. This package calls `reserve`, `settle`, and
+  `explainEnablement`.
 - Draw paired Graphviz graphs or PlantUML. Those stay in
   `velocitron-play-check`.
 - Store a journal, write `recordsToPlay`, or own a CLI.
