@@ -1,0 +1,48 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "admitted": [
+          {
+            "data": {
+              "key": "B"
+            },
+            "type": "request"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "admit"
+    }
+  ],
+  "final": {
+    "admitted": [
+      {
+        "data": {
+          "key": "B"
+        },
+        "type": "request"
+      }
+    ],
+    "requests": [
+      {
+        "data": {
+          "key": "A"
+        },
+        "type": "request"
+      }
+    ],
+    "suppressions": [
+      {
+        "data": {
+          "key": "A"
+        },
+        "type": "suppression"
+      }
+    ]
+  },
+  "raised": null
+}

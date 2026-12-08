@@ -1,0 +1,12 @@
+{
+  "events": [],
+  "final": {
+    "outbox": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ]
+  },
+  "raised": null
+}

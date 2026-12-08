@@ -1,0 +1,47 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "done": [
+          {
+            "data": {},
+            "type": "pulse"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "lend"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "done": [
+          {
+            "data": {},
+            "type": "pulse"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "acquire"
+    }
+  ],
+  "final": {
+    "done": [
+      {
+        "data": {},
+        "type": "pulse"
+      },
+      {
+        "data": {},
+        "type": "pulse"
+      }
+    ]
+  },
+  "raised": null
+}

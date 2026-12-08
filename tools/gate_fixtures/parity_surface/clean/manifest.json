@@ -1,0 +1,16 @@
+{
+  "packages": [
+    {
+      "id": "engine",
+      "python": "packages/engine/python/src/velocitron_engine/__init__.py",
+      "typescript": ["packages/engine/typescript/src/index.ts"],
+      "names": [
+        {"python": "Engine", "typescript": "Engine"},
+        {
+          "python": "symbolic_outputs",
+          "waive": {"reason": "TypeScript has no symbolic advance.", "issue": 34}
+        }
+      ]
+    }
+  ]
+}

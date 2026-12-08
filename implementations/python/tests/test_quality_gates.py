@@ -376,3 +376,56 @@ def test_play_conformance_rejects_a_trace_mismatch() -> None:
     # then: the trace differs
     assert problems
     assert "trace differs from expected.trace.json" in problems[0]
+
+
+def _surface(name: str) -> subprocess.CompletedProcess[str]:
+    fixture = _FIXTURES / "parity_surface" / name
+    return _run(
+        _REPO_ROOT / "tools" / "parity_surface.py",
+        "--root",
+        str(fixture),
+        "--manifest",
+        str(fixture / "manifest.json"),
+    )
+
+
+def test_parity_surface_accepts_a_mapped_and_waived_tree() -> None:
+    # given: a Python name mapped to an export, and one waived with an issue
+    # when: the surface check scans that tree
+    completed = _surface("clean")
+    # then: the manifest covers the public names
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "Engine public surface matches the parity manifest." in completed.stdout
+
+
+def test_parity_surface_rejects_an_unmapped_python_name() -> None:
+    # given: a public Python name with no manifest entry
+    # when: the surface check scans that tree
+    completed = _surface("unmapped")
+    # then: the new name fails the gate
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    assert (
+        "engine.explain_enablement is a public Python name with no manifest entry"
+        in completed.stdout
+    )
+    assert "1 engine public-surface problem(s)." in completed.stderr
+
+
+def test_parity_surface_rejects_a_missing_typescript_export() -> None:
+    # given: a mapping whose TypeScript name is not exported
+    # when: the surface check scans that tree
+    completed = _surface("missing-export")
+    # then: the missing export fails the gate
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    assert (
+        "engine.explain_enablement maps to explainEnablement, which is not exported"
+        in completed.stdout
+    )
+
+
+def test_parity_surface_accepts_the_repository_manifest() -> None:
+    # given: the engine-side packages and packages/spec/parity-surface.json
+    # when: the surface check scans the repository
+    completed = _run(_REPO_ROOT / "tools" / "parity_surface.py")
+    # then: every public Python name is mapped or waived
+    assert completed.returncode == 0, completed.stdout + completed.stderr

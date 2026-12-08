@@ -1,0 +1,28 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "cash_box": [
+          {
+            "data": {},
+            "type": "coin"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "accept_coin"
+    }
+  ],
+  "final": {
+    "cash_box": [
+      {
+        "data": {},
+        "type": "coin"
+      }
+    ]
+  },
+  "raised": null
+}

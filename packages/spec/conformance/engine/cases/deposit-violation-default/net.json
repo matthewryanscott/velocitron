@@ -1,0 +1,54 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "inbox"
+      },
+      "to": {
+        "transition": "ship"
+      }
+    },
+    {
+      "from": {
+        "transition": "ship"
+      },
+      "produce": {
+        "destination": "outbox",
+        "type": "job"
+      },
+      "to": {
+        "place": "outbox"
+      }
+    }
+  ],
+  "domains": {
+    "job.status": [
+      "ok",
+      "held"
+    ]
+  },
+  "name": "deposit_gate",
+  "places": [
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "inbox"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "outbox"
+    }
+  ],
+  "transitions": [
+    {
+      "handler": "ship",
+      "name": "ship"
+    }
+  ]
+}

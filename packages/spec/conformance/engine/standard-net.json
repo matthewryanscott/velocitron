@@ -1,0 +1,27 @@
+{
+  "assignMissingHandlers": true,
+  "description": "Shared rule for a petrinet conformance net. Seed source places only when the net declares no initial marking.",
+  "features": [
+    "conformance-net"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "default": {
+      "rule": "carry"
+    }
+  },
+  "journal": "causal",
+  "options": {
+    "depositViolation": "raise",
+    "maxConsecutiveFailures": null,
+    "maxSteps": 60,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "advance"
+    }
+  ],
+  "seed": "unmarked-sources"
+}

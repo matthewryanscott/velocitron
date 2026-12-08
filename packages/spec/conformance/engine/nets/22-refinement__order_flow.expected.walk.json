@@ -1,0 +1,58 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "sending": [
+          {
+            "data": {},
+            "type": "parcel"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "send"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "delivered": [
+          {
+            "data": {},
+            "type": "receipt"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "deliver"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "settled": [
+          {
+            "data": {},
+            "type": "receipt"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "settle"
+    }
+  ],
+  "final": {
+    "settled": [
+      {
+        "data": {},
+        "type": "receipt"
+      }
+    ]
+  },
+  "raised": null
+}

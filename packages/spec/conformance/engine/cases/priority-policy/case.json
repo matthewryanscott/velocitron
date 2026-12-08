@@ -1,0 +1,45 @@
+{
+  "description": "Highest declared priority fires first. Equal priorities keep declaration order.",
+  "features": [
+    "priority-policy"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "default": {
+      "rule": "empty"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxSteps": 10,
+    "policy": "priority"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "advance"
+    }
+  ],
+  "seed": {
+    "in_a": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ],
+    "in_b": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ],
+    "in_c": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ]
+  }
+}

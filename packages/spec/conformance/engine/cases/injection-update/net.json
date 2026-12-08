@@ -1,0 +1,48 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "inbox"
+      },
+      "to": {
+        "transition": "take"
+      }
+    },
+    {
+      "from": {
+        "transition": "take"
+      },
+      "produce": {
+        "destination": "done",
+        "type": "job"
+      },
+      "to": {
+        "place": "done"
+      }
+    }
+  ],
+  "name": "injection_update",
+  "places": [
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "inbox"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "done"
+    }
+  ],
+  "transitions": [
+    {
+      "handler": "take",
+      "name": "take"
+    }
+  ]
+}

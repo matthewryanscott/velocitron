@@ -1,0 +1,50 @@
+{
+  "events": [
+    {
+      "error": null,
+      "event": "handler_started",
+      "handler": "finish",
+      "kind": "trace",
+      "result": null,
+      "status": null,
+      "transition": "finish"
+    },
+    {
+      "error": null,
+      "event": "handler_returned",
+      "handler": "finish",
+      "kind": "trace",
+      "result": null,
+      "status": "completed",
+      "transition": "finish"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "done": [
+          {
+            "data": {
+              "n": 1
+            },
+            "type": "job"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "finish"
+    }
+  ],
+  "final": {
+    "done": [
+      {
+        "data": {
+          "n": 1
+        },
+        "type": "job"
+      }
+    ]
+  },
+  "raised": null
+}

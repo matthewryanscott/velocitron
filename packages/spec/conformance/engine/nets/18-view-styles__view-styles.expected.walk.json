@@ -1,0 +1,28 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "out": [
+          {
+            "data": {},
+            "type": "pulse"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "emit"
+    }
+  ],
+  "final": {
+    "out": [
+      {
+        "data": {},
+        "type": "pulse"
+      }
+    ]
+  },
+  "raised": null
+}

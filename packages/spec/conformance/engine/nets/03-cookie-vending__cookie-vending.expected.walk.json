@@ -1,0 +1,75 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "cash_box": [
+          {
+            "data": {},
+            "type": "coin"
+          }
+        ],
+        "signal": [
+          {
+            "data": {},
+            "type": "signal"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "accept_coin"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "compartment": [
+          {
+            "data": {},
+            "type": "packet"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "vend_packet"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {},
+      "status": "completed",
+      "transition": "take_packet"
+    }
+  ],
+  "final": {
+    "cash_box": [
+      {
+        "data": {},
+        "type": "coin"
+      }
+    ],
+    "storage": [
+      {
+        "data": {},
+        "type": "packet"
+      },
+      {
+        "data": {},
+        "type": "packet"
+      },
+      {
+        "data": {},
+        "type": "packet"
+      },
+      {
+        "data": {},
+        "type": "packet"
+      }
+    ]
+  },
+  "raised": null
+}

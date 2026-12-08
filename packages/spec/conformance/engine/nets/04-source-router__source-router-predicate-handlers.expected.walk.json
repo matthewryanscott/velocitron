@@ -1,0 +1,42 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "co2mon_samples": [
+          {
+            "data": {
+              "co2_ppm": 602,
+              "error": null,
+              "humidity_pct": 51.0,
+              "source": "co2mon",
+              "temp_c": 28.9,
+              "timestamp_ms": 1234567890000
+            },
+            "type": "sample"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "route_co2mon"
+    }
+  ],
+  "final": {
+    "co2mon_samples": [
+      {
+        "data": {
+          "co2_ppm": 602,
+          "error": null,
+          "humidity_pct": 51.0,
+          "source": "co2mon",
+          "temp_c": 28.9,
+          "timestamp_ms": 1234567890000
+        },
+        "type": "sample"
+      }
+    ]
+  },
+  "raised": null
+}

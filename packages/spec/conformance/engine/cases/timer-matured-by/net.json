@@ -1,0 +1,88 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "job"
+      },
+      "to": {
+        "transition": "finish"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "clock"
+      },
+      "from": {
+        "place": "clock"
+      },
+      "to": {
+        "transition": "finish"
+      }
+    },
+    {
+      "from": {
+        "transition": "finish"
+      },
+      "produce": {
+        "destination": "done",
+        "type": "job"
+      },
+      "to": {
+        "place": "done"
+      }
+    }
+  ],
+  "initialMarking": {
+    "clock": [
+      {
+        "data": {
+          "now": 0
+        },
+        "type": "clock"
+      }
+    ],
+    "job": [
+      {
+        "data": {
+          "n": 1
+        },
+        "type": "job"
+      }
+    ]
+  },
+  "name": "matured_by",
+  "places": [
+    {
+      "accepts": [
+        "clock"
+      ],
+      "name": "clock"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "job"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "done"
+    }
+  ],
+  "transitions": [
+    {
+      "handler": "finish",
+      "name": "finish",
+      "timer": {
+        "cel": "clock.now >= 5",
+        "clock": "clock"
+      }
+    }
+  ]
+}

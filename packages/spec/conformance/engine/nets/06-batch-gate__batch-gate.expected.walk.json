@@ -1,0 +1,38 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "batches": [
+          {
+            "data": {
+              "batch_id": "A"
+            },
+            "type": "batch"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "form_batch"
+    }
+  ],
+  "final": {
+    "batches": [
+      {
+        "data": {
+          "batch_id": "A"
+        },
+        "type": "batch"
+      },
+      {
+        "data": {
+          "batch_id": "A"
+        },
+        "type": "batch"
+      }
+    ]
+  },
+  "raised": null
+}

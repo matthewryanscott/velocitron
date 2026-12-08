@@ -1,0 +1,32 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "speak_request": [
+          {
+            "data": {
+              "should_speak": true
+            },
+            "type": "speak_req"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "speak_gate_speak"
+    }
+  ],
+  "final": {
+    "speak_request": [
+      {
+        "data": {
+          "should_speak": true
+        },
+        "type": "speak_req"
+      }
+    ]
+  },
+  "raised": null
+}

@@ -1,0 +1,31 @@
+{
+  "description": "A trace-capable journal on synchronous Engine.fire.",
+  "features": [
+    "sync-fire-trace"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "default": {
+      "rule": "carry"
+    }
+  },
+  "journal": "trace",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxSteps": 5,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "advance"
+    }
+  ],
+  "waiver": {
+    "adr": "0058",
+    "issue": 34,
+    "kind": "diverges",
+    "reason": "Python Engine.fire emits handler_started and handler_returned when the journal implements record_trace. TypeScript Engine.fire does not."
+  }
+}

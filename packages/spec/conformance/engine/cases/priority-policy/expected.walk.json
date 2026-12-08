@@ -1,0 +1,70 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "out_b": [
+          {
+            "data": {},
+            "type": "tick"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "tb"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "out_c": [
+          {
+            "data": {},
+            "type": "tick"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "tc"
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "out_a": [
+          {
+            "data": {},
+            "type": "tick"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "ta"
+    }
+  ],
+  "final": {
+    "out_a": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ],
+    "out_b": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ],
+    "out_c": [
+      {
+        "data": {},
+        "type": "tick"
+      }
+    ]
+  },
+  "raised": null
+}

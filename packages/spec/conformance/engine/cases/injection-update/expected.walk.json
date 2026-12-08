@@ -1,0 +1,67 @@
+{
+  "events": [
+    {
+      "injectionKind": "inject",
+      "kind": "injection",
+      "place": "inbox",
+      "replaced": [],
+      "tokens": [
+        {
+          "data": {
+            "n": 1
+          },
+          "type": "job"
+        }
+      ]
+    },
+    {
+      "injectionKind": "update",
+      "kind": "injection",
+      "place": "inbox",
+      "replaced": [
+        {
+          "data": {
+            "n": 1
+          },
+          "type": "job"
+        }
+      ],
+      "tokens": [
+        {
+          "data": {
+            "n": 2
+          },
+          "type": "job"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "done": [
+          {
+            "data": {
+              "n": 2
+            },
+            "type": "job"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "take"
+    }
+  ],
+  "final": {
+    "done": [
+      {
+        "data": {
+          "n": 2
+        },
+        "type": "job"
+      }
+    ]
+  },
+  "raised": null
+}

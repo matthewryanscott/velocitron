@@ -1,0 +1,131 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "tick"
+      },
+      "from": {
+        "place": "in_a"
+      },
+      "to": {
+        "transition": "ta"
+      }
+    },
+    {
+      "from": {
+        "transition": "ta"
+      },
+      "produce": {
+        "data": {},
+        "destination": "out_a",
+        "type": "tick"
+      },
+      "to": {
+        "place": "out_a"
+      }
+    },
+    {
+      "consume": {
+        "type": "tick"
+      },
+      "from": {
+        "place": "in_b"
+      },
+      "to": {
+        "transition": "tb"
+      }
+    },
+    {
+      "from": {
+        "transition": "tb"
+      },
+      "produce": {
+        "data": {},
+        "destination": "out_b",
+        "type": "tick"
+      },
+      "to": {
+        "place": "out_b"
+      }
+    },
+    {
+      "consume": {
+        "type": "tick"
+      },
+      "from": {
+        "place": "in_c"
+      },
+      "to": {
+        "transition": "tc"
+      }
+    },
+    {
+      "from": {
+        "transition": "tc"
+      },
+      "produce": {
+        "data": {},
+        "destination": "out_c",
+        "type": "tick"
+      },
+      "to": {
+        "place": "out_c"
+      }
+    }
+  ],
+  "name": "priority_policy",
+  "places": [
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "in_a"
+    },
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "in_b"
+    },
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "in_c"
+    },
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "out_a"
+    },
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "out_b"
+    },
+    {
+      "accepts": [
+        "tick"
+      ],
+      "name": "out_c"
+    }
+  ],
+  "transitions": [
+    {
+      "handler": "emit",
+      "name": "ta"
+    },
+    {
+      "handler": "emit",
+      "name": "tb",
+      "priority": 5
+    },
+    {
+      "handler": "emit",
+      "name": "tc",
+      "priority": 5
+    }
+  ]
+}

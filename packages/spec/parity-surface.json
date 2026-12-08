@@ -1,0 +1,960 @@
+{
+  "description": "Public names of the engine-side Python packages, each mapped to a TypeScript export or waived. fromPackage names another package in this file whose public entry exports the TypeScript name.",
+  "packages": [
+    {
+      "id": "engine",
+      "python": "packages/engine/python/src/velocitron_engine/__init__.py",
+      "typescript": [
+        "packages/engine/typescript/src/index.ts"
+      ],
+      "names": [
+        {
+          "python": "DEFAULT_FIRING_POLICY",
+          "typescript": "DEFAULT_FIRING_POLICY"
+        },
+        {
+          "python": "PRIORITY_FIRING_POLICY",
+          "typescript": "PRIORITY_FIRING_POLICY"
+        },
+        {
+          "python": "Arc",
+          "typescript": "Arc"
+        },
+        {
+          "python": "CapacityPerColorKey",
+          "typescript": "CapacityPerColorKey"
+        },
+        {
+          "python": "CelAdapter",
+          "typescript": "CelAdapter"
+        },
+        {
+          "python": "ConsumePattern",
+          "typescript": "ConsumePattern"
+        },
+        {
+          "python": "DeclaredInvariant",
+          "typescript": "DeclaredInvariant"
+        },
+        {
+          "python": "Engine",
+          "typescript": "Engine"
+        },
+        {
+          "python": "FiringContext",
+          "typescript": "FiringContext"
+        },
+        {
+          "python": "FiringPolicyHandler",
+          "typescript": "FiringPolicyHandler"
+        },
+        {
+          "python": "FiringPolicyInput",
+          "typescript": "FiringPolicyInput"
+        },
+        {
+          "python": "FiringRecord",
+          "typescript": "FiringRecord"
+        },
+        {
+          "python": "FiringReservation",
+          "typescript": "FiringReservation"
+        },
+        {
+          "python": "FiringStatus",
+          "typescript": "FiringStatus"
+        },
+        {
+          "python": "FiringTimestamps",
+          "typescript": "FiringTimestamps"
+        },
+        {
+          "python": "GuardHandler",
+          "typescript": "GuardHandler"
+        },
+        {
+          "python": "HandlerError",
+          "typescript": "HandlerError"
+        },
+        {
+          "python": "HandlerRegistry",
+          "typescript": "HandlerRegistry"
+        },
+        {
+          "python": "InjectionKind",
+          "typescript": "InjectionKind"
+        },
+        {
+          "python": "InjectionRecord",
+          "typescript": "InjectionRecord"
+        },
+        {
+          "python": "Journal",
+          "typescript": "Journal"
+        },
+        {
+          "python": "Marking",
+          "typescript": "Marking"
+        },
+        {
+          "python": "Net",
+          "typescript": "Net"
+        },
+        {
+          "python": "Place",
+          "typescript": "Place"
+        },
+        {
+          "python": "Port",
+          "typescript": "Port"
+        },
+        {
+          "python": "Predicate",
+          "typescript": "Predicate"
+        },
+        {
+          "python": "PredicateHandler",
+          "typescript": "PredicateHandler"
+        },
+        {
+          "python": "PredicateHandlerInput",
+          "typescript": "PredicateHandlerInput"
+        },
+        {
+          "python": "ProduceTemplate",
+          "typescript": "ProduceTemplate"
+        },
+        {
+          "python": "ProofFacts",
+          "typescript": "ProofFacts"
+        },
+        {
+          "python": "Timer",
+          "typescript": "Timer"
+        },
+        {
+          "python": "TimerMaturity",
+          "typescript": "TimerMaturity"
+        },
+        {
+          "python": "Token",
+          "typescript": "Token"
+        },
+        {
+          "python": "Transition",
+          "typescript": "Transition"
+        },
+        {
+          "python": "TransitionHandler",
+          "typescript": "TransitionHandler"
+        },
+        {
+          "python": "TransitionHandlerInput",
+          "typescript": "TransitionHandlerInput"
+        },
+        {
+          "python": "TransitionHandlerOutput",
+          "typescript": "TransitionHandlerOutput"
+        },
+        {
+          "python": "UnknownTransitionError",
+          "typescript": "UnknownTransitionError"
+        },
+        {
+          "python": "Conflict",
+          "typescript": "ConflictError"
+        },
+        {
+          "python": "DepositViolation",
+          "typescript": "DepositViolationError"
+        },
+        {
+          "python": "FailedAttempt",
+          "typescript": "FailedAttemptError"
+        },
+        {
+          "python": "HandlerNotFound",
+          "typescript": "HandlerNotFoundError"
+        },
+        {
+          "python": "Composition",
+          "typescript": "CompositionDocument"
+        },
+        {
+          "python": "NetRef",
+          "typescript": "CompositionNetRef"
+        },
+        {
+          "python": "Refinement",
+          "typescript": "CompositionRefinement"
+        },
+        {
+          "python": "Share",
+          "typescript": "CompositionShare"
+        },
+        {
+          "python": "Wire",
+          "typescript": "CompositionWire"
+        },
+        {
+          "python": "domain_violation",
+          "typescript": "domainViolation"
+        },
+        {
+          "python": "GuardHandlerInput",
+          "typescript": "TransitionHandlerInput"
+        },
+        {
+          "python": "DEPOSIT_VIOLATION",
+          "typescript": "DEPOSIT_VIOLATION",
+          "fromPackage": "journal"
+        },
+        {
+          "python": "FIRING",
+          "typescript": "FIRING",
+          "fromPackage": "journal"
+        },
+        {
+          "python": "INJECTION",
+          "typescript": "INJECTION",
+          "fromPackage": "journal"
+        },
+        {
+          "python": "NET_REVISION",
+          "typescript": "NET_REVISION",
+          "fromPackage": "journal"
+        },
+        {
+          "python": "TRACE",
+          "typescript": "TRACE",
+          "fromPackage": "journal"
+        },
+        {
+          "python": "RuntimeJournal",
+          "typescript": "RuntimeJournal",
+          "fromPackage": "runtime"
+        },
+        {
+          "python": "RuntimeRecord",
+          "typescript": "RuntimeRecord",
+          "fromPackage": "runtime"
+        },
+        {
+          "python": "TraceRecord",
+          "typescript": "TraceRecord",
+          "fromPackage": "runtime"
+        },
+        {
+          "python": "AdvanceOutcome",
+          "waive": {
+            "reason": "Symbolic advance returns AdvanceOutcome. TypeScript Engine has no outputs provider.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "BindingChoice",
+          "waive": {
+            "reason": "reserve(choose=) takes a BindingChoice. TypeScript reserve has no choose argument.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "EnablementExplanation",
+          "waive": {
+            "reason": "TypeScript Engine has no explainEnablement result.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "EnablementReason",
+          "waive": {
+            "reason": "TypeScript Engine has no explainEnablement reason.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "OutputProvider",
+          "waive": {
+            "reason": "TypeScript Engine has no advance(outputs=) provider.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "carry_rule",
+          "waive": {
+            "reason": "Carry rule for symbolic advance. TypeScript has no symbolic output provider.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "net_fills",
+          "waive": {
+            "reason": "Template fill test for symbolic advance. TypeScript has no symbolic output provider.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "produce_templates",
+          "waive": {
+            "reason": "Produce-template lookup for symbolic advance. TypeScript has no symbolic output provider.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "symbolic_outputs",
+          "waive": {
+            "reason": "Default symbolic OutputProvider. TypeScript Engine has no symbolic advance.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "evaluate_produce_cel",
+          "waive": {
+            "reason": "Python exports produce-CEL evaluation. TypeScript evaluates it inside Engine and does not export it.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "error_text",
+          "waive": {
+            "reason": "Python formats an exception for diagnostics. TypeScript uses Error.message and does not export a helper.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "_BindingRejection",
+          "waive": {
+            "reason": "Private binding-rejection enum Python tests use to see why a candidate was dropped. TypeScript keeps that classification internal, with explainEnablement.",
+            "issue": 34
+          }
+        },
+        {
+          "python": "TraceEvent",
+          "waive": {
+            "reason": "TypeScript does not name the trace-event union, and Engine.fire does not emit trace records.",
+            "issue": 34,
+            "adr": "0058"
+          }
+        },
+        {
+          "python": "TraceJournal",
+          "waive": {
+            "reason": "TypeScript has no TraceJournal protocol. Engine.fire does not emit trace records.",
+            "issue": 34,
+            "adr": "0058"
+          }
+        },
+        {
+          "python": "RuntimeEvent",
+          "waive": {
+            "reason": "TypeScript inlines the runtime event union on RuntimeRecord and does not export the alias.",
+            "adr": "0022"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "python": "packages/journal/python/src/velocitron_journal/__init__.py",
+      "typescript": [
+        "packages/journal/typescript/src/index.ts",
+        "packages/journal/typescript/src/node.ts"
+      ],
+      "names": [
+        {
+          "python": "DEPOSIT_VIOLATION",
+          "typescript": "DEPOSIT_VIOLATION"
+        },
+        {
+          "python": "DurableJournal",
+          "typescript": "DurableJournal"
+        },
+        {
+          "python": "FIRING",
+          "typescript": "FIRING"
+        },
+        {
+          "python": "FiringRecord",
+          "typescript": "FiringRecord"
+        },
+        {
+          "python": "FiringStatus",
+          "typescript": "FiringStatus"
+        },
+        {
+          "python": "INJECTION",
+          "typescript": "INJECTION"
+        },
+        {
+          "python": "InjectionKind",
+          "typescript": "InjectionKind"
+        },
+        {
+          "python": "InjectionRecord",
+          "typescript": "InjectionRecord"
+        },
+        {
+          "python": "Journal",
+          "typescript": "Journal"
+        },
+        {
+          "python": "JsonlJournal",
+          "typescript": "JsonlJournal"
+        },
+        {
+          "python": "NET_REVISION",
+          "typescript": "NET_REVISION"
+        },
+        {
+          "python": "StoredEvent",
+          "typescript": "StoredEvent"
+        },
+        {
+          "python": "TRACE",
+          "typescript": "TRACE"
+        },
+        {
+          "python": "known_instances",
+          "typescript": "knownInstances"
+        },
+        {
+          "python": "open_database",
+          "typescript": "openDatabase"
+        },
+        {
+          "python": "read_events",
+          "typescript": "readEvents"
+        },
+        {
+          "python": "replay_events",
+          "typescript": "replayEvents"
+        },
+        {
+          "python": "replay_records",
+          "typescript": "replayRecords"
+        },
+        {
+          "python": "serialize_record_value",
+          "typescript": "serializeRecordValue"
+        },
+        {
+          "python": "RuntimeJournal",
+          "typescript": "RuntimeJournal",
+          "fromPackage": "runtime"
+        },
+        {
+          "python": "RuntimeRecord",
+          "typescript": "RuntimeRecord",
+          "fromPackage": "runtime"
+        },
+        {
+          "python": "TraceRecord",
+          "typescript": "TraceRecord",
+          "fromPackage": "runtime"
+        },
+        {
+          "python": "RuntimeEvent",
+          "waive": {
+            "reason": "TypeScript inlines the runtime event union on RuntimeRecord and does not export the alias.",
+            "adr": "0022"
+          }
+        },
+        {
+          "python": "TraceEvent",
+          "waive": {
+            "reason": "TypeScript does not name the trace-event union. The browser journal also drops trace records.",
+            "issue": 37,
+            "adr": "0058"
+          }
+        },
+        {
+          "python": "TraceJournal",
+          "waive": {
+            "reason": "TypeScript has no TraceJournal protocol. InMemoryJournal does not record trace.",
+            "issue": 37,
+            "adr": "0058"
+          }
+        }
+      ]
+    },
+    {
+      "id": "runtime",
+      "python": "packages/runtime/python/src/velocitron_runtime/__init__.py",
+      "typescript": [
+        "packages/runtime/typescript/src/index.ts"
+      ],
+      "names": [
+        {
+          "python": "AsyncTransitionHandler",
+          "typescript": "AsyncTransitionHandler"
+        },
+        {
+          "python": "Cancellation",
+          "typescript": "Cancellation"
+        },
+        {
+          "python": "Clock",
+          "typescript": "Clock"
+        },
+        {
+          "python": "Engine",
+          "typescript": "Engine"
+        },
+        {
+          "python": "HandlerSpec",
+          "typescript": "HandlerSpec"
+        },
+        {
+          "python": "Lane",
+          "typescript": "Lane"
+        },
+        {
+          "python": "Runtime",
+          "typescript": "Runtime"
+        },
+        {
+          "python": "RuntimeContext",
+          "typescript": "RuntimeContext"
+        },
+        {
+          "python": "ScopeResolver",
+          "typescript": "ScopeResolver"
+        },
+        {
+          "python": "SourceFactory",
+          "typescript": "SourceFactory"
+        },
+        {
+          "python": "SourceHealth",
+          "typescript": "SourceHealth"
+        },
+        {
+          "python": "SourceItem",
+          "typescript": "SourceItem"
+        },
+        {
+          "python": "SourcePolicy",
+          "typescript": "SourcePolicy"
+        },
+        {
+          "python": "TokenArrival",
+          "typescript": "TokenArrival"
+        },
+        {
+          "python": "TokenBatch",
+          "typescript": "TokenBatch"
+        },
+        {
+          "python": "TokenSource",
+          "typescript": "TokenSource"
+        },
+        {
+          "python": "Wait",
+          "typescript": "Wait"
+        },
+        {
+          "python": "holds",
+          "typescript": "holds"
+        },
+        {
+          "python": "KEY",
+          "typescript": "WAIT_KEY"
+        },
+        {
+          "python": "intended_waits",
+          "typescript": "intendedWaits"
+        },
+        {
+          "python": "wait_problems",
+          "typescript": "waitProblems"
+        }
+      ]
+    },
+    {
+      "id": "cel",
+      "python": "packages/cel/python/src/velocitron_cel/__init__.py",
+      "typescript": [
+        "packages/cel/typescript/src/index.ts"
+      ],
+      "names": [
+        {
+          "python": "CelAdapter",
+          "typescript": "CelAdapter"
+        },
+        {
+          "python": "CelEvalError",
+          "typescript": "CelEvaluationError"
+        },
+        {
+          "python": "get_default_adapter",
+          "typescript": "createDefaultCelAdapter"
+        },
+        {
+          "python": "CachingCelAdapter",
+          "waive": {
+            "reason": "Python caches adapter results in CachingCelAdapter. TypeScript caches inside DefaultCelAdapter and Engine.",
+            "adr": "0053"
+          }
+        },
+        {
+          "python": "slow_backend_hint",
+          "waive": {
+            "reason": "The CLI hint for the Rust wheel is Python-only.",
+            "adr": "0053"
+          }
+        },
+        {
+          "python": "interpreter_machine",
+          "waive": {
+            "reason": "Wheel-tag selection for the Rust backend hint is Python-only.",
+            "adr": "0053"
+          }
+        },
+        {
+          "python": "rust_wheel_available",
+          "waive": {
+            "reason": "The Rust CEL wheel check is Python-only. TypeScript uses cel-js.",
+            "adr": "0053"
+          }
+        },
+        {
+          "python": "NO_CEL_WARNING_ENV",
+          "waive": {
+            "reason": "The environment variable that hides the Rust-wheel hint is Python-only.",
+            "adr": "0053"
+          }
+        },
+        {
+          "python": "CelRustAdapter",
+          "waive": {
+            "reason": "The Rust CEL backend is a Python extra. TypeScript uses cel-js.",
+            "adr": "0053"
+          }
+        },
+        {
+          "python": "CelpyAdapter",
+          "waive": {
+            "reason": "celpy is the bundled Python backend. TypeScript uses cel-js.",
+            "adr": "0054"
+          }
+        },
+        {
+          "python": "load_celpy",
+          "waive": {
+            "reason": "Lazy celpy import is Python-only.",
+            "adr": "0054"
+          }
+        },
+        {
+          "python": "re2_standin_used",
+          "waive": {
+            "reason": "The celpy re2 stand-in probe is Python-only.",
+            "adr": "0054"
+          }
+        },
+        {
+          "python": "CelExprAdapter",
+          "waive": {
+            "reason": "The C++ CEL binding is a Python conformance reference. TypeScript uses cel-js.",
+            "adr": "0066"
+          }
+        }
+      ]
+    },
+    {
+      "id": "petrinet",
+      "python": "packages/petrinet/python/src/velocitron_petrinet/__init__.py",
+      "typescript": [
+        "packages/petrinet/typescript/src/index.ts"
+      ],
+      "names": [
+        {
+          "python": "NetValidationError",
+          "typescript": "NetValidationError"
+        },
+        {
+          "python": "compile_petrinet_text",
+          "typescript": "compilePetrinetText"
+        },
+        {
+          "python": "merge_composition",
+          "typescript": "mergeComposition"
+        },
+        {
+          "python": "merge_nets",
+          "typescript": "mergeNets"
+        },
+        {
+          "python": "parse_composition",
+          "typescript": "parseComposition"
+        },
+        {
+          "python": "parse_net",
+          "typescript": "parseNet"
+        },
+        {
+          "python": "resolve_contribution_ir",
+          "typescript": "resolveContributionIr"
+        },
+        {
+          "python": "port_fusion_map",
+          "typescript": "portFusionMap",
+          "fromPackage": "merge"
+        },
+        {
+          "python": "COMPOSITION_SCHEMA",
+          "waive": {
+            "reason": "TypeScript validates with generated Ajv validators and does not re-export the raw composition schema object.",
+            "adr": "0026"
+          }
+        },
+        {
+          "python": "NET_SCHEMA",
+          "waive": {
+            "reason": "TypeScript validates with generated Ajv validators and does not re-export the raw net schema object.",
+            "adr": "0026"
+          }
+        },
+        {
+          "python": "SourceInput",
+          "waive": {
+            "reason": "TypeScript resolveContributionIr takes the lowered document. The Python SourceInput bag is not exported.",
+            "adr": "0020"
+          }
+        },
+        {
+          "python": "compile_petrinet_sources",
+          "waive": {
+            "reason": "TypeScript compiles one text at a time through compilePetrinetText.",
+            "adr": "0020"
+          }
+        },
+        {
+          "python": "load_petrinet",
+          "waive": {
+            "reason": "Reading a .petrinet path is a Python helper. TypeScript compiles text the caller already loaded.",
+            "adr": "0020"
+          }
+        },
+        {
+          "python": "parse_petrinet_text",
+          "waive": {
+            "reason": "TypeScript has no separate syntax-only parse export. compilePetrinetText lowers and resolves.",
+            "adr": "0020"
+          }
+        },
+        {
+          "python": "read_petrinet_text",
+          "waive": {
+            "reason": "Reading source text from a path is a Python helper.",
+            "adr": "0020"
+          }
+        },
+        {
+          "python": "validate_net",
+          "waive": {
+            "reason": "TypeScript validation is parseNet. There is no separate validateNet export.",
+            "adr": "0020"
+          }
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "python": "packages/merge/python/src/velocitron_merge/__init__.py",
+      "typescript": [
+        "packages/merge/typescript/src/index.ts"
+      ],
+      "names": [
+        {
+          "python": "Arc",
+          "typescript": "Arc"
+        },
+        {
+          "python": "ConsumePattern",
+          "typescript": "ConsumePattern"
+        },
+        {
+          "python": "DeclaredInvariant",
+          "typescript": "DeclaredInvariant"
+        },
+        {
+          "python": "Marking",
+          "typescript": "Marking"
+        },
+        {
+          "python": "Net",
+          "typescript": "Net"
+        },
+        {
+          "python": "NetValidationError",
+          "typescript": "NetValidationError"
+        },
+        {
+          "python": "Place",
+          "typescript": "Place"
+        },
+        {
+          "python": "Port",
+          "typescript": "Port"
+        },
+        {
+          "python": "ProduceTemplate",
+          "typescript": "ProduceTemplate"
+        },
+        {
+          "python": "ProofFacts",
+          "typescript": "ProofFacts"
+        },
+        {
+          "python": "Timer",
+          "typescript": "Timer"
+        },
+        {
+          "python": "Token",
+          "typescript": "Token"
+        },
+        {
+          "python": "Transition",
+          "typescript": "Transition"
+        },
+        {
+          "python": "Composition",
+          "typescript": "CompositionDocument"
+        },
+        {
+          "python": "NetRef",
+          "typescript": "CompositionNetRef",
+          "fromPackage": "engine"
+        },
+        {
+          "python": "Refinement",
+          "typescript": "CompositionRefinement"
+        },
+        {
+          "python": "Share",
+          "typescript": "CompositionShare"
+        },
+        {
+          "python": "Wire",
+          "typescript": "CompositionWire"
+        },
+        {
+          "python": "Predicate",
+          "typescript": "Predicate",
+          "fromPackage": "engine"
+        },
+        {
+          "python": "find_port",
+          "typescript": "findPort"
+        },
+        {
+          "python": "merge_composition",
+          "typescript": "mergeComposition"
+        },
+        {
+          "python": "merge_nets",
+          "typescript": "mergeNets"
+        },
+        {
+          "python": "port_fusion_map",
+          "typescript": "portFusionMap"
+        },
+        {
+          "python": "validate_refinements",
+          "typescript": "validateRefinements"
+        }
+      ]
+    },
+    {
+      "id": "replay",
+      "python": "packages/replay/python/src/velocitron_replay/__init__.py",
+      "typescript": [
+        "packages/replay/typescript/src/index.ts"
+      ],
+      "names": [
+        {
+          "python": "Divergence",
+          "typescript": "Divergence"
+        },
+        {
+          "python": "ReplayBase",
+          "typescript": "ReplayBase"
+        },
+        {
+          "python": "ReplayCursor",
+          "typescript": "ReplayCursor"
+        },
+        {
+          "python": "ReplayNetMismatch",
+          "typescript": "ReplayNetMismatch"
+        },
+        {
+          "python": "ReplayOrderError",
+          "typescript": "ReplayOrderError"
+        },
+        {
+          "python": "ReplayResult",
+          "typescript": "ReplayResult"
+        },
+        {
+          "python": "replay_run",
+          "typescript": "replayRun"
+        }
+      ]
+    },
+    {
+      "id": "netbase",
+      "python": "packages/netbase/python/src/velocitron_netbase/__init__.py",
+      "typescript": [
+        "packages/netbase/typescript/src/index.ts"
+      ],
+      "names": [
+        {
+          "python": "SYNTH_HANDLER",
+          "typescript": "SYNTH_HANDLER"
+        },
+        {
+          "python": "Registration",
+          "typescript": "Registration"
+        },
+        {
+          "python": "VelocitronNet",
+          "typescript": "VelocitronNet"
+        },
+        {
+          "python": "handler_spec",
+          "typescript": "handlerSpec"
+        },
+        {
+          "python": "HashMismatch",
+          "waive": {
+            "reason": "The digest mismatch error is part of net identity. TypeScript does not hash a net.",
+            "issue": 36
+          }
+        },
+        {
+          "python": "canonical_net_json",
+          "waive": {
+            "reason": "TypeScript does not build the canonical net document Python hashes.",
+            "issue": 36
+          }
+        },
+        {
+          "python": "net_document",
+          "waive": {
+            "reason": "TypeScript does not export netDocument.",
+            "issue": 36
+          }
+        },
+        {
+          "python": "net_sha256",
+          "waive": {
+            "reason": "TypeScript does not export netSha256.",
+            "issue": 36
+          }
+        }
+      ]
+    }
+  ]
+}

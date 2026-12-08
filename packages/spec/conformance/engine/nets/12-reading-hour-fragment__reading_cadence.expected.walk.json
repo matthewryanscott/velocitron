@@ -1,0 +1,23 @@
+{
+  "events": [],
+  "final": {
+    "clock": [
+      {
+        "data": {
+          "now": 0
+        },
+        "type": "clock"
+      }
+    ],
+    "tick_latch": [
+      {
+        "data": {
+          "cadence_s": 300,
+          "fired_at": 0
+        },
+        "type": "tick_latch"
+      }
+    ]
+  },
+  "raised": null
+}

@@ -159,6 +159,9 @@ jobs:
       - name: Lint layer imports
         run: python3 tools/layer_lint.py
 
+      - name: Check the engine public surface
+        run: python3 tools/parity_surface.py
+
       - name: Install pinned Python and locked dependencies
         run: |
           uv python install "$PYTHON_VERSION"
