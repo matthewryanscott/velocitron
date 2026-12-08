@@ -163,10 +163,20 @@ function vendorBuild() {
 }
 
 const force = process.env.VELOCITRON_GIT_INSTALL === "1";
-const linked = !force && Object.keys(directDeps).every((name) => workspaceLinked(name));
-if (linked) {
+const linked = Object.keys(directDeps).every((name) => workspaceLinked(name));
+// A git subdirectory install runs the package manager in that directory, so
+// INIT_CWD is the package. A workspace install from the repository root is not.
+const gitPackagePrepare = process.env.INIT_CWD === packageDir;
+if (process.env.VELOCITRON_PREPARE_DEBUG === "1") {
+  console.error(`prepare-debug ${manifest.name} linked=${linked} git=${gitPackagePrepare} init=${process.env.INIT_CWD ?? ""}`);
+}
+if (linked && !force && !gitPackagePrepare) {
   rmSync(join(packageDir, "dist", "vendor"), {recursive: true, force: true});
   compile(packageDir);
+} else if (linked && !force) {
+  compile(packageDir);
+  for (const directory of dependencyClosure(directDeps)) copyVendor(directory);
+  rewriteTree(join(packageDir, "dist"));
 } else {
   vendorBuild();
 }
