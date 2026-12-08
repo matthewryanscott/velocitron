@@ -38,6 +38,7 @@ node_modules/
 .npm/
 coverage/
 *.tsbuildinfo
+deno.lock
 
 # Logs and temporary files
 *.log

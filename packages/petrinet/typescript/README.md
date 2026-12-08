@@ -54,8 +54,8 @@ text, or own the CLI. Canonical emission is Python `velocitron_dsl.emit_petrinet
 
 Replace `<ref>` with a commit, tag, or branch. These snippets describe the
 intended consumer shape. They are not a claim that a particular ref is
-published. They point at this repository. Install `@velocitron/cel`, `@velocitron/dsl`,
-`@velocitron/engine`, and `@velocitron/merge` the same way.
+published. They point at this repository. `prepare` compiles the Velocitron
+packages this one imports, from this same commit, into `dist/vendor`.
 
 pnpm:
 
@@ -67,15 +67,28 @@ pnpm:
 }
 ```
 
-npm accepts the same git URL, and also:
+pnpm 11.13 downloads a GitHub commit as a tarball and runs `prepare` only when `allowBuilds` matches that tarball. Use the same full commit here as in the dependency:
+
+```yaml
+allowBuilds:
+  "@velocitron/petrinet@https://codeload.github.com/matthewryanscott/velocitron/tar.gz/<full-sha>#path:/packages/petrinet/typescript": true
+```
+
+`<full-sha>` is that commit. `dangerouslyAllowAllBuilds: true` allows every commit. It also allows build scripts of other dependencies.
+
+
+npm, with a full 40-character commit:
 
 ```json
 {
   "dependencies": {
-    "@velocitron/petrinet": "github:matthewryanscott/velocitron#<ref>&path:packages/petrinet/typescript"
+    "@velocitron/petrinet": "github:matthewryanscott/velocitron#<full-sha>::path:packages/petrinet/typescript"
   }
 }
 ```
+
+`&path:` does not select a directory for npm. A branch or tag drops `::path:`
+too, and npm installs the repository root (`velocitron-workspace`).
 
 ## License
 

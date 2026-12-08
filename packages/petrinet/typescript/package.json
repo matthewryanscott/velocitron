@@ -4,11 +4,8 @@
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
   "dependencies": {
-    "@velocitron/cel": "workspace:*",
-    "@velocitron/dsl": "workspace:*",
-    "@velocitron/engine": "workspace:*",
-    "@velocitron/merge": "workspace:*",
-    "@velocitron/viz": "workspace:*"
+    "@marcbachmann/cel-js": "8.0.0",
+    "antlr4": "4.13.2"
   },
   "description": "Compiles .petrinet text and contribution IR to canonical JSON. Does not fire nets, check plays, or own the CLI.",
   "devDependencies": {
@@ -27,6 +24,7 @@
   "files": [
     "dist",
     "LICENSE",
+    "prepare.mjs",
     "README.md"
   ],
   "homepage": "https://github.com/matthewryanscott/velocitron",
@@ -40,11 +38,18 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
+    "prepare": "node prepare.mjs",
     "test": "tsc -p tsconfig.build.json && node --test test/*.test.js",
     "typecheck": "tsc -p tsconfig.build.json && tsc -p tsconfig.json --noEmit"
   },
   "sideEffects": false,
   "type": "module",
+  "velocitronGitDependencies": {
+    "@velocitron/cel": "../../cel/typescript",
+    "@velocitron/dsl": "../../dsl/typescript",
+    "@velocitron/engine": "../../engine/typescript",
+    "@velocitron/merge": "../../merge/typescript",
+    "@velocitron/viz": "../../viz/typescript"
+  },
   "version": "0.1.0"
 }

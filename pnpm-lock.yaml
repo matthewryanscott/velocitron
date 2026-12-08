@@ -4,6 +4,8 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+packageExtensionsChecksum: sha256-7mGi9OYb51f65VP6NOhwEk38RIv1iEby8C2bwqg763w=
+
 importers:
 
   .: {}
@@ -191,6 +193,9 @@ importers:
 
   packages/petrinet/typescript:
     dependencies:
+      '@marcbachmann/cel-js':
+        specifier: 8.0.0
+        version: 8.0.0
       '@velocitron/cel':
         specifier: workspace:*
         version: link:../../cel/typescript
@@ -206,6 +211,9 @@ importers:
       '@velocitron/viz':
         specifier: workspace:*
         version: link:../../viz/typescript
+      antlr4:
+        specifier: 4.13.2
+        version: 4.13.2
     devDependencies:
       typescript:
         specifier: 7.0.2
@@ -213,6 +221,9 @@ importers:
 
   packages/play-check/typescript:
     dependencies:
+      '@marcbachmann/cel-js':
+        specifier: 8.0.0
+        version: 8.0.0
       '@velocitron/cel':
         specifier: workspace:*
         version: link:../../cel/typescript
@@ -231,6 +242,9 @@ importers:
       '@velocitron/play':
         specifier: workspace:*
         version: link:../../play/typescript
+      antlr4:
+        specifier: 4.13.2
+        version: 4.13.2
     devDependencies:
       '@types/node':
         specifier: 24.10.1
@@ -272,6 +286,9 @@ importers:
 
   packages/runtime/typescript:
     dependencies:
+      '@marcbachmann/cel-js':
+        specifier: 8.0.0
+        version: 8.0.0
       '@velocitron/cel':
         specifier: workspace:*
         version: link:../../cel/typescript

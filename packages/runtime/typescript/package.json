@@ -4,8 +4,7 @@
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
   "dependencies": {
-    "@velocitron/cel": "workspace:*",
-    "@velocitron/engine": "workspace:*"
+    "@marcbachmann/cel-js": "8.0.0"
   },
   "description": "Runs a Velocitron net asynchronously and evaluates intended waits. Does not store a journal or fire through Engine.fire.",
   "devDependencies": {
@@ -25,6 +24,7 @@
   "files": [
     "dist",
     "LICENSE",
+    "prepare.mjs",
     "README.md"
   ],
   "homepage": "https://github.com/matthewryanscott/velocitron",
@@ -38,11 +38,15 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
+    "prepare": "node prepare.mjs",
     "test": "tsc -p tsconfig.build.json && node --test test/*.test.js",
     "typecheck": "tsc -p tsconfig.build.json && tsc -p tsconfig.json --noEmit"
   },
   "sideEffects": false,
   "type": "module",
+  "velocitronGitDependencies": {
+    "@velocitron/cel": "../../cel/typescript",
+    "@velocitron/engine": "../../engine/typescript"
+  },
   "version": "0.1.0"
 }

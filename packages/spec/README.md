@@ -102,15 +102,18 @@ pnpm:
 }
 ```
 
-npm accepts the same git URL, and also:
+npm, with a full 40-character commit:
 
 ```json
 {
   "dependencies": {
-    "@velocitron/spec": "github:matthewryanscott/velocitron#<ref>&path:packages/spec"
+    "@velocitron/spec": "github:matthewryanscott/velocitron#<full-sha>::path:packages/spec"
   }
 }
 ```
+
+`&path:` does not select a directory for npm. A branch or tag drops `::path:`
+too, and npm installs the repository root (`velocitron-workspace`).
 
 ```js
 import { SCHEMA_NAMES } from "@velocitron/spec";

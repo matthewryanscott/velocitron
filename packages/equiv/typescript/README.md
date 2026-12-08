@@ -53,15 +53,28 @@ pnpm:
 }
 ```
 
-npm accepts the same git URL, and also:
+pnpm 11.13 downloads a GitHub commit as a tarball and runs `prepare` only when `allowBuilds` matches that tarball. Use the same full commit here as in the dependency:
+
+```yaml
+allowBuilds:
+  "@velocitron/equiv@https://codeload.github.com/matthewryanscott/velocitron/tar.gz/<full-sha>#path:/packages/equiv/typescript": true
+```
+
+`<full-sha>` is that commit. `dangerouslyAllowAllBuilds: true` allows every commit. It also allows build scripts of other dependencies.
+
+
+npm, with a full 40-character commit:
 
 ```json
 {
   "dependencies": {
-    "@velocitron/equiv": "github:matthewryanscott/velocitron#<ref>&path:packages/equiv/typescript"
+    "@velocitron/equiv": "github:matthewryanscott/velocitron#<full-sha>::path:packages/equiv/typescript"
   }
 }
 ```
+
+`&path:` does not select a directory for npm. A branch or tag drops `::path:`
+too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
 import {compare} from "@velocitron/equiv";
