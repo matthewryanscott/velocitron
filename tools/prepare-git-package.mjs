@@ -14,18 +14,18 @@
 
 import {spawnSync} from "node:child_process";
 import {
-  cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   rmSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import {dirname, join, relative, resolve} from "node:path";
+import {dirname, join, relative, resolve, sep} from "node:path";
 
 const packageDir = process.cwd();
 const manifestPath = join(packageDir, "package.json");
@@ -39,23 +39,22 @@ function workspaceLinked(name) {
   return existsSync(join(packageDir, "node_modules", name));
 }
 
-function linkCreated(path, target) {
-  symlinkSync(target, path);
-  createdLinks.push(path);
-}
-
-function compile(directory) {
+function compile(directory, outDir, allowFailure = false) {
   const tsc = join(packageDir, "node_modules", "typescript", "bin", "tsc");
   if (!existsSync(tsc)) {
     throw new Error(`typescript is not installed at ${tsc}`);
   }
-  const result = spawnSync(process.execPath, [tsc, "-p", "tsconfig.build.json"], {
+  const args = [tsc, "-p", "tsconfig.build.json"];
+  if (outDir) args.push("--outDir", outDir);
+  const result = spawnSync(process.execPath, args, {
     cwd: directory,
     stdio: "inherit",
   });
   if (result.status !== 0) {
+    if (allowFailure) return result.status ?? 1;
     throw new Error(`tsc failed in ${directory}`);
   }
+  return 0;
 }
 
 function dependencyClosure(start) {
@@ -82,30 +81,16 @@ function packageName(directory) {
   return depManifest.name.slice("@velocitron/".length);
 }
 
-function linkWorkspace(directories) {
-  const scope = join(packageDir, "node_modules", "@velocitron");
-  mkdirSync(scope, {recursive: true});
-  for (const directory of directories) {
-    const name = packageName(directory);
-    const link = join(scope, name);
-    if (!existsSync(link)) linkCreated(link, directory);
-    const modules = join(directory, "node_modules");
-    if (!existsSync(modules)) {
-      linkCreated(modules, join(packageDir, "node_modules"));
-    }
+function pointLink(path, target) {
+  let previous = null;
+  try {
+    if (lstatSync(path).isSymbolicLink()) previous = readlinkSync(path);
+  } catch {
+    previous = null;
   }
-}
-
-function copyVendor(directory) {
-  const name = packageName(directory);
-  const dest = join(packageDir, "dist", "vendor", name);
-  rmSync(dest, {recursive: true, force: true});
-  cpSync(join(directory, "dist"), dest, {
-    recursive: true,
-    filter(source) {
-      return !source.endsWith(".tsbuildinfo");
-    },
-  });
+  if (previous !== null) unlinkSync(path);
+  symlinkSync(target, path);
+  createdLinks.push({path, previous});
 }
 
 function vendorTarget(file, name, subpath) {
@@ -144,18 +129,38 @@ function rewriteTree(directory) {
 
 function cleanup() {
   for (const link of createdLinks.reverse()) {
-    if (existsSync(link) && lstatSync(link).isSymbolicLink()) unlinkSync(link);
+    try {
+      if (lstatSync(link.path).isSymbolicLink()) unlinkSync(link.path);
+    } catch {
+      continue;
+    }
+    if (link.previous !== null) symlinkSync(link.previous, link.path);
   }
 }
 
 function vendorBuild() {
   const directories = dependencyClosure(directDeps);
+  const scope = join(packageDir, "node_modules", "@velocitron");
+  mkdirSync(scope, {recursive: true});
   try {
-    linkWorkspace(directories);
-    for (const directory of directories) compile(directory);
-    rmSync(join(packageDir, "dist"), {recursive: true, force: true});
+    for (const directory of directories) {
+      const name = packageName(directory);
+      const modules = join(directory, "node_modules");
+      if (!existsSync(modules)) {
+        symlinkSync(join(packageDir, "node_modules"), modules);
+        createdLinks.push({path: modules, previous: null});
+      }
+      const outDir = join(packageDir, "dist", "vendor", name);
+      rmSync(outDir, {recursive: true, force: true});
+      compile(directory, outDir);
+      writeFileSync(join(outDir, "package.json"), `${JSON.stringify({
+        name: `@velocitron/${name}`,
+        type: "module",
+        exports: {".": {import: "./index.js", types: "./index.d.ts"}},
+      }, null, 2)}\n`);
+      pointLink(join(scope, name), outDir);
+    }
     compile(packageDir);
-    for (const directory of directories) copyVendor(directory);
     rewriteTree(join(packageDir, "dist"));
   } finally {
     cleanup();
@@ -164,19 +169,19 @@ function vendorBuild() {
 
 const force = process.env.VELOCITRON_GIT_INSTALL === "1";
 const linked = Object.keys(directDeps).every((name) => workspaceLinked(name));
-// A git subdirectory install runs the package manager in that directory, so
-// INIT_CWD is the package. A workspace install from the repository root is not.
-const gitPackagePrepare = process.env.INIT_CWD === packageDir;
-if (process.env.VELOCITRON_PREPARE_DEBUG === "1") {
-  console.error(`prepare-debug ${manifest.name} linked=${linked} git=${gitPackagePrepare} init=${process.env.INIT_CWD ?? ""}`);
-}
-if (linked && !force && !gitPackagePrepare) {
+const init = process.env.INIT_CWD ? resolve(process.env.INIT_CWD) : "";
+const repoRoot = resolve(packageDir, "../../..");
+const isTarget = init === resolve(packageDir);
+// A git install runs pnpm in one package directory and that command also
+// prepares every other workspace package. Those other prepares must not
+// fail the install; the selected package builds its own copies.
+const siblingOfTarget = init !== "" && init !== repoRoot && init.startsWith(`${repoRoot}${sep}`);
+if (!isTarget && !force) {
+  if (!linked) process.exit(0);
   rmSync(join(packageDir, "dist", "vendor"), {recursive: true, force: true});
-  compile(packageDir);
-} else if (linked && !force) {
-  compile(packageDir);
-  for (const directory of dependencyClosure(directDeps)) copyVendor(directory);
-  rewriteTree(join(packageDir, "dist"));
+  const status = compile(packageDir, undefined, true);
+  if (status !== 0 && siblingOfTarget) process.exit(0);
+  if (status !== 0) process.exit(status);
 } else {
   vendorBuild();
 }
