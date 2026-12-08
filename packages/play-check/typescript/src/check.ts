@@ -6,7 +6,9 @@ import {
   PRIORITY_FIRING_POLICY,
   TokenInjectionError,
   domainViolation,
+  symbolicOutputs,
   type FiringRecord,
+  type FiringReservation,
   type InjectionRecord,
   type Marking,
   type ConsumeArc,
@@ -15,6 +17,7 @@ import {
   type ReadonlyJsonObject,
   type Token,
   type TokenBinding,
+  type TransitionHandlerOutput,
 } from "@velocitron/engine";
 import {
   isNameRef,
@@ -218,8 +221,36 @@ function sameMultiset(left: readonly Token[], right: readonly Token[]): boolean 
   return remaining.length === 0;
 }
 
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map((item) => sortKeys(item));
+  if (typeof value === "object" && value !== null) {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      sorted[key] = sortKeys((value as Record<string, unknown>)[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+/** Python `json.dumps(..., sort_keys=True)`: sorted keys, a space after `:` and `,`. */
+function pythonJson(value: unknown): string {
+  const compact = JSON.stringify(sortKeys(value));
+  return compact.replace(
+    /("(?:\\.|[^"\\])*")|([:,])/g,
+    (_match, stringLiteral: string | undefined, punct: string | undefined) => {
+      if (stringLiteral !== undefined) return stringLiteral;
+      return punct === ":" ? ": " : ", ";
+    },
+  );
+}
+
 function tokenText(token: Token): string {
-  return `${token.type} ${JSON.stringify(token.data)}`;
+  return `${token.type} ${pythonJson(token.data)}`;
+}
+
+function enabledLine(enabled: readonly string[]): string {
+  return `enabled now: ${enabled.length === 0 ? "nothing" : enabled.map((name) => `[${name}]`).join(", ")}`;
 }
 
 function suggest(name: string, known: readonly string[]): string[] {
@@ -260,52 +291,6 @@ function produceTemplates(net: Net, transition: string): ProduceTemplate[] {
 
 function netFills(template: ProduceTemplate): boolean {
   return template.data !== undefined || template.cel !== undefined;
-}
-
-function consumePlaces(net: Net, transition: string): Set<string> {
-  const places = new Set<string>();
-  for (const arc of net.arcs) {
-    if (isConsumeArc(arc) && arc.consume.mode === "consume" && arc.to.transition === transition) {
-      places.add(arc.from.place);
-    }
-  }
-  return places;
-}
-
-function consumedOf(net: Net, transition: string, binding: TokenBinding): TokenBinding {
-  const places = consumePlaces(net, transition);
-  const consumed: Record<string, readonly Token[]> = Object.create(null) as Record<string, readonly Token[]>;
-  for (const place of places) {
-    const tokens = binding[place];
-    if (tokens !== undefined && tokens.length > 0) consumed[place] = tokens;
-  }
-  return consumed;
-}
-
-function carryRule(
-  templates: readonly ProduceTemplate[],
-  consumed: TokenBinding,
-): Record<string, Token[]> | null {
-  const byColor = new Map<string, Token[]>();
-  for (const tokens of Object.values(consumed)) {
-    for (const token of tokens) {
-      const list = byColor.get(token.type) ?? [];
-      list.push(token);
-      byColor.set(token.type, list);
-    }
-  }
-  const carried: Record<string, Token[]> = Object.create(null) as Record<string, Token[]>;
-  for (const template of templates) {
-    if (netFills(template)) continue;
-    const candidates = byColor.get(template.type) ?? [];
-    const carriedToken = candidates.length === 1 ? candidates[0] : undefined;
-    if (carriedToken === undefined) return null;
-    (carried[template.destination] ??= []).push({
-      type: template.type,
-      data: structuredClone(carriedToken.data) as ReadonlyJsonObject,
-    });
-  }
-  return carried;
 }
 
 function bindingPlaces(net: Net, transition: string): Set<string> {
@@ -613,7 +598,7 @@ class Resolver {
     }
     if (clause.index !== undefined) return {place, describe: `#${clause.index}`, index: clause.index};
     const subset = jsonData(clause.subset ?? {});
-    return {place, describe: JSON.stringify(subset), subset};
+    return {place, describe: pythonJson(subset), subset};
   }
 
   #output(
@@ -829,7 +814,6 @@ class Player {
   readonly #predicateValues = new Map<string, boolean>();
   readonly #guards = new Set<string>();
   readonly #predicates = new Set<string>();
-  #handlers = 0;
 
   constructor(play: Play, subject: PlayNet, engine: Engine, registry: HandlerRegistry) {
     this.#play = play;
@@ -1069,15 +1053,16 @@ class Player {
   }
 
   #outputsDetermined(transition: string, marking: Marking, attempt: number): boolean {
-    const templates = produceTemplates(this.#net, transition);
-    if (templates.every((template) => netFills(template))) return true;
-    // A handler writes the outputs the net does not fill; carrying would guess.
-    if (this.#net.transitions.some((t) => t.name === transition && t.handler !== undefined)) {
-      return false;
+    // Probe the firing's own reservation so a guard sees that attempt.
+    // `symbolicOutputs` is the carry rule. The reservation is released at once.
+    if (produceTemplates(this.#net, transition).length === 0) return true;
+    const reservation = this.#engine.reserve(this.#net, marking, transition, {attempt});
+    if (reservation === null) return false;
+    try {
+      return symbolicOutputs(this.#net, reservation) !== null;
+    } finally {
+      this.#engine.unreserve(marking, reservation);
     }
-    const binding = this.#engine.selectBinding(this.#net, transition, marking, {attempt});
-    if (binding === null) return false;
-    return carryRule(templates, consumedOf(this.#net, transition, binding)) !== null;
   }
 
   #fire(
@@ -1088,52 +1073,18 @@ class Player {
     attemptOffset: number,
   ): StepResult {
     const attempt = index + attemptOffset;
-    let binding: TokenBinding | null;
-    try {
-      binding = this.#engine.selectBinding(this.#net, resolved.transition, marking, {attempt});
-    } catch (error) {
-      throw this.#fail(
-        planned,
-        index,
-        marking,
-        "SC301",
-        `[${resolved.transition}] is not enabled`,
-        [error instanceof Error ? error.message : String(error)],
-      );
-    }
-    const enabled = this.#engine.enabledTransitions(this.#net, marking, {attempt});
-    const enabledLine = `enabled now: ${enabled.length === 0 ? "nothing" : enabled.map((name) => `[${name}]`).join(", ")}`;
-    if (binding === null) {
-      throw this.#fail(
-        planned,
-        index,
-        marking,
-        "SC301",
-        `[${resolved.transition}] is not enabled`,
-        [enabledLine],
-        {enabled},
-      );
-    }
-    if (resolved.withs.length > 0 && !this.#bindingMatches(binding, resolved.withs, marking)) {
-      const wanted = resolved.withs.map((clause) => `with (${clause.place}) ${clause.describe}`).join(", ");
-      throw this.#fail(
-        planned,
-        index,
-        marking,
-        "SC302",
-        `no enabled binding of [${resolved.transition}] matches ${wanted}`,
-        [
-          "the engine selected one binding; this checker does not search the other enabled bindings",
-          enabledLine,
-        ],
-        {enabled},
-      );
+    // `choose` is the `with` clauses. Settle deposits the play's outputs.
+    // `fire` would select the first binding again.
+    const choose = this.#choose(planned, resolved, index, marking);
+    const reservation = this.#engine.reserve(this.#net, marking, resolved.transition, {
+      attempt,
+      ...(choose === undefined ? {} : {choose}),
+    });
+    if (reservation === null) {
+      this.#failUnreserved(planned, resolved, index, marking, attempt);
     }
     const templates = produceTemplates(this.#net, resolved.transition);
-    const consumed = consumedOf(this.#net, resolved.transition, binding);
-    const carried = carryRule(templates, consumed);
-    const outputTokens: Record<string, Token[]> = Object.create(null) as Record<string, Token[]>;
-    const sources: OutputSource[] = [];
+    const consumed = reservation.consumedTokens;
     const byColor = new Map<string, Token[]>();
     for (const tokens of Object.values(consumed)) {
       for (const token of tokens) {
@@ -1142,16 +1093,18 @@ class Player {
         byColor.set(token.type, list);
       }
     }
-    templates.forEach((template, templateIndex) => {
+    const outputTokens: Record<string, Token[]> = Object.create(null) as Record<string, Token[]>;
+    const sources: OutputSource[] = [];
+    for (const [templateIndex, template] of templates.entries()) {
       if (netFills(template)) {
         sources.push({place: template.destination, color: template.type, rule: "net"});
-        return;
+        continue;
       }
       const output = resolved.outputs.get(templateIndex);
       const carry = byColor.get(template.type) ?? [];
-      if (output?.nothing) {
+      if (output?.nothing === true) {
         sources.push({place: template.destination, color: template.type, rule: "nothing"});
-        return;
+        continue;
       }
       if (output !== undefined && output.tokens.length > 0) {
         (outputTokens[template.destination] ??= []).push(...output.tokens.map((token) => ({
@@ -1159,20 +1112,19 @@ class Player {
           data: structuredClone(token.data) as ReadonlyJsonObject,
         })));
         sources.push({place: template.destination, color: template.type, rule: "play"});
-        return;
+        continue;
       }
       const carriedToken = carry.length === 1 ? carry[0] : undefined;
-      if (carriedToken === undefined || carried === null) {
-        const colors = [...byColor.keys()].sort();
-        throw this.#fail(
+      if (carriedToken === undefined) {
+        throw this.#undetermined(
           planned,
           index,
           marking,
-          "SC303",
-          `the ${template.type} output of [${resolved.transition}] into (${template.destination}) is not determined`,
-          [
-            `the net gives this output no data or data cel, the step states no token, and the carry rule needs exactly one consumed ${template.type} token (found ${carry.length}; consumed colors: ${colors.join(", ") || "none"})`,
-          ],
+          resolved.transition,
+          template,
+          carry,
+          consumed,
+          output,
         );
       }
       const data = structuredClone(carriedToken.data) as Record<string, Json>;
@@ -1181,46 +1133,37 @@ class Player {
         Object.assign(data, structuredClone(output.merge));
         rule = "merge";
       }
-      (outputTokens[template.destination] ??= []).push({type: template.type, data: data as ReadonlyJsonObject});
+      (outputTokens[template.destination] ??= []).push({
+        type: template.type,
+        data: data as ReadonlyJsonObject,
+      });
       sources.push({place: template.destination, color: template.type, rule});
-    });
-    const handlerName = `play-check:${resolved.transition}:${attempt}:${this.#handlers}`;
-    this.#handlers += 1;
-    this.#registry.registerTransition(handlerName, () => ({
+    }
+    const handlerOutput: TransitionHandlerOutput = {
       status: "completed",
       outputTokens,
       error: null,
       metadata: {},
-    }));
-    const net = withHandler(this.#net, resolved.transition, handlerName);
+    };
     try {
-      const fired = this.#engine.fire(net, marking, resolved.transition, {attempt});
-      if (fired.record.status !== "completed") {
-        const code = fired.record.error?.type === "DepositViolation" ? "SC304" : "SC301";
-        throw this.#fail(
-          planned,
-          index,
-          marking,
-          code,
-          code === "SC304"
-            ? `the engine rejects the deposit of [${resolved.transition}]: ${fired.record.error?.message ?? "deposit violation"}`
-            : `[${resolved.transition}] is not enabled`,
-          [enabledLine],
-          {enabled},
-        );
-      }
-      const read = difference(binding, consumed);
-      return this.#result(planned, index, marking, fired.marking, {
-        records: [fired.record],
-        binding,
-        consumed,
-        read,
-        produced: fired.record.outputTokens,
-        outputs: sources,
-      });
+      const settled = this.#engine.settle(reservation.reservedMarking, reservation, handlerOutput);
+      return this.#settled(planned, index, marking, reservation, consumed, sources, settled.marking, settled.record);
     } catch (error) {
       if (error instanceof StepFailed) throw error;
       if (error instanceof DepositViolationError) {
+        if (attemptOffset > 0) {
+          const record = this.#failedFiring(reservation, error);
+          return this.#settled(
+            planned,
+            index,
+            marking,
+            reservation,
+            consumed,
+            sources,
+            reservation.originalMarking,
+            record,
+          );
+        }
         throw this.#fail(
           planned,
           index,
@@ -1233,16 +1176,172 @@ class Player {
     }
   }
 
-  #bindingMatches(binding: TokenBinding, withs: readonly ResolvedWith[], marking: Marking): boolean {
-    return withs.every((clause) => {
-      const bound = binding[clause.place] ?? [];
-      if (clause.index !== undefined) {
-        const chosen = (marking[clause.place] ?? [])[clause.index];
-        return chosen !== undefined && bound.some((token) => sameToken(token, chosen));
-      }
-      if (clause.token !== undefined) return bound.some((token) => sameToken(token, clause.token as Token));
-      return bound.some((token) => contains(token.data, clause.subset ?? {}));
+  #settled(
+    planned: PlannedStep,
+    index: number,
+    marking: Marking,
+    reservation: FiringReservation,
+    consumed: TokenBinding,
+    sources: readonly OutputSource[],
+    after: Marking,
+    record: FiringRecord,
+  ): StepResult {
+    return this.#result(planned, index, marking, after, {
+      records: [record],
+      binding: reservation.inputTokens,
+      consumed,
+      read: difference(reservation.inputTokens, consumed),
+      produced: record.outputTokens,
+      outputs: sources,
     });
+  }
+
+  #failUnreserved(
+    planned: PlannedStep,
+    resolved: ResolvedFire,
+    index: number,
+    marking: Marking,
+    attempt: number,
+  ): never {
+    const explanation = this.#engine.explainEnablement(
+      this.#net,
+      marking,
+      resolved.transition,
+      {attempt},
+    );
+    const enabled = this.#engine.enabledTransitions(this.#net, marking, {attempt});
+    const now = enabledLine(enabled);
+    if (explanation.enabled) {
+      const wanted = resolved.withs.map((clause) => `with (${clause.place}) ${clause.describe}`).join(", ");
+      const places: string[] = [];
+      for (const clause of resolved.withs) {
+        if (!places.includes(clause.place)) places.push(clause.place);
+      }
+      const viable = explanation.viable.map((binding) => {
+        const body = places.map((place) => {
+          const tokens = (binding[place] ?? []).map((token) => tokenText(token)).join(", ");
+          return `(${place}) ${tokens}`;
+        }).join("; ");
+        return `viable binding: ${body}`;
+      });
+      throw this.#fail(
+        planned,
+        index,
+        marking,
+        "SC302",
+        `no enabled binding of [${resolved.transition}] matches ${wanted}`,
+        [...viable, now],
+        {enabled},
+      );
+    }
+    const details: string[] = [];
+    for (const reason of explanation.reasons) {
+      details.push(reason.message);
+      for (const line of reason.details) details.push(`  ${line}`);
+    }
+    details.push(now);
+    throw this.#fail(
+      planned,
+      index,
+      marking,
+      "SC301",
+      `[${resolved.transition}] is not enabled`,
+      details,
+      {enabled},
+    );
+  }
+
+  #choose(
+    planned: PlannedStep,
+    resolved: ResolvedFire,
+    index: number,
+    marking: Marking,
+  ): ((binding: TokenBinding) => boolean) | undefined {
+    if (resolved.withs.length === 0) return undefined;
+    const wanted: {readonly place: string; readonly match: (token: Token) => boolean}[] = [];
+    for (const clause of resolved.withs) {
+      if (clause.index !== undefined) {
+        const tokens = marking[clause.place] ?? [];
+        if (clause.index >= tokens.length) {
+          throw this.#fail(
+            planned,
+            index,
+            marking,
+            "SC302",
+            `(${clause.place}) holds ${tokens.length} tokens; #${clause.index} counts from 0`,
+          );
+        }
+        const chosen = tokens[clause.index];
+        if (chosen === undefined) {
+          throw this.#fail(
+            planned,
+            index,
+            marking,
+            "SC302",
+            `(${clause.place}) holds ${tokens.length} tokens; #${clause.index} counts from 0`,
+          );
+        }
+        wanted.push({place: clause.place, match: (token) => sameToken(token, chosen)});
+      } else if (clause.token !== undefined) {
+        const chosen = clause.token;
+        wanted.push({place: clause.place, match: (token) => sameToken(token, chosen)});
+      } else {
+        const subset = clause.subset ?? {};
+        wanted.push({place: clause.place, match: (token) => contains(token.data, subset)});
+      }
+    }
+    return (binding) => wanted.every(({place, match}) => (
+      (binding[place] ?? []).some((token) => match(token))
+    ));
+  }
+
+  #failedFiring(reservation: FiringReservation, error: DepositViolationError): FiringRecord {
+    const record: FiringRecord = {
+      firingId: reservation.context.firingId,
+      netId: this.#net.name,
+      transition: reservation.transition,
+      attempt: reservation.attempt,
+      status: "failed",
+      inputTokens: reservation.inputTokens,
+      outputTokens: {},
+      error: {type: "DepositViolation", message: error.message},
+      metadata: {},
+      timestamps: reservation.context.timestamps,
+    };
+    this.#engine.journal?.recordDepositViolation(record);
+    return record;
+  }
+
+  #undetermined(
+    planned: PlannedStep,
+    index: number,
+    marking: Marking,
+    transition: string,
+    template: ProduceTemplate,
+    carry: readonly Token[],
+    consumed: TokenBinding,
+    output: ResolvedOutput | undefined,
+  ): StepFailed {
+    const colors = [...new Set(
+      Object.values(consumed).flatMap((tokens) => tokens.map((token) => token.type)),
+    )].sort();
+    const message = output?.merge !== undefined
+      ? `\`-> (${template.destination}) +{...}\` has no ${template.type} token to merge over: [${transition}] consumes ${carry.length} ${template.type} tokens, and a merge needs exactly one`
+      : `the ${template.type} output of [${transition}] into (${template.destination}) is not determined`;
+    return this.#fail(
+      planned,
+      index,
+      marking,
+      "SC303",
+      message,
+      [
+        "the net gives this output no `data` or `data cel`, the step "
+          + `has no \`-> (${template.destination})\`, and the carry rule `
+          + `needs exactly one consumed ${template.type} token (found `
+          + `${carry.length}; consumed colors: ${colors.join(", ") || "none"})`,
+        `write \`-> (${template.destination}) ${template.type} {...}\``,
+      ],
+    );
   }
 
   #expect(planned: PlannedStep, resolved: ResolvedExpect, index: number, marking: Marking): StepResult {
@@ -1289,10 +1388,15 @@ class Player {
       return {text, ok, detail: holds, kind};
     }
     const enabled = enabledNow();
-    const enabledText = `enabled now: ${enabled.length === 0 ? "nothing" : enabled.map((name) => `[${name}]`).join(", ")}`;
+    const enabledText = enabledLine(enabled);
     if (kind === "enabled") {
       const missing = condition.transitions.filter((name) => !enabled.includes(name));
-      return {text, ok: missing.length === 0, detail: enabledText, kind};
+      const reasons = missing.flatMap((name) => (
+        this.#engine.explainEnablement(this.#net, marking, name).reasons.map(
+          (reason) => `[${name}]: ${reason.message}`,
+        )
+      ));
+      return {text, ok: missing.length === 0, detail: [enabledText, ...reasons].join("; "), kind};
     }
     if (kind === "not-enabled") {
       return {text, ok: !condition.transitions.some((name) => enabled.includes(name)), detail: enabledText, kind};
@@ -1312,13 +1416,6 @@ class Player {
     const detail = choice === null ? "nothing is enabled" : `the priority policy picks [${choice}] of ${among}`;
     return {text, ok: choice === wanted, detail, kind};
   }
-}
-
-function withHandler(net: Net, transition: string, handler: string): Net {
-  return {
-    ...net,
-    transitions: net.transitions.map((item) => item.name === transition ? {...item, handler} : item),
-  };
 }
 
 function difference(whole: TokenBinding, part: TokenBinding): Record<string, Token[]> {
@@ -1371,9 +1468,9 @@ function playPath(
  * Resolve `play` and play each path through `@velocitron/engine`.
  *
  * `SC2xx` is thrown. A step that fails (`SC3xx`) ends that path's trace.
- * Symbolic firing registers a handler that returns the play's outputs, or
- * the carry rule, and lets the engine fill `data` / `data cel` templates.
- * `with` matches the one binding `selectBinding` returns.
+ * Symbolic firing reserves a binding and settles it with the play's outputs,
+ * or the carry rule. The engine fills `data` / `data cel` templates.
+ * A `with` clause is the `choose` callback `reserve` takes.
  */
 export function checkPlay(play: Play, options: CheckPlayOptions = {}): PlayReport {
   const subject = loadPlayNet(play, options);
