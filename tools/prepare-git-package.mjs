@@ -167,6 +167,19 @@ function vendorBuild() {
   }
 }
 
+function waitForBuiltDependencies(directories) {
+  const deadline = Date.now() + 120_000;
+  const pending = () => directories.filter((directory) => !existsSync(join(directory, "dist", "index.d.ts")));
+  let missing = pending();
+  while (missing.length > 0) {
+    if (Date.now() > deadline) {
+      throw new Error(`dependencies were not built: ${missing.join(", ")}`);
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    missing = pending();
+  }
+}
+
 const force = process.env.VELOCITRON_GIT_INSTALL === "1";
 const linked = Object.keys(directDeps).every((name) => workspaceLinked(name));
 const init = process.env.INIT_CWD ? resolve(process.env.INIT_CWD) : "";
@@ -180,6 +193,9 @@ if (!isTarget && !force) {
   // The selected package builds the copies it packs. Compiling every other
   // project here races their types and is discarded with the clone.
   if (siblingOfTarget || !linked) process.exit(0);
+  // package.json no longer lists the workspace edges, so pnpm does not
+  // order this prepare after those packages. Wait for their declarations.
+  waitForBuiltDependencies(dependencyClosure(directDeps));
   rmSync(join(packageDir, "dist", "vendor"), {recursive: true, force: true});
   const status = compile(packageDir, undefined, true);
   if (status !== 0) process.exit(status);
