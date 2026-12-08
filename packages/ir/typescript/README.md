@@ -62,14 +62,6 @@ pnpm:
 }
 ```
 
-pnpm 11 runs this package's `prepare` build only when `pnpm-workspace.yaml` names the repository:
-
-```yaml
-allowBuilds:
-  "@velocitron/ir@git+https://github.com/matthewryanscott/velocitron.git": true
-```
-
-
 npm, with a full 40-character commit:
 
 ```json

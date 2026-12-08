@@ -252,8 +252,9 @@ A branch or tag drops `::path:` and installs that same root.
 
 `@velocitron/runtime`, `@velocitron/journal`, and `@velocitron/petrinet`
 compile the Velocitron packages they import into the package, from the same
-commit. pnpm 11 runs that `prepare` build only when `pnpm-workspace.yaml`
-allows the repository. Each package README has the snippet for that package.
+commit. pnpm 11.13 runs that `prepare` build only when `allowBuilds`
+matches the GitHub tarball, including that commit. Each package README
+has the snippet for that package.
 For the runtime, the journal, and petrinet together:
 
 ```json
@@ -268,10 +269,12 @@ For the runtime, the journal, and petrinet together:
 
 ```yaml
 allowBuilds:
-  "@velocitron/petrinet@git+https://github.com/matthewryanscott/velocitron.git": true
-  "@velocitron/runtime@git+https://github.com/matthewryanscott/velocitron.git": true
-  "@velocitron/journal@git+https://github.com/matthewryanscott/velocitron.git": true
+  "@velocitron/petrinet@https://codeload.github.com/matthewryanscott/velocitron/tar.gz/<full-sha>#path:/packages/petrinet/typescript": true
+  "@velocitron/runtime@https://codeload.github.com/matthewryanscott/velocitron/tar.gz/<full-sha>#path:/packages/runtime/typescript": true
+  "@velocitron/journal@https://codeload.github.com/matthewryanscott/velocitron/tar.gz/<full-sha>#path:/packages/journal/typescript": true
 ```
+
+`<full-sha>` is that commit. `dangerouslyAllowAllBuilds: true` allows every commit. It also allows build scripts of other dependencies.
 
 npm, with one full commit in every selector:
 

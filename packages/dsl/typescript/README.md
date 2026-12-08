@@ -70,12 +70,14 @@ pnpm:
 }
 ```
 
-pnpm 11 runs this package's `prepare` build only when `pnpm-workspace.yaml` names the repository:
+pnpm 11.13 downloads a GitHub commit as a tarball and runs `prepare` only when `allowBuilds` matches that tarball. Use the same full commit here as in the dependency:
 
 ```yaml
 allowBuilds:
-  "@velocitron/dsl@git+https://github.com/matthewryanscott/velocitron.git": true
+  "@velocitron/dsl@https://codeload.github.com/matthewryanscott/velocitron/tar.gz/<full-sha>#path:/packages/dsl/typescript": true
 ```
+
+`<full-sha>` is that commit. `dangerouslyAllowAllBuilds: true` allows every commit. It also allows build scripts of other dependencies.
 
 
 npm, with a full 40-character commit:
