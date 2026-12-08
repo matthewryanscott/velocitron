@@ -1,0 +1,99 @@
+{
+  "checks": [
+    {
+      "attempt": 0,
+      "binding": {
+        "orders": [
+          {
+            "data": {
+              "id": 1
+            },
+            "type": "order"
+          }
+        ]
+      },
+      "kind": "probe",
+      "transition": "go"
+    },
+    {
+      "consumed": {
+        "orders": [
+          {
+            "data": {
+              "id": 2
+            },
+            "type": "order"
+          }
+        ]
+      },
+      "kind": "reserve",
+      "reserved": {
+        "orders": [
+          {
+            "data": {
+              "id": 1
+            },
+            "type": "order"
+          }
+        ]
+      },
+      "restored": true,
+      "transition": "go"
+    },
+    {
+      "consumed": null,
+      "kind": "reserve",
+      "reserved": null,
+      "restored": true,
+      "transition": "go"
+    },
+    {
+      "kind": "reservations",
+      "transitions": [
+        {
+          "consumed": [
+            {
+              "orders": [
+                {
+                  "data": {
+                    "id": 1
+                  },
+                  "type": "order"
+                }
+              ]
+            },
+            {
+              "orders": [
+                {
+                  "data": {
+                    "id": 2
+                  },
+                  "type": "order"
+                }
+              ]
+            }
+          ],
+          "transition": "go"
+        }
+      ]
+    }
+  ],
+  "events": [],
+  "final": {
+    "orders": [
+      {
+        "data": {
+          "id": 1
+        },
+        "type": "order"
+      },
+      {
+        "data": {
+          "id": 2
+        },
+        "type": "order"
+      }
+    ]
+  },
+  "raised": null
+}

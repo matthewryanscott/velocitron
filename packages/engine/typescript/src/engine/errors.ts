@@ -43,7 +43,7 @@ export class TokenInjectionError extends Error {
 }
 
 /**
- * A strict `run` found two or more transitions enabled at once, which the
+ * A strict `advance` found two or more transitions enabled at once, which the
  * firing policy would pick among (under the priority policy, two or more at
  * the top declared priority). Nothing fired at that marking, its `marking`.
  */
@@ -62,7 +62,7 @@ export class ConflictError extends Error {
 }
 
 /**
- * A strict `run` or `fire` stopped at a failed attempt instead of retrying it. The
+ * A strict `advance` or `fire` stopped at a failed attempt instead of retrying it. The
  * record went to the journal as usual; the marking is unchanged by it, and
  * `marking` is where the run stopped. Its `cause` is the exception the failed
  * handler output carried, if any.

@@ -246,66 +246,39 @@
         },
         {
           "python": "AdvanceOutcome",
-          "waive": {
-            "reason": "Symbolic advance returns AdvanceOutcome. TypeScript Engine has no outputs provider.",
-            "issue": 34
-          }
+          "typescript": "AdvanceOutcome"
         },
         {
           "python": "BindingChoice",
-          "waive": {
-            "reason": "reserve(choose=) takes a BindingChoice. TypeScript reserve has no choose argument.",
-            "issue": 34
-          }
+          "typescript": "BindingChoice"
         },
         {
           "python": "EnablementExplanation",
-          "waive": {
-            "reason": "TypeScript Engine has no explainEnablement result.",
-            "issue": 34
-          }
+          "typescript": "EnablementExplanation"
         },
         {
           "python": "EnablementReason",
-          "waive": {
-            "reason": "TypeScript Engine has no explainEnablement reason.",
-            "issue": 34
-          }
+          "typescript": "EnablementReason"
         },
         {
           "python": "OutputProvider",
-          "waive": {
-            "reason": "TypeScript Engine has no advance(outputs=) provider.",
-            "issue": 34
-          }
+          "typescript": "OutputProvider"
         },
         {
           "python": "carry_rule",
-          "waive": {
-            "reason": "Carry rule for symbolic advance. TypeScript has no symbolic output provider.",
-            "issue": 34
-          }
+          "typescript": "carryRule"
         },
         {
           "python": "net_fills",
-          "waive": {
-            "reason": "Template fill test for symbolic advance. TypeScript has no symbolic output provider.",
-            "issue": 34
-          }
+          "typescript": "netFills"
         },
         {
           "python": "produce_templates",
-          "waive": {
-            "reason": "Produce-template lookup for symbolic advance. TypeScript has no symbolic output provider.",
-            "issue": 34
-          }
+          "typescript": "produceTemplates"
         },
         {
           "python": "symbolic_outputs",
-          "waive": {
-            "reason": "Default symbolic OutputProvider. TypeScript Engine has no symbolic advance.",
-            "issue": 34
-          }
+          "typescript": "symbolicOutputs"
         },
         {
           "python": "evaluate_produce_cel",
@@ -330,19 +303,11 @@
         },
         {
           "python": "TraceEvent",
-          "waive": {
-            "reason": "TypeScript does not name the trace-event union, and Engine.fire does not emit trace records.",
-            "issue": 34,
-            "adr": "0058"
-          }
+          "typescript": "TraceEvent"
         },
         {
           "python": "TraceJournal",
-          "waive": {
-            "reason": "TypeScript has no TraceJournal protocol. Engine.fire does not emit trace records.",
-            "issue": 34,
-            "adr": "0058"
-          }
+          "typescript": "TraceJournal"
         },
         {
           "python": "RuntimeEvent",

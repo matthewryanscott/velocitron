@@ -6,7 +6,12 @@
     "deposit-violation-raise",
     "deposit-violation-record-then-raise",
     "deposit-violation-record-then-drop",
-    "injection-update"
+    "injection-update",
+    "matured-by",
+    "sync-fire-trace",
+    "symbolic-advance",
+    "reserve-choose",
+    "explain-enablement"
   ],
   "waived": [
     {
@@ -14,38 +19,6 @@
       "feature": "deposit-violation-default",
       "issue": 35,
       "reason": "With a journal attached, Python defaults to raise and TypeScript defaults to record_then_raise."
-    },
-    {
-      "adr": "0058",
-      "case": "sync-fire-trace",
-      "feature": "sync-fire-trace",
-      "issue": 34,
-      "reason": "Python Engine.fire writes trace records when the journal has record_trace. TypeScript Engine.fire does not."
-    },
-    {
-      "adr": "0060",
-      "case": "timer-matured-by",
-      "feature": "matured-by",
-      "issue": 34,
-      "reason": "Python advance(time=) stamps metadata.maturedBy. TypeScript tick does not. The rest of that walk is compared."
-    },
-    {
-      "feature": "symbolic-advance",
-      "issue": 34,
-      "probe": "no-symbolic-advance",
-      "reason": "TypeScript Engine has no advance(outputs=) and does not export symbolicOutputs."
-    },
-    {
-      "feature": "reserve-choose",
-      "issue": 34,
-      "probe": "no-unreserve",
-      "reason": "TypeScript reserve has no choose argument, and unreserve is absent."
-    },
-    {
-      "feature": "explain-enablement",
-      "issue": 34,
-      "probe": "no-explain-enablement",
-      "reason": "TypeScript Engine has no explainEnablement."
     },
     {
       "feature": "tape-replay",

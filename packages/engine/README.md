@@ -5,10 +5,10 @@ The Petri-net firing engine, in two language packages:
 - [`python/`](python/) — distribution `velocitron-engine`, import `velocitron_engine`
 - [`typescript/`](typescript/) — package `@velocitron/engine` (`"private": true`)
 
-`Engine` detects enablement, selects a binding, fires, and repeats.
-Python `advance(outputs=)` is the symbolic-advance seam;
-`symbolic_outputs` is the carry rule for a handlerless firing. TypeScript
-`run` is the selection loop. Both require an injected CEL adapter.
+`Engine` detects enablement, selects a binding, fires, and repeats in
+`advance`. `advance(outputs=)` / `advance({outputs})` is the symbolic-advance
+seam; `symbolic_outputs` / `symbolicOutputs` is the carry rule for a
+handlerless firing. Both languages require an injected CEL adapter.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language

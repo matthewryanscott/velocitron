@@ -385,7 +385,7 @@ describe("Engine firing", () => {
     // when: the reserved-name transition binds, fires, runs, and receives injection
     const binding = engine.selectBinding(net, reserved, marking);
     const fired = engine.fire(net, marking, reserved, {attempt: 0});
-    const run = engine.run(net, marking, {maxSteps: 1});
+    const run = engine.advance(net, marking, {maxSteps: 1});
     const injected = engine.inject(net, fired.marking, reserved, original, {attempt: 1});
 
     // then: every arbitrary-name accumulator creates an own key on a null-prototype record
@@ -426,10 +426,10 @@ describe("Engine run loop", () => {
     const start: Marking = {a: [token("token")], b: [token("token")]};
 
     // when/then: zero steps returns the same marking and priority chooses the completing sibling
-    expect(new Engine(registry).run(net, start, {maxSteps: 0})).toBe(start);
+    expect(new Engine(registry).advance(net, start, {maxSteps: 0})).toBe(start);
     const priorityJournal = new InMemoryJournal();
     const priorityResult = new Engine(registry, {policy: "priority", journal: priorityJournal})
-      .run(net, start, {maxSteps: 1});
+      .advance(net, start, {maxSteps: 1});
     expect(nonempty(priorityResult)).toEqual({a: [token("token")]});
     expect(priorityJournal.records.map((record) => "transition" in record && record.transition))
       .toEqual(["complete"]);
@@ -439,13 +439,13 @@ describe("Engine run loop", () => {
     const budgetResult = new Engine(registry, {
       journal: budgetJournal,
       maxConsecutiveFailures: 2,
-    }).run(net, start, {maxSteps: 10});
+    }).advance(net, start, {maxSteps: 10});
     expect(nonempty(budgetResult)).toEqual({a: [token("token")]});
     expect(budgetJournal.records.map((record) => "transition" in record && record.transition))
       .toEqual(["fail", "fail", "complete", "fail", "fail"]);
 
     // and: a registered policy may return null without firing or allocating a marking
     registry.registerFiringPolicy("stop", () => null);
-    expect(new Engine(registry, {policy: "stop"}).run(net, start)).toBe(start);
+    expect(new Engine(registry, {policy: "stop"}).advance(net, start)).toBe(start);
   });
 });

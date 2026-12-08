@@ -21,11 +21,5 @@
     {
       "op": "advance"
     }
-  ],
-  "waiver": {
-    "adr": "0058",
-    "issue": 34,
-    "kind": "diverges",
-    "reason": "Python Engine.fire emits handler_started and handler_returned when the journal implements record_trace. TypeScript Engine.fire does not."
-  }
+  ]
 }

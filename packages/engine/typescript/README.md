@@ -20,14 +20,20 @@ workloads.
 
 1. `enabledTransitions` lists transitions with a satisfiable binding.
 2. `fire` consumes, calls the handler, and deposits against the produce
-   templates. A failure leaves the marking unchanged.
-3. `run` repeats that selection loop until quiescence or `maxSteps`.
-4. `tick` replaces one place and then runs. `inject` records an arrival.
-5. Every CEL expression goes through the injected `CelAdapter`.
+   templates. A failure leaves the marking unchanged. With a trace journal,
+   `fire` also writes `handler_started` and `handler_returned`.
+3. `advance` repeats that selection loop until quiescence or `maxSteps`.
+   `time` replaces one place first and stamps `metadata.maturedBy` on the
+   firing records. `inject` records an arrival on its own.
+4. `advance({outputs})` settles a handlerless firing from an
+   `OutputProvider`. `symbolicOutputs` carries the one consumed token of a
+   color the net does not fill itself.
+5. `explainEnablement` names why a transition is or is not enabled, with the
+   values. `reserve({choose})` picks a binding; `unreserve` puts it back.
+6. Every CEL expression goes through the injected `CelAdapter`.
 
 Constructing an engine without `celAdapter` throws
-`EngineConfigurationError`. Python `advance(outputs=)` symbolic advance
-lives in `velocitron-engine`; this package does not carry that seam.
+`EngineConfigurationError`.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/engine test` does that build. A git
@@ -44,7 +50,7 @@ the umbrella grows the engine back.
 in `@velocitron/journal`. The async runtime ships in `@velocitron/runtime`.
 DSL resolution ships in
 `@velocitron/petrinet`. `@velocitron/core` does
-not render nets. Symbolic advance stays in the Python package.
+not render nets.
 
 ## Install from a git subdirectory
 
@@ -93,8 +99,8 @@ const adapter: CelAdapter = {
   evaluate: () => false,
 };
 
-export function run(net: Net) {
-  return new Engine(new HandlerRegistry(), {celAdapter: adapter}).run(net, {});
+export function advance(net: Net) {
+  return new Engine(new HandlerRegistry(), {celAdapter: adapter}).advance(net, {});
 }
 ```
 

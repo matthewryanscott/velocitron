@@ -1,0 +1,103 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "job"
+      },
+      "to": {
+        "transition": "wait"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "ready"
+      },
+      "to": {
+        "transition": "go"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "ready"
+      },
+      "to": {
+        "transition": "gated"
+      }
+    }
+  ],
+  "initialMarking": {
+    "clock": [
+      {
+        "data": {
+          "now": 300
+        },
+        "type": "clock"
+      }
+    ],
+    "job": [
+      {
+        "data": {
+          "nextAt": 600
+        },
+        "type": "job"
+      }
+    ],
+    "ready": [
+      {
+        "data": {
+          "id": 1
+        },
+        "type": "job"
+      }
+    ]
+  },
+  "name": "explain",
+  "places": [
+    {
+      "accepts": [
+        "clock"
+      ],
+      "name": "clock"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "job"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "ready"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "wait",
+      "timer": {
+        "bind": {
+          "job": "job"
+        },
+        "cel": "clock.now >= job.nextAt",
+        "clock": "clock"
+      }
+    },
+    {
+      "name": "go"
+    },
+    {
+      "guard": "missing",
+      "name": "gated"
+    }
+  ]
+}

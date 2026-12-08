@@ -1,0 +1,34 @@
+{
+  "description": "Symbolic advance carries the consumed token and stamps metadata.maturedBy when time opens the call.",
+  "features": [
+    "symbolic-advance"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "default": {
+      "rule": "empty"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxSteps": 5,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "symbolic",
+      "time": {
+        "place": "clock",
+        "token": {
+          "data": {
+            "now": 5
+          },
+          "type": "clock"
+        }
+      }
+    }
+  ]
+}

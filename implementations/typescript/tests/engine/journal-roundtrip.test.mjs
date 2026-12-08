@@ -10,8 +10,8 @@ import {Engine} from "@velocitron/runtime";
 import {PYTHON} from "./python.mjs";
 
 // One net, written by each engine into sqlite and replayed by the other.
-// Trace records are a known Engine.fire gap (issue 34, ADR 0058) and are
-// counted apart from the causal stream. Ids and timestamps are not compared.
+// Trace records share the sequence stream and are counted apart from the
+// causal events. Ids and timestamps are not compared.
 
 const NET = {
   name: "round_trip",
@@ -162,7 +162,7 @@ function writeTypescript(databasePath) {
     };
   });
   const engine = new Engine(registry, {journal, depositViolation: "raise"});
-  let marking = engine.run(net, net.initialMarking, {maxSteps: 5});
+  let marking = engine.advance(net, net.initialMarking, {maxSteps: 5});
   marking = engine.inject(net, marking, "inbox", {type: "job", data: {n: 2}}, {
     attempt: 0,
     replace: false,
@@ -216,7 +216,7 @@ describe("cross-language sqlite journal", () => {
     const typescriptRead = readTypescript(pythonPath);
     const typescriptOwn = readTypescript(typescriptPath);
 
-    // then: causal events and markings match, and only Python recorded traces
+    // then: causal events, markings, and trace counts match
     expect(pythonRead.marking).toEqual(typescriptLive);
     expect(typescriptOwn.marking).toEqual(typescriptLive);
     expect(typescriptRead.marking).toEqual(pythonWrote.live);
@@ -225,6 +225,7 @@ describe("cross-language sqlite journal", () => {
     expect(typescriptRead.causal).toEqual(pythonWrote.readback.causal);
     expect(typescriptOwn.causal).toEqual(pythonWrote.readback.causal);
     expect(pythonWrote.readback.traceCount).toBeGreaterThan(0);
-    expect(typescriptOwn.traceCount).toBe(0);
+    expect(typescriptOwn.traceCount).toBe(pythonWrote.readback.traceCount);
+    expect(pythonRead.traceCount).toBe(typescriptOwn.traceCount);
   });
 });
