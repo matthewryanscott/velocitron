@@ -5,6 +5,25 @@ over compatibility scaffolding. APIs, schemas, the DSL, diagnostics, and
 capabilities may change, but changes must keep the Python and TypeScript
 implementations aligned with the portable contracts in this tree.
 
+## Pull request diagrams
+
+Every pull request description begins with one SVG of what the merge
+changes. The picture is the first visible content. An HTML comment may
+stay above it. Write a JSON spec under `tools/pr-diagrams/specs/`.
+Layouts are `flow`, `before_after`, `columns`, `steps`, and `bands`.
+Do not hand-place SVG coordinates.
+
+Render with `python3 tools/pr-diagrams/render.py` and pass `--check`.
+The check must print `check ok`. Then look at the PNG. Attach the SVG
+with `gh pr create --attach` or `gh pr edit --attach`. Do not commit
+the SVG or the PNG. On an existing pull request, `--attach` without a
+body appends the picture, so putting it at the top means rewriting the
+body with the image reference.
+
+Follow `.cursor/skills/pr-diagrams/SKILL.md` for the palette, the spec,
+and how to attach the file. Layout lessons are
+`tools/pr-diagrams/TECHNIQUES.md`.
+
 ## Sources of truth
 
 Read the relevant contract before changing behavior:

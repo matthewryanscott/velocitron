@@ -1,0 +1,32 @@
+{
+  "title": "After this merge, traffic follows a pointer",
+  "layout": "before_after",
+  "before": {
+    "label": "Before",
+    "flow": [
+      {
+        "text": "Request"
+      },
+      {
+        "text": "One process"
+      }
+    ]
+  },
+  "after": {
+    "label": "After",
+    "flow": [
+      {
+        "text": "Request",
+        "mark": "added"
+      },
+      {
+        "text": "Pointer file",
+        "mark": "changed"
+      }
+    ]
+  },
+  "notes": [
+    "Move the pointer only after health.",
+    "Rollback writes the old port."
+  ]
+}

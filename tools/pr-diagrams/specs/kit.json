@@ -1,0 +1,25 @@
+{
+  "title": "This merge adds a kit for pull request diagrams",
+  "layout": "flow",
+  "nodes": [
+    {
+      "text": "JSON spec",
+      "sub": "what changed",
+      "mark": "added"
+    },
+    {
+      "text": "PNG check",
+      "sub": "prints check ok",
+      "mark": "added"
+    },
+    {
+      "text": "Picture",
+      "sub": "top of the body",
+      "mark": "added"
+    }
+  ],
+  "notes": [
+    "The spec stays in the tree. The SVG is attached, not committed.",
+    "Future pull requests start with one checked picture."
+  ]
+}
