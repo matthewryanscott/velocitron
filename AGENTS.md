@@ -77,8 +77,8 @@ Keep terminology consistent with `CONTEXT.md`.
   `packages/petrinet`, which calls this package. The closing net
   revalidation after a merge stays in the language implementations
 - `packages/engine/` — `@velocitron/engine` / `velocitron-engine`: the fire /
-  advance / enablement core. Python `advance(outputs=)` and
-  `symbolic_outputs` are the symbolic-advance seam. CEL is an injected
+  advance / enablement core. `advance(outputs=)` / `advance({outputs})` and
+  `symbolic_outputs` / `symbolicOutputs` are the symbolic-advance seam. CEL is an injected
   adapter; `CachingCelAdapter` and the default adapters stay in the language
   implementations. The CLI ships in `packages/cli`. Journal durability ships in
   `packages/journal`. The async runtime ships in `packages/runtime`. Play checking ships in

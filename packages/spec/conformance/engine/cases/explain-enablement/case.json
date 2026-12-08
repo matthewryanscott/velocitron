@@ -1,0 +1,34 @@
+{
+  "description": "explainEnablement names a timer hold with the clock and bound values, an enabled binding, and an unresolved guard.",
+  "features": [
+    "explain-enablement"
+  ],
+  "guards": {},
+  "handlers": {
+    "default": {
+      "rule": "empty"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxSteps": 1,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "explain",
+      "transition": "wait"
+    },
+    {
+      "op": "explain",
+      "transition": "go"
+    },
+    {
+      "op": "explain",
+      "transition": "gated"
+    }
+  ]
+}

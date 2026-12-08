@@ -3,12 +3,13 @@
  *
  * Keep this in step with tools/engine_walk.py. A case passes when the
  * projected walk matches the Python golden. Ids and timestamps are not
- * part of the projection. A waiver strips one named field, or expects a
- * separate TypeScript golden; it does not loosen every case.
+ * part of the projection. Script ops are advance, inject, time, symbolic,
+ * explain, reserve, probe, and reservations. A waiver strips one named
+ * field, or expects a separate TypeScript golden; it does not loosen every case.
  */
 
 import {Engine} from "@velocitron/runtime";
-import {HandlerRegistry} from "@velocitron/engine";
+import {HandlerRegistry, symbolicOutputs} from "@velocitron/engine";
 import {parseNet} from "@velocitron/petrinet";
 
 const DEPOSIT_TYPES = new Set(["DepositViolation", "DepositViolationError"]);
@@ -236,11 +237,12 @@ export function walkDocument(document, caseFile) {
   let marking = net.initialMarking ?? {};
   let raised = null;
   let injectionAttempt = 0;
+  const checks = [];
   for (const step of caseFile.script ?? [{op: "advance"}]) {
     const op = step.op ?? "advance";
     try {
       if (op === "advance") {
-        marking = engine.run(net, marking, {maxSteps: maxSteps(caseFile, step)});
+        marking = engine.advance(net, marking, {maxSteps: maxSteps(caseFile, step)});
       } else if (op === "inject") {
         const token = {type: step.token.type, data: {...(step.token.data ?? {})}};
         const injected = engine.inject(net, marking, step.place, token, {
@@ -251,11 +253,17 @@ export function walkDocument(document, caseFile) {
         injectionAttempt += 1;
       } else if (op === "time") {
         const token = {type: step.token.type, data: {...(step.token.data ?? {})}};
-        marking = engine.tick(net, marking, step.place, token, {
+        marking = engine.advance(net, marking, {
+          time: {place: step.place, token},
           attempt: injectionAttempt,
           maxSteps: maxSteps(caseFile, step),
         });
         injectionAttempt += 1;
+      } else if (op === "symbolic" || op === "explain" || op === "reserve" || op === "probe" || op === "reservations") {
+        const observed = observe(engine, net, marking, step, injectionAttempt, maxSteps(caseFile, step));
+        if (observed.marking !== undefined) marking = observed.marking;
+        if (observed.attempt !== undefined) injectionAttempt = observed.attempt;
+        if (observed.check !== undefined) checks.push(observed.check);
       } else {
         throw new Error(`unknown script op ${JSON.stringify(op)}`);
       }
@@ -264,11 +272,146 @@ export function walkDocument(document, caseFile) {
       break;
     }
   }
-  return {
+  const walk = {
     events: events.map(([channel, record]) => projectEvent(channel, record)),
     final: projectMarking(marking),
     raised,
   };
+  if (checks.length > 0) walk.checks = checks;
+  return walk;
+}
+
+function stable(value) {
+  if (Array.isArray(value)) return value.map((item) => stable(item));
+  if (value !== null && typeof value === "object") {
+    const sorted = {};
+    for (const key of Object.keys(value).sort()) sorted[key] = stable(value[key]);
+    return sorted;
+  }
+  return value;
+}
+
+function sameProjected(left, right) {
+  return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
+}
+
+function projectBinding(binding) {
+  if (binding == null) return null;
+  const projected = {};
+  for (const [place, tokens] of Object.entries(binding)) {
+    const plain = projectTokens(tokens);
+    if (plain.length > 0) projected[place] = plain;
+  }
+  return projected;
+}
+
+function chooseFrom(step) {
+  const choose = step.choose;
+  if (choose === undefined) return undefined;
+  const place = choose.place;
+  const wanted = choose.data ?? {};
+  return (binding) => {
+    const token = binding[place]?.[0];
+    if (token === undefined) return false;
+    const data = token.data ?? {};
+    const keys = Object.keys(wanted);
+    return keys.length === Object.keys(data).length
+      && keys.every((key) => data[key] === wanted[key]);
+  };
+}
+
+function observe(engine, net, marking, step, injectionAttempt, limit) {
+  const op = step.op;
+  if (op === "symbolic") {
+    const options = {maxSteps: limit, outputs: symbolicOutputs};
+    if (step.time !== undefined) {
+      options.time = {
+        place: step.time.place,
+        token: {type: step.time.token.type, data: {...(step.time.token.data ?? {})}},
+      };
+      options.attempt = injectionAttempt;
+    }
+    const outcome = engine.advance(net, marking, options);
+    return {
+      marking: outcome.marking,
+      attempt: step.time === undefined ? injectionAttempt : injectionAttempt + 1,
+    };
+  }
+  if (op === "explain") {
+    const explanation = engine.explainEnablement(net, marking, step.transition, {
+      attempt: step.attempt ?? 0,
+    });
+    return {
+      check: {
+        binding: projectBinding(explanation.binding),
+        enabled: explanation.enabled,
+        kind: "explain",
+        reasons: explanation.reasons.map((item) => ({
+          arc: item.arc,
+          binding: projectBinding(item.binding),
+          details: [...item.details],
+          gate: item.gate,
+          message: item.message,
+          place: item.place,
+          tokens: projectTokens(item.tokens),
+        })),
+        transition: explanation.transition,
+        viable: explanation.viable.map((binding) => projectBinding(binding)),
+      },
+    };
+  }
+  if (op === "probe") {
+    const binding = engine.probeBinding(net, marking, step.transition, {attempt: step.attempt});
+    return {
+      check: {
+        attempt: step.attempt,
+        binding: projectBinding(binding),
+        kind: "probe",
+        transition: step.transition,
+      },
+    };
+  }
+  if (op === "reserve") {
+    const before = projectMarking(marking);
+    const reservation = engine.reserve(net, marking, step.transition, {
+      attempt: step.attempt ?? 0,
+      choose: chooseFrom(step),
+    });
+    if (reservation === null) {
+      return {
+        check: {
+          consumed: null,
+          kind: "reserve",
+          reserved: null,
+          restored: true,
+          transition: step.transition,
+        },
+      };
+    }
+    const restored = projectMarking(engine.unreserve(marking, reservation));
+    return {
+      check: {
+        consumed: projectBinding(reservation.consumedTokens),
+        kind: "reserve",
+        reserved: projectMarking(reservation.reservedMarking),
+        restored: sameProjected(restored, before),
+        transition: step.transition,
+      },
+    };
+  }
+  if (op === "reservations") {
+    const found = engine.reservations(net, marking, {attempt: step.attempt ?? 0});
+    return {
+      check: {
+        kind: "reservations",
+        transitions: Object.entries(found).map(([name, items]) => ({
+          consumed: items.map((item) => projectBinding(item.consumedTokens)),
+          transition: name,
+        })),
+      },
+    };
+  }
+  throw new Error(`unknown script op ${JSON.stringify(op)}`);
 }
 
 export function stripMetadata(walk, key) {

@@ -1,0 +1,63 @@
+{
+  "events": [
+    {
+      "injectionKind": "update",
+      "kind": "injection",
+      "place": "clock",
+      "replaced": [
+        {
+          "data": {
+            "now": 0
+          },
+          "type": "clock"
+        }
+      ],
+      "tokens": [
+        {
+          "data": {
+            "now": 5
+          },
+          "type": "clock"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {
+        "maturedBy": "symbolic/@inject/clock/0"
+      },
+      "outputs": {
+        "done": [
+          {
+            "data": {
+              "n": 1
+            },
+            "type": "job"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "finish"
+    }
+  ],
+  "final": {
+    "clock": [
+      {
+        "data": {
+          "now": 5
+        },
+        "type": "clock"
+      }
+    ],
+    "done": [
+      {
+        "data": {
+          "n": 1
+        },
+        "type": "job"
+      }
+    ]
+  },
+  "raised": null
+}

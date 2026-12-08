@@ -7,6 +7,7 @@ import {
   FailedAttemptError,
   HandlerRegistry,
   PRIORITY_FIRING_POLICY,
+  symbolicOutputs,
 } from "../dist/index.js";
 
 const adapter = {
@@ -89,7 +90,7 @@ describe("engine", () => {
     // when: the engine fires the enabled transition
     const enabled = engine.enabledTransitions(net, marking);
     const fired = engine.fire(net, marking, "move", {attempt: 0});
-    const ran = engine.run(net, marking, {maxSteps: 4});
+    const ran = engine.advance(net, marking, {maxSteps: 4});
     // then: the token is deposited once
     assert.deepEqual(enabled, ["move"]);
     assert.equal(fired.record.status, "completed");
@@ -116,14 +117,14 @@ describe("engine", () => {
     const marking = {src: [{type: "job", data: {id: 1}}]};
     // when/then: strict raises before any firing, at the marking it started from
     assert.throws(
-      () => engine.run(splitNet(), marking, {strict: true}),
+      () => engine.advance(splitNet(), marking, {strict: true}),
       (error) => error instanceof ConflictError
         && error.message === "split: [a], [b] are enabled at once"
         && error.transitions.join() === "a,b"
         && error.marking === marking,
     );
     // and: the default run still fires one of them
-    assert.deepEqual(engine.run(splitNet(), marking).dst, [{type: "job", data: {id: 1}}]);
+    assert.deepEqual(engine.advance(splitNet(), marking).dst, [{type: "job", data: {id: 1}}]);
   });
 
   it("raises on a failed attempt in a strict run", () => {
@@ -136,7 +137,7 @@ describe("engine", () => {
     // when/then: the resolved conflict passes, the failure raises at the
     // marking the run reached, unchanged by the failed attempt
     assert.throws(
-      () => engine.run(splitNet({a: 1}), marking, {strict: true}),
+      () => engine.advance(splitNet({a: 1}), marking, {strict: true}),
       (error) => error instanceof FailedAttemptError
         && error.message === "split: [a] failed: Boom: no"
         && error.record.status === "failed"
@@ -144,7 +145,7 @@ describe("engine", () => {
     );
     // and: a tie at the top priority is still a conflict
     assert.throws(
-      () => engine.run(splitNet({a: 1, b: 1}), marking, {strict: true}),
+      () => engine.advance(splitNet({a: 1, b: 1}), marking, {strict: true}),
       (error) => error instanceof ConflictError,
     );
   });
@@ -165,7 +166,7 @@ describe("engine", () => {
     // when/then: the strict run's error has that exception as its cause, and
     // the record does not hold it
     assert.throws(
-      () => engine.run(moveNet(), marking, {strict: true}),
+      () => engine.advance(moveNet(), marking, {strict: true}),
       (error) => error instanceof FailedAttemptError
         && error.cause === gone
         && !("exception" in error.record),
@@ -194,5 +195,183 @@ describe("engine", () => {
     );
     // and: the plain fire returns the failed record
     assert.equal(engine.fire(moveNet(), marking, "move", {attempt: 0}).record.status, "failed");
+  });
+});
+
+function ordersNet() {
+  return {
+    name: "orders",
+    places: [{name: "orders", accepts: ["order"]}],
+    transitions: [{name: "go", guard: "count"}],
+    arcs: [{
+      from: {place: "orders"},
+      to: {transition: "go"},
+      consume: {type: "order", mode: "consume", weight: 1},
+    }],
+  };
+}
+
+describe("reserve, probe, and enablement", () => {
+  it("choose runs before the guard and unreserve restores the marking", () => {
+    // given: two orders and a guard that counts the bindings it sees
+    const seen = [];
+    const registry = new HandlerRegistry();
+    registry.registerGuard("count", (input) => {
+      seen.push(input.inputTokens.orders[0].data.id);
+      return true;
+    });
+    const engine = new Engine(registry, {celAdapter: adapter});
+    const marking = {orders: [{type: "order", data: {id: 1}}, {type: "order", data: {id: 2}}]};
+    const net = ordersNet();
+
+    // when: the caller asks for order 2, then puts it back
+    const reservation = engine.reserve(net, marking, "go", {
+      attempt: 0,
+      choose: (binding) => binding.orders[0].data.id === 2,
+    });
+    // then: the guard saw only the chosen order
+    assert.deepEqual(seen, [2]);
+    const restored = engine.unreserve(marking, reservation);
+    const probe = engine.probeBinding(net, marking, "go", {attempt: 0});
+    const listed = engine.reservations(net, marking);
+
+    // and: the probe still sees the first order, and both bindings are listed
+    assert.deepEqual(reservation.consumedTokens.orders.map((token) => token.data.id), [2]);
+    assert.deepEqual(reservation.reservedMarking.orders.map((token) => token.data.id), [1]);
+    assert.deepEqual(restored.orders.map((token) => token.data.id), [1, 2]);
+    assert.equal(probe.orders[0].data.id, 1);
+    assert.deepEqual(listed.go.map((item) => item.consumedTokens.orders[0].data.id), [1, 2]);
+    assert.equal(engine.reserve(net, marking, "go", {attempt: 0, choose: () => false}), null);
+  });
+
+  it("explains an enabled binding and a missing guard without calling CEL", () => {
+    // given: one order and a guard name with no handler
+    const engine = new Engine(new HandlerRegistry(), {celAdapter: adapter});
+    const net = {
+      ...ordersNet(),
+      transitions: [{name: "go", guard: "missing"}],
+    };
+    const marking = {orders: [{type: "order", data: {id: 1}}]};
+
+    // when: the transition is explained
+    const explanation = engine.explainEnablement(net, marking, "go");
+
+    // then: the binding is viable and the guard is the reason it is not enabled
+    assert.equal(explanation.enabled, false);
+    assert.equal(explanation.reasons[0].gate, "guard-unresolved");
+    assert.equal(explanation.viable.length, 1);
+    assert.equal(explanation.binding, null);
+  });
+});
+
+describe("advance time, symbolic outputs, and handler trace", () => {
+  it("stamps maturedBy on firings from a clock move and not on a plain advance", () => {
+    // given: a move that does not read the clock, and a journal
+    const events = [];
+    const journal = {
+      recordFiring: (record) => events.push(record),
+      recordDepositViolation: () => {},
+      recordInjection: (record) => events.push(record),
+    };
+    const registry = new HandlerRegistry();
+    registry.registerTransition("move", (input) => ({
+      status: "completed",
+      outputTokens: {dst: input.inputTokens.src},
+      error: null,
+      metadata: {kept: true},
+    }));
+    const engine = new Engine(registry, {celAdapter: adapter, journal});
+    const net = {
+      ...moveNet(),
+      places: [...moveNet().places, {name: "clock", accepts: ["clock"]}],
+    };
+    const marking = {src: [{type: "job", data: {id: 1}}]};
+
+    // when: time opens the advance
+    const after = engine.advance(net, marking, {
+      time: {place: "clock", token: {type: "clock", data: {now: 5}}},
+      attempt: 3,
+    });
+
+    // then: the firing keeps the handler metadata and names the injection
+    const firing = events.find((record) => record.transition === "move");
+    assert.equal(firing.metadata.maturedBy, "move/@inject/clock/3");
+    assert.equal(firing.metadata.kept, true);
+    assert.deepEqual(after.dst, [{type: "job", data: {id: 1}}]);
+    events.length = 0;
+    engine.advance(net, marking);
+    assert.equal(events.find((record) => record.transition === "move").metadata.maturedBy, undefined);
+  });
+
+  it("carries a consumed token through symbolic advance and skips what it cannot determine", () => {
+    // given: a handlerless move, and a second net whose two consumed colors cannot carry
+    const engine = new Engine(new HandlerRegistry(), {celAdapter: adapter});
+    const net = {
+      name: "carry",
+      places: [
+        {name: "src", accepts: ["job"]},
+        {name: "dst", accepts: ["job"]},
+      ],
+      transitions: [{name: "move"}],
+      arcs: [
+        {from: {place: "src"}, to: {transition: "move"}, consume: {type: "job", mode: "consume", weight: 1}},
+        {from: {transition: "move"}, to: {place: "dst"}, produce: {type: "job", destination: "dst"}},
+      ],
+    };
+    const marking = {src: [{type: "job", data: {id: 7}}]};
+
+    // when: symbolic advance settles the move
+    const outcome = engine.advance(net, marking, {outputs: symbolicOutputs});
+
+    // then: the token is carried, and a provider that declines excludes the transition
+    assert.equal(outcome.firings.length, 1);
+    assert.equal(outcome.firings[0].record.status, "completed");
+    assert.deepEqual(outcome.firings[0].record.outputTokens.dst, [{type: "job", data: {id: 7}}]);
+    assert.deepEqual(outcome.marking.dst, [{type: "job", data: {id: 7}}]);
+    assert.deepEqual(outcome.firings[0].marking, outcome.marking);
+    const skipped = engine.advance(net, marking, {outputs: () => null, maxSteps: 3});
+    assert.deepEqual(skipped.firings, []);
+    assert.deepEqual(skipped.marking.src, marking.src);
+  });
+
+  it("writes handler_started and handler_returned, and handler_raised when the handler throws", () => {
+    // given: a trace journal
+    const traces = [];
+    const journal = {
+      recordFiring: () => {},
+      recordDepositViolation: () => {},
+      recordInjection: () => {},
+      recordTrace: (record) => traces.push(record),
+    };
+    const registry = new HandlerRegistry();
+    registry.registerTransition("move", (input) => ({
+      status: "completed",
+      outputTokens: {dst: input.inputTokens.src},
+      error: null,
+      metadata: {},
+    }));
+    const engine = new Engine(registry, {celAdapter: adapter, journal, clock: {now: () => "fixed"}});
+    const marking = {src: [{type: "job", data: {id: 1}}]};
+
+    // when: the transition fires
+    const fired = engine.fire(moveNet(), marking, "move", {attempt: 0});
+
+    // then: the traces join the firing record on firingId, with no tokens of their own
+    assert.deepEqual(traces.map((record) => record.event), ["handler_started", "handler_returned"]);
+    assert.equal(traces[0].firingId, fired.record.firingId);
+    assert.equal(traces[1].status, "completed");
+    assert.equal(traces[0].at, "fixed");
+    assert.equal("inputTokens" in traces[0], false);
+
+    // and: a throwing handler is traced and still propagates
+    traces.length = 0;
+    const raising = new HandlerRegistry();
+    raising.registerTransition("move", () => {
+      throw new Error("boom");
+    });
+    const raisingEngine = new Engine(raising, {celAdapter: adapter, journal, clock: {now: () => "fixed"}});
+    assert.throws(() => raisingEngine.fire(moveNet(), marking, "move", {attempt: 1}), /boom/);
+    assert.equal(traces.at(-1).event, "handler_raised");
+    assert.equal(traces.at(-1).error.type, "Error");
   });
 });

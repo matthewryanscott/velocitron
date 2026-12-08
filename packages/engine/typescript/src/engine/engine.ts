@@ -1,5 +1,16 @@
 import type {CelAdapter} from "../adapter.js";
-import type {FiringRecord, InjectionRecord, Journal} from "../journal/types.js";
+import {
+  arcText,
+  bindingEqual,
+  bindingText,
+  callableName,
+  celValueText,
+  pythonRepr,
+  reason,
+  selectedValues,
+  tokenText,
+} from "./enablement.js";
+import type {FiringRecord, InjectionRecord, Journal, TraceEvent, TraceJournal, TraceRecord} from "../journal/types.js";
 import {
   DEFAULT_FIRING_POLICY,
   HandlerNotFoundError,
@@ -8,6 +19,7 @@ import {
   type HandlerError,
   type GuardHandler,
   type OutputTokens,
+  type PredicateHandler,
   type TokenBinding,
   type TransitionHandler,
   type TransitionHandlerOutput,
@@ -16,6 +28,7 @@ import {
 import type {
   Arc,
   ConsumeArc,
+  ConsumePattern,
   Marking,
   Net,
   ProduceArc,
@@ -34,7 +47,13 @@ import {
   UnknownTransitionError,
 } from "./errors.js";
 import type {
+  AdvanceFiring,
+  AdvanceOptions,
+  AdvanceOutcome,
   BatchInjectionResult,
+  BindingChoice,
+  EnablementExplanation,
+  EnablementReason,
   EngineClock,
   EngineIdFactory,
   EngineOptions,
@@ -45,9 +64,8 @@ import type {
   InjectionResult,
   InjectionIdInput,
   OptionalAttemptOptions,
-  RunOptions,
+  OutputProvider,
   SelectedBinding,
-  TickOptions,
   TimerMaturity,
   TokenPlacement,
   TransitionFootprint,
@@ -56,7 +74,7 @@ import type {
 /**
  * The one failure-budget counter (ADR 0015).
  *
- * `Engine.run` makes one per call. The async runtime holds one for the life
+ * `Engine.advance` makes one per call. The async runtime holds one for the life
  * of the run, from `selectionLedger`, instead of keeping a second copy.
  */
 export class SelectionLedger {
@@ -310,7 +328,7 @@ function *numberLeaves(value: unknown, path: string): Generator<[string, number]
 export class Engine {
   readonly registry: HandlerRegistry;
   readonly policy: string;
-  readonly journal: Journal | undefined;
+  #journal: Journal | undefined;
   readonly depositViolation: EngineOptions["depositViolation"];
   readonly maxConsecutiveFailures: number | null;
   readonly #clock: EngineClock;
@@ -318,6 +336,14 @@ export class Engine {
   readonly #defaultCelAdapter: CelAdapter;
   readonly #compiledByAdapter = new Map<CelAdapter, Map<string, unknown>>();
   readonly #topologyByNet = new WeakMap<Net, Topology>();
+
+  /** How many viable bindings, and distinct messages per gate, an explanation keeps. */
+  static readonly EXPLAIN_LIMIT = 5;
+
+  /** The journal this engine emits through, when one was attached. */
+  get journal(): Journal | undefined {
+    return this.#journal;
+  }
 
   constructor(registry: HandlerRegistry, options: EngineOptions) {
     const depositViolation = options.depositViolation ?? (
@@ -338,7 +364,7 @@ export class Engine {
     registry.resolveFiringPolicy(policy);
     this.registry = registry;
     this.policy = policy;
-    this.journal = options.journal;
+    this.#journal = options.journal;
     this.depositViolation = depositViolation;
     this.maxConsecutiveFailures = failureBudget;
     this.#clock = options.clock ?? SYSTEM_CLOCK;
@@ -426,7 +452,13 @@ export class Engine {
     };
   }
 
-  #predicateMatches(net: Net, arc: ConsumeArc, token: Token, context: FiringContext): boolean {
+  #predicateMatches(
+    net: Net,
+    arc: ConsumeArc,
+    token: Token,
+    context: FiringContext,
+    transition?: string,
+  ): boolean {
     if (token.type !== arc.consume.type) return false;
     const predicate = arc.consume.predicate;
     if (predicate === undefined) return true;
@@ -437,18 +469,35 @@ export class Engine {
         return false;
       }
     }
+    let handler: PredicateHandler | undefined;
+    let handlerError: HandlerError | undefined;
+    let result: boolean | undefined;
     try {
-      return this.registry.resolvePredicate(predicate.handler)({token, firingContext: context}) === true;
-    } catch {
-      return false;
+      handler = this.registry.resolvePredicate(predicate.handler);
+      result = handler({token, firingContext: context}) === true;
+    } catch (error) {
+      handlerError = traceError(error);
     }
+    if (transition !== undefined) {
+      this.#recordTrace({
+        event: "predicate_checked",
+        net,
+        context,
+        transition,
+        handler: predicate.handler,
+        method: callableName(handler),
+        result: handlerError === undefined ? result === true : null,
+        error: handlerError ?? null,
+      });
+    }
+    return handlerError === undefined && result === true;
   }
 
   #inhibitsAllow(net: Net, transition: string, marking: Marking, context: FiringContext): boolean {
     for (const arc of this.#topology(net).inputArcs.get(transition) ?? []) {
       if (arc.consume.mode !== "inhibit" || arc.consume.correlate !== undefined) continue;
       const place = arc.from.place;
-      if ((marking[place] ?? []).some((token) => this.#predicateMatches(net, arc, token, context))) {
+      if ((marking[place] ?? []).some((token) => this.#predicateMatches(net, arc, token, context, transition))) {
         return false;
       }
     }
@@ -521,7 +570,7 @@ export class Engine {
       if (arc.consume.mode !== "inhibit" || correlate === undefined) continue;
       bindingData ??= this.#bindingDataOf(net, transition, binding);
       for (const token of marking[arc.from.place] ?? []) {
-        if (!this.#predicateMatches(net, arc, token, context)) continue;
+        if (!this.#predicateMatches(net, arc, token, context, transition)) continue;
         try {
           const result = this.#evaluate(correlate.cel, {token: token.data, binding: bindingData});
           if (result !== false) return false;
@@ -558,9 +607,10 @@ export class Engine {
     arc: ConsumeArc,
     marking: Marking,
     context: FiringContext,
+    transition: string,
   ): readonly (readonly Token[])[] | null {
     const matching = (marking[arc.from.place] ?? []).filter(
-      (token) => this.#predicateMatches(net, arc, token, context),
+      (token) => this.#predicateMatches(net, arc, token, context, transition),
     );
     if (matching.length < arc.consume.weight) return null;
     return combinations(matching, arc.consume.weight);
@@ -649,7 +699,7 @@ export class Engine {
     const arcs = this.#topology(net).bindingArcs.get(transition) ?? [];
     const candidates: (readonly (readonly Token[])[])[] = [];
     for (const arc of arcs) {
-      const choices = this.#arcCandidates(net, arc, marking, context);
+      const choices = this.#arcCandidates(net, arc, marking, context, transition);
       if (choices === null) {
         yield {rejected: "per-arc-miss"};
         return;
@@ -696,11 +746,13 @@ export class Engine {
     transition: Transition,
     marking: Marking,
     context: FiringContext,
+    choose?: BindingChoice,
   ): Binding | null {
     // FIRST-SUCCESS consumer of `#candidateBindings` (ADR 0027): resolve the
     // guard once — an unresolved guard ref means the transition is not enabled
     // regardless of any binding — then consume the enumeration until the first
-    // viable binding the guard accepts.
+    // viable binding the guard accepts. `choose` runs before the guard, so a
+    // possibly impure guard is never asked about a binding the caller discards.
     let guard: GuardHandler | undefined;
     if (transition.guard !== undefined) {
       try {
@@ -713,21 +765,43 @@ export class Engine {
     for (const step of this.#candidateBindings(net, transition.name, marking, context)) {
       if (step.rejected !== null) continue;
       const tokens = step.tokens as TokenBinding;
+      if (choose !== undefined && !choose(tokens)) continue;
       if (guard !== undefined) {
+        const method = callableName(guard);
+        let accepted: boolean;
         try {
-          if (guard({
+          accepted = guard({
             transitionId: transition.name,
             inputTokens: tokens,
             firingContext: context,
-          }) !== true) {
-            continue;
-          }
-        } catch {
+          }) === true;
+        } catch (error) {
           // An impure guard that raises degrades to not-enabled, symmetric
           // with a predicate handler's runtime error and an unresolved guard
-          // ref. Never a runtime crash. (ADR 0002; D9.)
+          // ref. Never a runtime crash. (ADR 0002; D9.) The trace still
+          // records the failure.
+          this.#recordTrace({
+            event: "guard_checked",
+            net,
+            context,
+            transition: transition.name,
+            handler: transition.guard,
+            method,
+            result: null,
+            error: traceError(error),
+          });
           return null;
         }
+        this.#recordTrace({
+          event: "guard_checked",
+          net,
+          context,
+          transition: transition.name,
+          handler: transition.guard,
+          method,
+          result: accepted,
+        });
+        if (!accepted) continue;
       }
       return {tokens, consumed: step.consumed as TokenBinding};
     }
@@ -920,7 +994,7 @@ export class Engine {
    * Fire one transition. A failure returns the marking unchanged with its
    * record; with `strict` it throws `FailedAttemptError` instead (after the
    * journal got the record), its `cause` the exception the handler output
-   * carried, as a strict `run` does.
+   * carried, as a strict `advance` does.
    */
   fire(
     net: Net,
@@ -979,10 +1053,46 @@ export class Engine {
       };
     }
 
-    const output: TransitionHandlerOutput = handler({
-      transitionId: transition,
-      inputTokens: binding.tokens,
-      firingContext: context,
+    const method = callableName(handler);
+    this.#recordTrace({
+      event: "handler_started",
+      net,
+      context,
+      transition,
+      handler: declared.handler,
+      method,
+    });
+    let output: TransitionHandlerOutput;
+    try {
+      output = handler({
+        transitionId: transition,
+        inputTokens: binding.tokens,
+        firingContext: context,
+      });
+    } catch (error) {
+      // The callable raised out of `fire`. The crash behavior is unchanged:
+      // the exception still propagates, after one `handler_raised` trace.
+      this.#recordTrace({
+        event: "handler_raised",
+        net,
+        context,
+        transition,
+        handler: declared.handler,
+        method,
+        result: null,
+        error: traceError(error),
+      });
+      throw error;
+    }
+    this.#recordTrace({
+      event: "handler_returned",
+      net,
+      context,
+      transition,
+      handler: declared.handler,
+      method,
+      status: output.status,
+      error: output.status === "failed" ? (output.error ?? null) : null,
     });
     const metadata = output.metadata ?? {};
     if (output.status === "failed") {
@@ -1196,54 +1306,165 @@ export class Engine {
     return undefined;
   }
 
-  tick(
-    net: Net,
-    marking: Marking,
-    place: string,
-    token: Token,
-    options: TickOptions = {},
-  ): Marking {
-    const injected = this.inject(net, marking, place, token, {
-      attempt: options.attempt ?? 0,
-      replace: true,
-    });
-    return this.run(net, injected.marking, {maxSteps: options.maxSteps});
-  }
-
-  run(net: Net, marking: Marking, options: RunOptions = {}): Marking {
+  /**
+   * Fire until quiescence or `maxSteps`.
+   *
+   * With no `time` and no `outputs`, nothing is injected and the call returns
+   * the marking. With `time`, one replace-injection opens the call and every
+   * firing record from it is stamped `metadata.maturedBy` with that
+   * injection's id. With `outputs`, handlerless firings are settled from the
+   * provider and the call returns an `AdvanceOutcome`. A plain `fire`, or an
+   * advance with no `time`, leaves records unstamped.
+   */
+  advance(net: Net, marking: Marking, options?: Omit<AdvanceOptions, "outputs">): Marking;
+  advance(net: Net, marking: Marking, options: AdvanceOptions & {readonly outputs: OutputProvider}): AdvanceOutcome;
+  advance(net: Net, marking: Marking, options: AdvanceOptions = {}): Marking | AdvanceOutcome {
     const maxSteps = options.maxSteps ?? 1_000;
+    const strict = options.strict === true;
     const priorities = new Map(net.transitions.map((transition) => [
       transition.name,
       transition.priority ?? 0,
     ]));
     const ledger = this.selectionLedger();
+    if (options.outputs === undefined && options.time === undefined) {
+      return this.#advanceLoop(net, marking, priorities, ledger, maxSteps, strict);
+    }
+
     let current = marking;
+    let maturedBy: string | undefined;
+    if (options.time !== undefined) {
+      const injected = this.inject(net, marking, options.time.place, options.time.token, {
+        attempt: options.attempt ?? 0,
+        replace: true,
+      });
+      current = injected.marking;
+      maturedBy = injected.record.injectionId;
+    }
+    const stamp = (metadata: ReadonlyJsonObject): ReadonlyJsonObject => (
+      maturedBy === undefined ? metadata : {...metadata, maturedBy}
+    );
+    const firings: AdvanceFiring[] = [];
+    const previous = this.#journal;
+    if (previous !== undefined) this.#journal = stampingJournal(previous, stamp);
+    try {
+      const finalMarking = this.#advanceLoop(
+        net,
+        current,
+        priorities,
+        ledger,
+        maxSteps,
+        strict,
+        options.outputs,
+        options.outputs === undefined ? undefined : firings,
+        stamp,
+      );
+      if (options.outputs === undefined) return finalMarking;
+      return {marking: finalMarking, firings};
+    } finally {
+      this.#journal = previous;
+    }
+  }
+
+  #advanceLoop(
+    net: Net,
+    marking: Marking,
+    priorities: ReadonlyMap<string, number>,
+    ledger: SelectionLedger,
+    maxSteps: number,
+    strict: boolean,
+    outputs?: OutputProvider,
+    firings?: AdvanceFiring[],
+    stamp?: (metadata: ReadonlyJsonObject) => ReadonlyJsonObject,
+  ): Marking {
+    if (outputs === undefined) {
+      let current = marking;
+      for (let step = 0; step < maxSteps; step += 1) {
+        const enabled = this.enabledTransitions(net, current, {attempt: step})
+          .filter((name) => ledger.admissible(name));
+        if (enabled.length === 0) break;
+        if (strict) this.#refuseConflict(net, enabled, priorities, current);
+        const choice = this.#policyChoice(current, enabled, priorities, ledger);
+        if (choice === null) break;
+        const result = this.#fire(net, current, choice, {attempt: step});
+        current = result.marking;
+        ledger.record(choice, result.record.status);
+        if (strict && result.record.status !== "completed") {
+          const cause = result.cause === undefined ? undefined : {cause: result.cause};
+          throw new FailedAttemptError(net.name, result.record, current, cause);
+        }
+      }
+      return current;
+    }
+
+    // Symbolic mode: the provider fills each candidate, or `null` skips it
+    // for the rest of this advance. One reservation is live at a time.
+    let current = marking;
+    const excluded = new Set<string>();
     for (let step = 0; step < maxSteps; step += 1) {
       const enabled = this.enabledTransitions(net, current, {attempt: step})
-        .filter((name) => ledger.admissible(name));
+        .filter((name) => ledger.admissible(name) && !excluded.has(name));
       if (enabled.length === 0) break;
-      if (options.strict === true) this.#refuseConflict(net, enabled, priorities, current);
-      const priorityInput = Object.create(null) as Record<string, number>;
-      for (const name of enabled) priorityInput[name] = priorities.get(name) ?? 0;
-      const choice = this.registry.resolveFiringPolicy(this.policy)({
-        marking: current,
-        enabledTransitions: enabled,
-        priorities: priorityInput,
-        consecutiveFailures: ledger.counts(enabled),
-      });
+      const candidates: string[] = [];
+      for (const name of enabled) {
+        const reservation = this.reserve(net, current, name, {attempt: step});
+        if (reservation === null) continue;
+        const output = outputs(net, reservation);
+        current = Engine.unreserve(current, reservation);
+        if (output === null) excluded.add(name);
+        else candidates.push(name);
+      }
+      if (candidates.length === 0) break;
+      if (strict) this.#refuseConflict(net, candidates, priorities, current);
+      const choice = this.#policyChoice(current, candidates, priorities, ledger);
       if (choice === null) break;
-      const result = this.#fire(net, current, choice, {attempt: step});
-      current = result.marking;
-      ledger.record(choice, result.record.status);
-      if (options.strict === true && result.record.status !== "completed") {
-        const cause = result.cause === undefined ? undefined : {cause: result.cause};
-        throw new FailedAttemptError(net.name, result.record, current, cause);
+      const reservation = this.reserve(net, current, choice, {attempt: step});
+      if (reservation === null) {
+        excluded.add(choice);
+        continue;
+      }
+      const output = outputs(net, reservation);
+      if (output === null) {
+        excluded.add(choice);
+        current = Engine.unreserve(current, reservation);
+        continue;
+      }
+      const settled = this.settle(reservation.reservedMarking, reservation, output);
+      current = settled.marking;
+      ledger.record(choice, settled.record.status);
+      if (settled.record.status !== "completed") {
+        if (strict) {
+          const cause = output.exception === undefined ? undefined : {cause: output.exception};
+          throw new FailedAttemptError(net.name, settled.record, current, cause);
+        }
+        excluded.add(choice);
+      }
+      if (firings !== undefined) {
+        const record = stamp === undefined
+          ? settled.record
+          : {...settled.record, metadata: stamp(settled.record.metadata)};
+        firings.push({record, marking: current});
       }
     }
     return current;
   }
 
-  /** A strict run's conflict check: under the priority policy, only the top priority contends. */
+  #policyChoice(
+    marking: Marking,
+    enabled: readonly string[],
+    priorities: ReadonlyMap<string, number>,
+    ledger: SelectionLedger,
+  ): string | null {
+    const priorityInput = Object.create(null) as Record<string, number>;
+    for (const name of enabled) priorityInput[name] = priorities.get(name) ?? 0;
+    return this.registry.resolveFiringPolicy(this.policy)({
+      marking,
+      enabledTransitions: enabled,
+      priorities: priorityInput,
+      consecutiveFailures: ledger.counts(enabled),
+    });
+  }
+
+  /** A strict advance's conflict check: under the priority policy, only the top priority contends. */
   #refuseConflict(
     net: Net,
     enabled: readonly string[],
@@ -1261,7 +1482,7 @@ export class Engine {
   /**
    * A fresh failure ledger bound to this engine's budget.
    *
-   * `run` makes one per call. The async runtime keeps one for the admission
+   * `advance` makes one per call. The async runtime keeps one for the admission
    * loop so exhaustion and reset stay the engine's rule.
    */
   selectionLedger(): SelectionLedger {
@@ -1292,25 +1513,216 @@ export class Engine {
   /**
    * Reserve one enabled firing without calling its transition handler.
    *
-   * `null` means the transition was not enabled. The reservation owns the
-   * consume-mode tokens. No firing record is written until `settle`.
+   * `null` means the transition was not enabled, or no enabled binding passed
+   * `choose`. The reservation owns the consume-mode tokens. No firing record
+   * is written until `settle`. `choose` takes the first viable binding it
+   * accepts; it cannot make a rejected binding viable.
    */
   reserve(
     net: Net,
     marking: Marking,
     transition: string,
-    options: {readonly attempt: number},
+    options: {readonly attempt: number; readonly choose?: BindingChoice},
   ): FiringReservation | null {
     const declared = this.#requireTransition(net, transition);
     const context = this.#context(net, transition, options.attempt);
-    const binding = this.#selectBinding(net, declared, marking, context);
+    const binding = this.#selectBinding(net, declared, marking, context, options.choose);
     if (binding === null) return null;
+    return this.#reservation(net, marking, transition, options.attempt, context, binding);
+  }
+
+  /**
+   * The binding `reserve` would take at `attempt`, without consuming tokens
+   * or writing a journal record.
+   */
+  probeBinding(
+    net: Net,
+    marking: Marking,
+    transition: string,
+    options: {readonly attempt: number},
+  ): SelectedBinding {
+    const declared = this.#requireTransition(net, transition);
+    const context = this.#context(net, transition, options.attempt);
+    return this.#selectBinding(net, declared, marking, context)?.tokens ?? null;
+  }
+
+  /**
+   * Every firing `marking` admits: each enabled transition, in declaration
+   * order, with one reservation per binding it can fire with.
+   */
+  reservations(
+    net: Net,
+    marking: Marking,
+    options: OptionalAttemptOptions = {},
+  ): Readonly<Record<string, readonly FiringReservation[]>> {
+    const attempt = options.attempt ?? 0;
+    const found = Object.create(null) as Record<string, FiringReservation[]>;
+    for (const transition of this.#topology(net).transitions) {
+      const context = this.#context(net, transition.name, attempt);
+      const firings: FiringReservation[] = [];
+      if (transition.guard === undefined) {
+        for (const step of this.#candidateBindings(net, transition.name, marking, context)) {
+          if (step.rejected !== null || step.tokens === undefined || step.consumed === undefined) continue;
+          firings.push(this.#reservation(net, marking, transition.name, attempt, context, {
+            tokens: step.tokens,
+            consumed: step.consumed,
+          }));
+        }
+      } else if (this.#selectBinding(net, transition, marking, context) !== null) {
+        for (const step of this.#candidateBindings(net, transition.name, marking, context)) {
+          if (step.rejected !== null || step.tokens === undefined) continue;
+          const wanted = step.tokens;
+          const reservation = this.reserve(net, marking, transition.name, {
+            attempt,
+            choose: (binding) => bindingEqual(binding, wanted),
+          });
+          if (reservation !== null) firings.push(reservation);
+        }
+      }
+      if (firings.length > 0) found[transition.name] = firings;
+    }
+    return found;
+  }
+
+  /**
+   * Restore a live reservation's consumed places without settling.
+   *
+   * Static, as in Python: it does not use the engine. An instance call works
+   * the same way.
+   */
+  static unreserve(marking: Marking, reservation: FiringReservation): Marking {
+    return restoreReservation(marking, reservation);
+  }
+
+  unreserve(marking: Marking, reservation: FiringReservation): Marking {
+    return restoreReservation(marking, reservation);
+  }
+
+  /**
+   * Why `transition` is or is not enabled, with the values that decided it.
+   *
+   * `enabled` and `binding` agree with `selectBinding`. An unknown name throws
+   * `UnknownTransitionError`.
+   */
+  explainEnablement(
+    net: Net,
+    marking: Marking,
+    transition: string,
+    options: OptionalAttemptOptions = {},
+  ): EnablementExplanation {
+    const declared = this.#requireTransition(net, transition);
+    const attempt = options.attempt ?? 0;
+    const context = this.#context(net, transition, attempt);
+    const arcIndex = new Map<Arc, number>();
+    net.arcs.forEach((arc, index) => arcIndex.set(arc, index));
+    const reasons: EnablementReason[] = [];
+    const messagesByGate = new Map<string, Set<string>>();
+    const add = (item: EnablementReason): void => {
+      const messages = messagesByGate.get(item.gate) ?? new Set<string>();
+      if (messages.has(item.message) || messages.size >= Engine.EXPLAIN_LIMIT) return;
+      messages.add(item.message);
+      messagesByGate.set(item.gate, messages);
+      reasons.push(item);
+    };
+
+    let guard: GuardHandler | undefined;
+    let guardBlocks = false;
+    if (declared.guard !== undefined) {
+      try {
+        guard = this.registry.resolveGuard(declared.guard);
+      } catch (error) {
+        if (!(error instanceof HandlerNotFoundError)) throw error;
+        guardBlocks = true;
+        add(reason({
+          gate: "guard-unresolved",
+          message: `guard ${JSON.stringify(declared.guard)} names a handler that is not registered, so the transition is not enabled`,
+        }));
+      }
+    }
+
+    const bindingArcs = this.#topology(net).bindingArcs.get(transition) ?? [];
+    const viable: TokenBinding[] = [];
+    let chosen: TokenBinding | null = null;
+    for (const step of this.#candidateBindings(net, transition, marking, context)) {
+      if (step.rejected === "per-arc-miss") {
+        add(this.#explainWalkMiss(net, declared, marking, context, arcIndex));
+        break;
+      }
+      if (step.rejected === "product-miss") break;
+      const tokens = step.tokens as TokenBinding;
+      if (step.rejected === "sub-multiset") {
+        add(reason({
+          gate: "sub-multiset",
+          message: `the candidate would bind one token to two arcs: ${bindingText(tokens)}`,
+          binding: tokens,
+        }));
+      } else if (step.rejected === "correlate-miss") {
+        add(this.#explainCorrelateMiss(net, transition, bindingArcs, tokens, arcIndex));
+      } else if (step.rejected === "correlated-inhibit") {
+        add(this.#explainCorrelatedInhibit(net, transition, marking, tokens, context, arcIndex));
+      } else if (step.rejected === "timer-hold") {
+        const timer = declared.timer;
+        if (timer === undefined) throw new Error("timer-hold without a timer");
+        add(this.#explainTimerHold(timer, marking, tokens));
+      } else {
+        if (viable.length < Engine.EXPLAIN_LIMIT) viable.push(tokens);
+        if (chosen === null && !guardBlocks) {
+          if (guard === undefined) {
+            chosen = tokens;
+          } else {
+            try {
+              const accepted = guard({
+                transitionId: transition,
+                inputTokens: tokens,
+                firingContext: context,
+              });
+              if (accepted === true) {
+                chosen = tokens;
+              } else {
+                add(reason({
+                  gate: "guard-rejected",
+                  message: `guard ${JSON.stringify(declared.guard)} returned ${pythonRepr(accepted)} for ${bindingText(tokens)}`,
+                  binding: tokens,
+                }));
+              }
+            } catch (error) {
+              guardBlocks = true;
+              const name = error instanceof Error ? error.name : "Error";
+              const message = error instanceof Error ? error.message : String(error);
+              add(reason({
+                gate: "guard-error",
+                message: `guard ${JSON.stringify(declared.guard)} raised ${name}: ${message}`,
+                binding: tokens,
+              }));
+            }
+          }
+        }
+      }
+      if (chosen !== null && viable.length >= Engine.EXPLAIN_LIMIT) break;
+    }
+    return {
+      transition,
+      enabled: chosen !== null,
+      binding: chosen,
+      viable,
+      reasons,
+    };
+  }
+
+  #reservation(
+    net: Net,
+    marking: Marking,
+    transition: string,
+    attempt: number,
+    context: FiringContext,
+    binding: Binding,
+  ): FiringReservation {
     return {
       net,
       originalMarking: marking,
       reservedMarking: this.#commit(marking, binding.consumed, {}),
       transition,
-      attempt: options.attempt,
+      attempt,
       context,
       inputTokens: binding.tokens,
       consumedTokens: binding.consumed,
@@ -1343,7 +1755,7 @@ export class Engine {
         metadata,
       );
       this.journal?.recordFiring(record);
-      return {marking: this.#restoreReservation(marking, reservation), record};
+      return {marking: restoreReservation(marking, reservation), record};
     }
 
     const templates = this.#templates(reservation.net, reservation.transition);
@@ -1380,14 +1792,203 @@ export class Engine {
     return {marking: committed, record};
   }
 
-  #restoreReservation(marking: Marking, reservation: FiringReservation): Marking {
-    const places = Object.keys(reservation.consumedTokens);
-    if (places.length === 0) return marking;
-    const next = Object.assign(Object.create(null) as Record<string, readonly Token[]>, marking);
-    for (const place of places) {
-      next[place] = reservation.originalMarking[place] ?? [];
+  #explainWalkMiss(
+    net: Net,
+    transition: Transition,
+    marking: Marking,
+    context: FiringContext,
+    arcIndex: ReadonlyMap<Arc, number>,
+  ): EnablementReason {
+    const timer = transition.timer;
+    if (timer !== undefined && (marking[timer.clock]?.length ?? 0) === 0) {
+      return reason({
+        gate: "clock-empty",
+        message: `clock place (${timer.clock}) is empty, so the timer has no time reference`,
+        place: timer.clock,
+      });
     }
-    return next;
+    for (const arc of this.#topology(net).inputArcs.get(transition.name) ?? []) {
+      if (arc.consume.mode !== "inhibit" || arc.consume.correlate !== undefined) continue;
+      const place = arc.from.place;
+      for (const token of marking[place] ?? []) {
+        if (!this.#predicateMatches(net, arc, token, context)) continue;
+        return reason({
+          gate: "inhibit-hit",
+          message: `inhibit arc ${arcText(arc)} forbids ${tokenText(token)}, and (${place}) holds it`,
+          place,
+          arc: arcIndex.get(arc) ?? null,
+          tokens: [token],
+        });
+      }
+    }
+    for (const arc of this.#topology(net).bindingArcs.get(transition.name) ?? []) {
+      const place = arc.from.place;
+      const present = [...(marking[place] ?? [])];
+      const matching = present.filter((token) => this.#predicateMatches(net, arc, token, context));
+      if (matching.length >= arc.consume.weight) continue;
+      const noun = arc.consume.weight === 1 ? "token" : "tokens";
+      return reason({
+        gate: "arc-short",
+        message: `arc ${arcText(arc)} needs ${arc.consume.weight} ${arc.consume.type} ${noun}; (${place}) holds ${matching.length} that match, of ${present.length}`,
+        place,
+        arc: arcIndex.get(arc) ?? null,
+        tokens: present,
+        details: present.map((token) => this.#tokenVerdict(arc.consume, token, context)),
+      });
+    }
+    throw new Error("per-arc-miss without a failing pre-binding gate");
+  }
+
+  #tokenVerdict(consume: ConsumePattern, token: Token, context: FiringContext): string {
+    const text = tokenText(token);
+    if (token.type !== consume.type) {
+      return `${text}: color ${token.type}, the arc takes ${consume.type}`;
+    }
+    const predicate = consume.predicate;
+    if (predicate === undefined) return `${text}: matches`;
+    if (predicate.cel !== undefined) {
+      try {
+        const result = this.#evaluate(predicate.cel, token.data);
+        if (result === true) return `${text}: matches`;
+        return `${text}: predicate \`${predicate.cel}\` is ${celValueText(result)}`;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return `${text}: predicate \`${predicate.cel}\` failed to evaluate (counts as false): ${message}`;
+      }
+    }
+    try {
+      const accepted = this.registry.resolvePredicate(predicate.handler)({
+        token,
+        firingContext: context,
+      }) === true;
+      if (accepted) return `${text}: matches`;
+    } catch (error) {
+      if (error instanceof HandlerNotFoundError) {
+        return `${text}: predicate handler ${JSON.stringify(predicate.handler)} is not registered (counts as false)`;
+      }
+      return `${text}: predicate handler ${JSON.stringify(predicate.handler)} is false`;
+    }
+    return `${text}: predicate handler ${JSON.stringify(predicate.handler)} is false`;
+  }
+
+  #explainCorrelateMiss(
+    net: Net,
+    transition: string,
+    bindingArcs: readonly ConsumeArc[],
+    tokens: TokenBinding,
+    arcIndex: ReadonlyMap<Arc, number>,
+  ): EnablementReason {
+    const bindingData = this.#bindingDataOf(net, transition, tokens);
+    for (const slice of arcSlices(bindingArcs, tokens)) {
+      const correlate = slice.arc.consume.correlate;
+      if (correlate === undefined) continue;
+      for (const token of slice.bound) {
+        const verdict = this.#celVerdict(correlate.cel, {token: token.data, binding: bindingData}, true);
+        if (verdict === null) continue;
+        return reason({
+          gate: "correlate-miss",
+          message: `correlate on ${arcText(slice.arc)} ${verdict} for ${tokenText(token)}`,
+          place: slice.arc.from.place,
+          arc: arcIndex.get(slice.arc) ?? null,
+          tokens: [token],
+          binding: tokens,
+        });
+      }
+    }
+    throw new Error("correlate-miss without a failing correlate");
+  }
+
+  #explainCorrelatedInhibit(
+    net: Net,
+    transition: string,
+    marking: Marking,
+    tokens: TokenBinding,
+    context: FiringContext,
+    arcIndex: ReadonlyMap<Arc, number>,
+  ): EnablementReason {
+    const bindingData = this.#bindingDataOf(net, transition, tokens);
+    for (const arc of this.#topology(net).inputArcs.get(transition) ?? []) {
+      const correlate = arc.consume.correlate;
+      if (arc.consume.mode !== "inhibit" || correlate === undefined) continue;
+      const place = arc.from.place;
+      for (const token of marking[place] ?? []) {
+        if (!this.#predicateMatches(net, arc, token, context)) continue;
+        const verdict = this.#celVerdict(correlate.cel, {token: token.data, binding: bindingData}, false);
+        if (verdict === null) continue;
+        return reason({
+          gate: "correlated-inhibit",
+          message: `inhibit arc ${arcText(arc)}: (${place}) holds ${tokenText(token)}, and its correlate ${verdict}`,
+          place,
+          arc: arcIndex.get(arc) ?? null,
+          tokens: [token],
+          binding: tokens,
+        });
+      }
+    }
+    throw new Error("correlated-inhibit without a blocking token");
+  }
+
+  #explainTimerHold(timer: Timer, marking: Marking, tokens: TokenBinding): EnablementReason {
+    const clock = marking[timer.clock]?.[0];
+    if (clock === undefined) throw new Error("timer-hold without a clock token");
+    const environment = Object.create(null) as Record<string, ReadonlyJsonObject>;
+    environment.clock = clock.data;
+    for (const [variable, place] of Object.entries(timer.bind ?? {})) {
+      const token = tokens[place]?.[0];
+      if (token === undefined) throw new Error(`timer bind ${variable} has no token`);
+      environment[variable] = token.data;
+    }
+    const verdict = this.#celVerdict(timer.cel, environment, true);
+    return reason({
+      gate: "timer-hold",
+      message: `timer ${verdict ?? "holds"}`,
+      place: timer.clock,
+      tokens: [clock],
+      binding: tokens,
+    });
+  }
+
+  /** `null` when `expr` evaluates to exactly `want`; otherwise a phrase with the values. */
+  #celVerdict(expr: string, env: ReadonlyJsonObject, want: boolean): string | null {
+    let outcome: string;
+    try {
+      const result = this.#evaluate(expr, env);
+      if (result === want) return null;
+      outcome = `is ${celValueText(result)}`;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      outcome = `failed to evaluate (${message})`;
+    }
+    const values = selectedValues(expr, env);
+    const suffix = values === "" ? "" : ` (${values})`;
+    return `\`${expr}\` ${outcome}${suffix}`;
+  }
+
+  #recordTrace(input: {
+    readonly event: TraceEvent;
+    readonly net: Net;
+    readonly context: FiringContext;
+    readonly transition: string;
+    readonly handler?: string | null;
+    readonly method?: string | null;
+    readonly status?: TraceRecord["status"];
+    readonly result?: boolean | null;
+    readonly error?: HandlerError | null;
+  }): void {
+    const journal = this.#journal as (Journal & Partial<TraceJournal>) | undefined;
+    if (journal?.recordTrace === undefined) return;
+    journal.recordTrace({
+      event: input.event,
+      netId: input.net.name,
+      firingId: input.context.firingId,
+      transition: input.transition,
+      handler: input.handler ?? null,
+      method: input.method ?? null,
+      at: this.#clock.now(),
+      status: input.status ?? null,
+      result: input.result ?? null,
+      error: input.error ?? null,
+    });
   }
 
   #settleViolation(
@@ -1415,6 +2016,56 @@ export class Engine {
     if (this.depositViolation === "record_then_raise") {
       throw new DepositViolationError(reservation.transition, message);
     }
-    return {marking: this.#restoreReservation(marking, reservation), record};
+    return {marking: restoreReservation(marking, reservation), record};
   }
+}
+
+function restoreReservation(marking: Marking, reservation: FiringReservation): Marking {
+  const places = Object.keys(reservation.consumedTokens);
+  if (places.length === 0) return marking;
+  const next = Object.assign(Object.create(null) as Record<string, readonly Token[]>, marking);
+  for (const place of places) {
+    next[place] = reservation.originalMarking[place] ?? [];
+  }
+  return next;
+}
+
+function arcSlices(
+  arcs: readonly ConsumeArc[],
+  tokens: TokenBinding,
+): readonly {readonly arc: ConsumeArc; readonly bound: readonly Token[]}[] {
+  const cursor = new Map<string, number>();
+  const slices: {arc: ConsumeArc; bound: readonly Token[]}[] = [];
+  for (const arc of arcs) {
+    const place = arc.from.place;
+    const start = cursor.get(place) ?? 0;
+    const end = start + arc.consume.weight;
+    slices.push({arc, bound: (tokens[place] ?? []).slice(start, end)});
+    cursor.set(place, end);
+  }
+  return slices;
+}
+
+function traceError(error: unknown): HandlerError {
+  if (error instanceof Error) return {type: error.name || "Error", message: error.message};
+  return {type: "Error", message: String(error)};
+}
+
+function stampingJournal(
+  journal: Journal,
+  stamp: (metadata: ReadonlyJsonObject) => ReadonlyJsonObject,
+): Journal {
+  const wrapped: Journal & Partial<TraceJournal> = {
+    recordFiring: (record) => journal.recordFiring({...record, metadata: stamp(record.metadata)}),
+    recordDepositViolation: (record) => journal.recordDepositViolation({
+      ...record,
+      metadata: stamp(record.metadata),
+    }),
+    recordInjection: (record) => journal.recordInjection(record),
+  };
+  const recordTrace = (journal as Journal & Partial<TraceJournal>).recordTrace;
+  if (typeof recordTrace === "function") {
+    wrapped.recordTrace = (record) => recordTrace.call(journal, record);
+  }
+  return wrapped;
 }

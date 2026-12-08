@@ -1,0 +1,50 @@
+{
+  "description": "reserve(choose) takes the asked-for binding, unreserve restores the marking, probeBinding reads without consuming, and reservations lists every binding.",
+  "features": [
+    "reserve-choose"
+  ],
+  "guards": "all-true",
+  "handlers": {
+    "default": {
+      "rule": "empty"
+    }
+  },
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxSteps": 1,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "attempt": 0,
+      "op": "probe",
+      "transition": "go"
+    },
+    {
+      "choose": {
+        "data": {
+          "id": 2
+        },
+        "place": "orders"
+      },
+      "op": "reserve",
+      "transition": "go"
+    },
+    {
+      "choose": {
+        "data": {
+          "id": 9
+        },
+        "place": "orders"
+      },
+      "op": "reserve",
+      "transition": "go"
+    },
+    {
+      "op": "reservations"
+    }
+  ]
+}

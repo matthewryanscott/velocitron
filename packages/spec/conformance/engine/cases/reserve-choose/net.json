@@ -1,0 +1,45 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "order"
+      },
+      "from": {
+        "place": "orders"
+      },
+      "to": {
+        "transition": "go"
+      }
+    }
+  ],
+  "initialMarking": {
+    "orders": [
+      {
+        "data": {
+          "id": 1
+        },
+        "type": "order"
+      },
+      {
+        "data": {
+          "id": 2
+        },
+        "type": "order"
+      }
+    ]
+  },
+  "name": "reserve_choose",
+  "places": [
+    {
+      "accepts": [
+        "order"
+      ],
+      "name": "orders"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "go"
+    }
+  ]
+}

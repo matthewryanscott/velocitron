@@ -1,7 +1,8 @@
 """Walk an engine-conformance case and compare it to the Python golden.
 
 A case is data: a net, a seed marking, a declarative handler rule, and an
-optional script of injections and time moves. ``expected.walk.json`` is the
+optional script of injections, time moves, symbolic advances, and enablement
+checks. ``expected.walk.json`` is the
 Python walk with ids and timestamps removed. Regenerate it with
 ``VELOCITRON_UPDATE_GOLDEN=1``. A waiver names the issue that owns a known
 cross-language difference; it does not drop fields from every case.
@@ -20,7 +21,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from velocitron_engine import HandlerRegistry, Token
+from velocitron_engine import HandlerRegistry, Token, symbolic_outputs
 from velocitron_petrinet import parse_net
 from velocitron_runtime import Engine
 
@@ -345,6 +346,7 @@ def walk_document(
     marking = net.initial_marking
     raised = None
     injection_attempt = 0
+    checks: list[dict[str, Any]] = []
     for step in case.get("script") or [{"op": "advance"}]:
         op = step.get("op", "advance")
         try:
@@ -377,18 +379,174 @@ def walk_document(
                     max_steps=_max_steps(case, step),
                 )
                 injection_attempt += 1
+            elif op in {"symbolic", "explain", "reserve", "probe", "reservations"}:
+                observed = _observe(
+                    engine, net, marking, step, injection_attempt, _max_steps(case, step)
+                )
+                if "marking" in observed:
+                    marking = observed["marking"]
+                if "attempt" in observed:
+                    injection_attempt = observed["attempt"]
+                if "check" in observed:
+                    checks.append(observed["check"])
             else:
                 raise ValueError(f"unknown script op {op!r}")
         except Exception as exc:
             raised = project_raised(exc)
             break
-    return {
+    walk: dict[str, Any] = {
         "events": [
             _project_event(channel, record) for channel, record in journal.events
         ],
         "final": project_marking(marking),
         "raised": raised,
     }
+    if checks:
+        walk["checks"] = checks
+    return walk
+
+
+def _project_binding(binding: Any) -> dict[str, list[dict[str, Any]]] | None:
+    if binding is None:
+        return None
+    projected: dict[str, list[dict[str, Any]]] = {}
+    for place, tokens in _plain(binding).items():
+        plain = _project_tokens(tokens)
+        if plain:
+            projected[str(place)] = plain
+    return projected
+
+
+def _choose_from(step: Mapping[str, Any]):
+    choose = step.get("choose")
+    if not isinstance(choose, Mapping):
+        return None
+    place = choose["place"]
+    wanted = dict(choose.get("data") or {})
+
+    def accept(binding: Mapping[str, Any]) -> bool:
+        tokens = list(binding.get(place) or [])
+        if not tokens:
+            return False
+        return dict(tokens[0].data) == wanted
+
+    return accept
+
+
+def _observe(
+    engine: Engine,
+    net: Any,
+    marking: Any,
+    step: Mapping[str, Any],
+    injection_attempt: int,
+    limit: int,
+) -> dict[str, Any]:
+    op = step.get("op")
+    if op == "symbolic":
+        time = None
+        attempt = 0
+        if "time" in step:
+            clock = step["time"]
+            time = (
+                clock["place"],
+                Token(type=clock["token"]["type"], data=dict(clock["token"].get("data") or {})),
+            )
+            attempt = injection_attempt
+        outcome = engine.advance(
+            net,
+            marking,
+            time=time,
+            attempt=attempt,
+            max_steps=limit,
+            outputs=symbolic_outputs,
+        )
+        return {
+            "marking": outcome.marking,
+            "attempt": injection_attempt + (1 if time is not None else 0),
+        }
+    if op == "explain":
+        explanation = engine.explain_enablement(
+            net, marking, step["transition"], attempt=int(step.get("attempt", 0))
+        )
+        return {
+            "check": {
+                "binding": _project_binding(explanation.binding),
+                "enabled": explanation.enabled,
+                "kind": "explain",
+                "reasons": [
+                    {
+                        "arc": reason.arc,
+                        "binding": _project_binding(reason.binding),
+                        "details": list(reason.details),
+                        "gate": reason.gate,
+                        "message": reason.message,
+                        "place": reason.place,
+                        "tokens": _project_tokens(_plain(reason.tokens)),
+                    }
+                    for reason in explanation.reasons
+                ],
+                "transition": explanation.transition,
+                "viable": [_project_binding(binding) for binding in explanation.viable],
+            }
+        }
+    if op == "probe":
+        binding = engine.probe_binding(
+            net, marking, step["transition"], attempt=int(step["attempt"])
+        )
+        return {
+            "check": {
+                "attempt": step["attempt"],
+                "binding": _project_binding(binding),
+                "kind": "probe",
+                "transition": step["transition"],
+            }
+        }
+    if op == "reserve":
+        before = project_marking(marking)
+        reservation = engine.reserve(
+            net,
+            marking,
+            step["transition"],
+            attempt=int(step.get("attempt", 0)),
+            choose=_choose_from(step),
+        )
+        if reservation is None:
+            return {
+                "check": {
+                    "consumed": None,
+                    "kind": "reserve",
+                    "reserved": None,
+                    "restored": True,
+                    "transition": step["transition"],
+                }
+            }
+        restored = project_marking(engine.unreserve(marking, reservation))
+        return {
+            "check": {
+                "consumed": _project_binding(reservation.consumed_tokens),
+                "kind": "reserve",
+                "reserved": project_marking(reservation.reserved_marking),
+                "restored": restored == before,
+                "transition": step["transition"],
+            }
+        }
+    if op == "reservations":
+        found = engine.reservations(net, marking, attempt=int(step.get("attempt", 0)))
+        return {
+            "check": {
+                "kind": "reservations",
+                "transitions": [
+                    {
+                        "consumed": [
+                            _project_binding(item.consumed_tokens) for item in items
+                        ],
+                        "transition": name,
+                    }
+                    for name, items in found.items()
+                ],
+            }
+        }
+    raise ValueError(f"unknown script op {op!r}")
 
 
 def strip_metadata(walk: Mapping[str, Any], key: str) -> dict[str, Any]:

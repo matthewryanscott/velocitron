@@ -2,13 +2,13 @@
  * Fire and advance an already-built Velocitron net.
  *
  * `Engine` detects enablement, selects a binding, fires, and repeats in
- * `run`. Pass a `CelAdapter`. This package does not bundle a CEL backend and
- * does not import the umbrella implementation. Python `advance(outputs=)` symbolic
- * advance stays in `velocitron-engine`; this runtime has `fire`, `run`, and
- * `tick`. `reserve` / `settle` are the async-runtime seam; the run loop
- * that uses them ships in `@velocitron/runtime`. Journal durability ships
- * in `@velocitron/journal`. DSL resolution ships in `@velocitron/petrinet`.
- * The net render library is `@velocitron/viz`.
+ * `advance`. Pass a `CelAdapter`. This package does not bundle a CEL backend
+ * and does not import the umbrella implementation. `advance({outputs})`
+ * settles a handlerless firing from an `OutputProvider`; `symbolicOutputs`
+ * is the carry rule for that seam. `reserve` / `settle` are the async-runtime
+ * seam; the run loop that uses them ships in `@velocitron/runtime`. Journal
+ * durability ships in `@velocitron/journal`. DSL resolution ships in
+ * `@velocitron/petrinet`. The net render library is `@velocitron/viz`.
  *
  * This package is the source of truth for the firing core.
  * `@velocitron/runtime`'s `Engine` subclasses it and injects the default
@@ -27,23 +27,36 @@ export {
   UnknownTransitionError,
   domainViolation,
 } from "./engine/index.js";
+export {
+  carryRule,
+  netFills,
+  produceTemplates,
+  symbolicOutputs,
+} from "./engine/outputs.js";
 export type {
+  AdvanceFiring,
+  AdvanceOptions,
+  AdvanceOutcome,
   AttemptOptions,
   BatchInjectionResult,
+  BindingChoice,
   DepositViolationPolicy,
+  EnablementExplanation,
+  EnablementGate,
+  EnablementReason,
   EngineClock,
   EngineIdFactory,
   EngineOptions,
   FireResult,
   FiringIdInput,
+  FiringReservation,
   InjectOptions,
   InjectionIdInput,
   InjectionResult,
   OptionalAttemptOptions,
+  OutputProvider,
   RunOptions,
   SelectedBinding,
-  FiringReservation,
-  TickOptions,
   TimerMaturity,
   TokenPlacement,
   TransitionFootprint,
@@ -56,6 +69,9 @@ export type {
   Journal,
   JournalRecord,
   SequencedJournalRecord,
+  TraceEvent,
+  TraceJournal,
+  TraceRecord,
 } from "./journal/types.js";
 export {
   DEFAULT_FIRING_POLICY,

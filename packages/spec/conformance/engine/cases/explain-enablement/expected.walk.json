@@ -1,0 +1,123 @@
+{
+  "checks": [
+    {
+      "binding": null,
+      "enabled": false,
+      "kind": "explain",
+      "reasons": [
+        {
+          "arc": null,
+          "binding": {
+            "job": [
+              {
+                "data": {
+                  "nextAt": 600
+                },
+                "type": "job"
+              }
+            ]
+          },
+          "details": [],
+          "gate": "timer-hold",
+          "message": "timer `clock.now >= job.nextAt` is false (clock.now = 300, job.nextAt = 600)",
+          "place": "clock",
+          "tokens": [
+            {
+              "data": {
+                "now": 300
+              },
+              "type": "clock"
+            }
+          ]
+        }
+      ],
+      "transition": "wait",
+      "viable": []
+    },
+    {
+      "binding": {
+        "ready": [
+          {
+            "data": {
+              "id": 1
+            },
+            "type": "job"
+          }
+        ]
+      },
+      "enabled": true,
+      "kind": "explain",
+      "reasons": [],
+      "transition": "go",
+      "viable": [
+        {
+          "ready": [
+            {
+              "data": {
+                "id": 1
+              },
+              "type": "job"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "binding": null,
+      "enabled": false,
+      "kind": "explain",
+      "reasons": [
+        {
+          "arc": null,
+          "binding": null,
+          "details": [],
+          "gate": "guard-unresolved",
+          "message": "guard \"missing\" names a handler that is not registered, so the transition is not enabled",
+          "place": null,
+          "tokens": []
+        }
+      ],
+      "transition": "gated",
+      "viable": [
+        {
+          "ready": [
+            {
+              "data": {
+                "id": 1
+              },
+              "type": "job"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "events": [],
+  "final": {
+    "clock": [
+      {
+        "data": {
+          "now": 300
+        },
+        "type": "clock"
+      }
+    ],
+    "job": [
+      {
+        "data": {
+          "nextAt": 600
+        },
+        "type": "job"
+      }
+    ],
+    "ready": [
+      {
+        "data": {
+          "id": 1
+        },
+        "type": "job"
+      }
+    ]
+  },
+  "raised": null
+}

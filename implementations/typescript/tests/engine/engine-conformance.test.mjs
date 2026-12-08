@@ -3,7 +3,6 @@ import {readdirSync, readFileSync, statSync, writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {describe, expect, it} from "vitest";
 import {createDefaultCelAdapter} from "@velocitron/cel";
-import * as engine from "@velocitron/engine";
 import {InMemoryJournal} from "@velocitron/journal";
 import * as netbase from "@velocitron/netbase";
 import {replayRun} from "@velocitron/replay";
@@ -36,16 +35,6 @@ function slug(relative) {
 }
 
 const PROBES = {
-  "no-symbolic-advance": () => {
-    expect(engine.symbolicOutputs).toBeUndefined();
-    expect(engine.OutputProvider).toBeUndefined();
-  },
-  "no-unreserve": () => {
-    expect(engine.Engine.prototype.unreserve).toBeUndefined();
-  },
-  "no-explain-enablement": () => {
-    expect(engine.Engine.prototype.explainEnablement).toBeUndefined();
-  },
   "replay-throws": () => {
     expect(() => replayRun()).toThrow(/no tape replay/i);
   },

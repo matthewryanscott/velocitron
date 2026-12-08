@@ -17,5 +17,5 @@ const adapter: CelAdapter = {
 
 export function quiesce(net: Net, marking: Marking): Marking {
   const engine = new Engine(new HandlerRegistry(), {celAdapter: adapter});
-  return engine.run(net, marking, {maxSteps: 1});
+  return engine.advance(net, marking, {maxSteps: 1});
 }

@@ -462,7 +462,7 @@ describe("mergeNets runnable (M8)", () => {
     const initial = {"prod.work": [{type: "task", data: {}} as Token]};
 
     // when: running
-    const final = engine.run(merged, initial, {maxSteps: 10});
+    const final = engine.advance(merged, initial, {maxSteps: 10});
 
     // then: the token flowed through the fused place into cons.done
     expect(final["cons.done"]).toHaveLength(1);

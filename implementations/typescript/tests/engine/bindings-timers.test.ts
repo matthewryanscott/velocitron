@@ -176,7 +176,7 @@ describe("timed transitions", () => {
     }],
   });
 
-  it("reports future maturity and tick composes replacement injection with quiescent run", () => {
+  it("reports future maturity and advance composes a clock replacement with a quiescent firing", () => {
     // given: an integral JSON clock before one deadline
     const registry = new HandlerRegistry();
     registry.registerTransition("expire", () => completed());
@@ -192,7 +192,8 @@ describe("timed transitions", () => {
 
     // when: advisory maturity is read, then the clock advances beyond it
     const maturities = engine.timerMaturities(timedNet, marking);
-    const finalMarking = engine.tick(timedNet, marking, "clock", token("clock", {now: 25}), {
+    const finalMarking = engine.advance(timedNet, marking, {
+      time: {place: "clock", token: token("clock", {now: 25})},
       attempt: 9,
       maxSteps: 10,
     });
