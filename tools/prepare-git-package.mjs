@@ -177,10 +177,11 @@ const isTarget = init === resolve(packageDir);
 // fail the install; the selected package builds its own copies.
 const siblingOfTarget = init !== "" && init !== repoRoot && init.startsWith(`${repoRoot}${sep}`);
 if (!isTarget && !force) {
-  if (!linked) process.exit(0);
+  // The selected package builds the copies it packs. Compiling every other
+  // project here races their types and is discarded with the clone.
+  if (siblingOfTarget || !linked) process.exit(0);
   rmSync(join(packageDir, "dist", "vendor"), {recursive: true, force: true});
   const status = compile(packageDir, undefined, true);
-  if (status !== 0 && siblingOfTarget) process.exit(0);
   if (status !== 0) process.exit(status);
 } else {
   vendorBuild();
