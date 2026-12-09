@@ -639,9 +639,10 @@ class Engine:
         Firing-policy ref name; default DEFAULT_FIRING_POLICY ("first-found").
     journal : Journal | None
         Optional journal hook. If None, records are discarded.
-    deposit_violation : {"raise", "record_then_raise", "record_then_drop"}
-        Deposit-contract violation behavior (D3). "raise" is the default and
-        the only legal value when journal is None.
+    deposit_violation : {"raise", "record_then_raise", "record_then_drop"} | None
+        Deposit-contract violation behavior (D3). When omitted, the engine
+        raises if no journal is attached, and record-then-raises if a journal
+        is attached. "raise" is the only legal value when journal is None.
     max_consecutive_failures : int | None
         The opt-in failure budget (ADR 0015; see (c)). None (default) = no
         budget — a persistently failing transition stays selectable forever.
@@ -652,7 +653,7 @@ class Engine:
     def __init__(self, registry: HandlerRegistry, *,
                  policy: str = DEFAULT_FIRING_POLICY,
                  journal: Journal | None = None,
-                 deposit_violation: str = "raise",
+                 deposit_violation: str | None = None,
                  max_consecutive_failures: int | None = None) -> None: ...
 
     def advance(self, net: Net, marking: Marking, *,

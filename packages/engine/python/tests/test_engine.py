@@ -9,8 +9,11 @@ import pytest
 from velocitron_engine import (
     Arc,
     ConsumePattern,
+    DepositViolation,
     Engine,
+    FiringRecord,
     HandlerRegistry,
+    InjectionRecord,
     Marking,
     Net,
     Place,
@@ -159,6 +162,55 @@ def test_symbolic_advance_carries_the_consumed_token() -> None:
     assert _dump(outcome.marking)["src"] == []
     assert _dump(outcome.marking)["dst"] == [("job", {"id": 7})]
     assert adapter.calls == 0
+
+
+def test_omitted_deposit_policy_records_then_raises_when_a_journal_is_attached() -> (
+    None
+):
+    # given: a journal, no deposit policy, and a handler that misses every template
+    class _Journal:
+        def __init__(self) -> None:
+            self.violations: list[FiringRecord] = []
+
+        def record_firing(self, record: FiringRecord) -> None:
+            raise AssertionError(record)
+
+        def record_deposit_violation(self, record: FiringRecord) -> None:
+            self.violations.append(record)
+
+        def record_injection(self, record: InjectionRecord) -> None:
+            raise AssertionError(record)
+
+    journal = _Journal()
+    registry = HandlerRegistry()
+
+    def _miss(inp: TransitionHandlerInput) -> TransitionHandlerOutput:
+        del inp
+        return {
+            "status": "completed",
+            "outputTokens": {"nowhere": [Token("job", {"id": 1})]},
+            "error": None,
+            "metadata": {},
+        }
+
+    registry.register_transition("move", _miss)
+    engine = Engine(registry, cel_adapter=_CountingCel(), journal=journal)
+    marking = Marking({"src": [Token("job", {"id": 1, "kind": "go"})]})
+    # when: the firing violates the produce contract
+    with pytest.raises(DepositViolation):
+        engine.fire(_move_net(None), marking, "move", attempt=0)
+    # then: the violation is written, then raised
+    assert engine.deposit_violation == "record_then_raise"
+    assert len(journal.violations) == 1
+    error = journal.violations[0]["error"]
+    assert error is not None and error["type"] == "DepositViolation"
+
+
+def test_omitted_deposit_policy_raises_without_a_journal() -> None:
+    # given: no journal and no deposit policy
+    engine = Engine(HandlerRegistry(), cel_adapter=_CountingCel())
+    # then: the default stays raise, the only legal value without a journal
+    assert engine.deposit_violation == "raise"
 
 
 def test_engine_requires_an_injected_adapter() -> None:

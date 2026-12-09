@@ -10,7 +10,9 @@ import pytest
 from velocitron_engine import (
     Arc,
     ConsumePattern,
+    FiringRecord,
     HandlerRegistry,
+    InjectionRecord,
     Marking,
     Net,
     Place,
@@ -55,6 +57,38 @@ def _net(*transitions: Transition, marking: Marking, arcs: list[Arc], places: li
         arcs=arcs,
         initial_marking=marking,
     )
+
+
+class _Journal:
+    def record_firing(self, record: FiringRecord) -> None:
+        del record
+
+    def record_deposit_violation(self, record: FiringRecord) -> None:
+        del record
+
+    def record_injection(self, record: InjectionRecord) -> None:
+        del record
+
+
+def test_runtime_records_then_drops_when_a_journal_is_attached() -> None:
+    """A journaled Runtime still passes record-then-drop to its engine."""
+    # given: a handled transition and a journal
+    net = _net(
+        Transition("go", handler="go"),
+        places=[],
+        arcs=[],
+        marking=Marking(),
+    )
+    # when: the runtime is constructed with that journal
+    runtime = Runtime(
+        net=net,
+        handlers={"go": HandlerSpec(_completed("out", Token("job", {})), "main")},
+        lanes={"main": 1},
+        journal=_Journal(),
+        cel_adapter=_Cel(),
+    )
+    # then: a deposit violation is recorded and the loop continues
+    assert runtime.engine.deposit_violation == "record_then_drop"
 
 
 def test_runtime_rejects_a_handlerless_transition() -> None:

@@ -778,11 +778,25 @@ class Engine:
         *,
         policy: str = DEFAULT_FIRING_POLICY,
         journal: Journal | None = None,
-        deposit_violation: str = "raise",
+        deposit_violation: str | None = None,
         cel_adapter: CelAdapter | None = None,
         max_consecutive_failures: int | None = None,
     ) -> None:
-        if deposit_violation not in _DEPOSIT_VIOLATION_MODES:
+        """Construct the firing engine.
+
+        ``deposit_violation`` follows D3 when the caller omits it: ``raise``
+        with no journal, and ``record_then_raise`` when a journal is
+        attached. ``raise`` is the only legal value when ``journal`` is
+        ``None``.
+
+        References: spec/firing-semantics.md (D3).
+        """
+        resolved: str = (
+            ("record_then_raise" if journal is not None else "raise")
+            if deposit_violation is None
+            else deposit_violation
+        )
+        if resolved not in _DEPOSIT_VIOLATION_MODES:
             raise ValueError(
                 f"deposit_violation must be one of {_DEPOSIT_VIOLATION_MODES}, "
                 f"got {deposit_violation!r}"
@@ -799,7 +813,7 @@ class Engine:
             )
         # "raise" is the only legal mode when no journal is attached: the
         # record_then_* modes need somewhere to record the violation.
-        if deposit_violation != "raise" and journal is None:
+        if resolved != "raise" and journal is None:
             raise ValueError(
                 "deposit_violation='record_then_raise'/'record_then_drop' "
                 "requires a journal"
@@ -815,7 +829,7 @@ class Engine:
         self.registry = registry
         self.policy = policy
         self.journal = journal
-        self.deposit_violation = deposit_violation
+        self.deposit_violation = resolved
         self.max_consecutive_failures = max_consecutive_failures
         # CEL: one adapter, a compile-once-per-expression backend cache, and a
         # cached recognizer for the exact identifier == string-literal shape.

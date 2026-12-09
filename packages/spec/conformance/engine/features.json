@@ -6,6 +6,7 @@
     "deposit-violation-raise",
     "deposit-violation-record-then-raise",
     "deposit-violation-record-then-drop",
+    "deposit-violation-default",
     "injection-update",
     "matured-by",
     "sync-fire-trace",
@@ -14,12 +15,6 @@
     "explain-enablement"
   ],
   "waived": [
-    {
-      "case": "deposit-violation-default",
-      "feature": "deposit-violation-default",
-      "issue": 35,
-      "reason": "With a journal attached, Python defaults to raise and TypeScript defaults to record_then_raise."
-    },
     {
       "feature": "tape-replay",
       "issue": 36,

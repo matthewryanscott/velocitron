@@ -1,5 +1,5 @@
 {
-  "description": "Omit depositViolation with a journal attached, so each engine uses its default.",
+  "description": "Omit depositViolation with a journal attached. Both engines record one deposit_violation, then raise.",
   "features": [
     "deposit-violation-default"
   ],
@@ -45,10 +45,5 @@
         "type": "job"
       }
     ]
-  },
-  "waiver": {
-    "issue": 35,
-    "kind": "diverges",
-    "reason": "With a journal attached, Python Engine defaults depositViolation to raise (the violation is not journaled). TypeScript defaults it to record_then_raise."
   }
 }

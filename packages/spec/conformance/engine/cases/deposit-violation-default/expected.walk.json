@@ -1,5 +1,17 @@
 {
-  "events": [],
+  "events": [
+    {
+      "error": {
+        "message": "token job into (outbox) holds status = \"nope\", outside domain job.status: \"ok\", \"held\"",
+        "type": "DepositViolation"
+      },
+      "kind": "deposit_violation",
+      "metadata": {},
+      "outputs": {},
+      "status": "failed",
+      "transition": "ship"
+    }
+  ],
   "final": {
     "inbox": [
       {
