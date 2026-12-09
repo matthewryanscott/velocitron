@@ -9,8 +9,9 @@ package checks markings handed to it. It reads journal record types and
 compiles CEL. It does not explore a net and it does not import
 ``velocitron``.
 
-``velocitron_properties`` re-exports this seam. The TypeScript package names
-the checkers and does not run them.
+``velocitron_properties`` re-exports this seam. The TypeScript package
+checks markings with ``checkMarking``, ``checkReplay``, and
+``capacityProperties``.
 """
 
 from __future__ import annotations

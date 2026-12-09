@@ -103,10 +103,11 @@ Generated modules import `velocitron_replay`.
 property pass checks a marking handed to it and reconstructs intermediate
 markings from journal records, compiling CEL for predicates. It does not
 explore reachable markings. Nothing `properties` depends on imports
-`properties`. The TypeScript package
-names `checkMarking`, `checkReplay`, and `capacityProperties` and raises
-`PropertiesUnavailableError`. It does not check a marking.
-Callers import `velocitron_properties`.
+`properties`. Python reads journal record types. The TypeScript package
+checks with `checkMarking`, `checkReplay`, and `capacityProperties`.
+`checkReplay` rebuilds each marking from the records and does not call
+`replayEvents` or `replayRecords`. Callers import `velocitron_properties`
+or `@velocitron/properties`.
 
 `explain` may import `cel` and `engine`: `explain_net` quotes a validated
 net and, when given a marking, asks `Engine.explain_enablement`. It passes

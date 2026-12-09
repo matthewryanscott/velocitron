@@ -5,21 +5,19 @@ The declarative property pass (ADR 0019), in two language packages:
 - [`python/`](python/) — distribution `velocitron-properties`, import `velocitron_properties`
 - [`typescript/`](typescript/) — package `@velocitron/properties` (`"private": true`)
 
-`check_marking` checks one produced marking. `check_replay` reconstructs
-intermediate markings from journal records and checks those too.
-`capacity_properties` reads `capacityPerColorKey`. A violation is a finding.
-The engine never reads a property.
-
-The TypeScript package raises `PropertiesUnavailableError` for those names.
-It does not check a marking.
+`check_marking` / `checkMarking` checks one produced marking. `check_replay`
+/ `checkReplay` reconstructs intermediate markings from journal records and
+checks those too. `capacity_properties` / `capacityProperties` reads
+`capacityPerColorKey`. A violation is a finding. The engine never reads a
+property.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language
 README has the install snippet.
 
-`velocitron.properties` re-exports this public seam. `@velocitron/core`
-re-exports the TypeScript marker. `python3 tools/properties_package.py check`
-fails if the umbrella grows the checker back.
+`velocitron.properties` re-exports the Python public seam.
+`python3 tools/properties_package.py check` fails if the umbrella grows the
+checker back.
 
 ## Why this is its own package
 
@@ -41,5 +39,5 @@ markings itself. The firing engine stays in `packages/engine`.
 
 ## Non-goals
 
-This package does not explore a reachable marking, append a journal, or
-port the checker to TypeScript.
+This package does not explore a reachable marking or append a journal.
+The checker does not fire a transition and does not read a handler registry.

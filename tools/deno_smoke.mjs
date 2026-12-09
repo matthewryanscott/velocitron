@@ -12,6 +12,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 
 import {createDefaultCelAdapter} from "@velocitron/cel";
+import {AtMostN, MarkingInvariant, capacityProperties, checkMarking, checkReplay} from "@velocitron/properties";
 import {canonicalNetJson, netSha256} from "@velocitron/codegen";
 import {HandlerRegistry as EngineRegistry} from "@velocitron/engine";
 import {netSha256 as netbaseSha256} from "@velocitron/netbase";
@@ -53,6 +54,38 @@ const replayed = replayRun(net, new ReplayBase(tapeCursor), new EngineRegistry()
 if (replayed.netMatches !== null || replayed.steps !== 1 || replayed.finalMarking.dst[0].data.done !== true) {
   throw new Error("tape replay");
 }
+
+const shelf = {
+  name: "box",
+  places: [{name: "flags", accepts: ["flag"], capacityPerColorKey: {key: "account_id", max: 1}}],
+  transitions: [],
+  arcs: [],
+};
+const bounds = capacityProperties(shelf);
+if (bounds.length !== 1 || bounds[0].key !== "account_id" || bounds[0].max !== 1) throw new Error("capacity");
+const over = checkMarking(
+  shelf,
+  {flags: [{type: "flag", data: {account_id: "A"}}, {type: "flag", data: {account_id: "A"}}]},
+  [new AtMostN({place: "flags", max: 1, key: "account_id"})],
+  {celAdapter: adapter},
+);
+if (over.ok || over.violations[0].kind !== "at-most-n" || over.violations[0].step !== null) {
+  throw new Error("properties");
+}
+const held = checkMarking(
+  shelf,
+  {flags: [{type: "flag", data: {account_id: "A"}}]},
+  [new MarkingInvariant({cel: "count.flags == 1"})],
+  {celAdapter: adapter},
+);
+if (!held.ok) throw new Error("properties cel");
+const injected = checkReplay(shelf, {}, [{
+  injectionId: "in-1",
+  place: "flags",
+  kind: "inject",
+  tokens: [{type: "flag", data: {account_id: "A"}}],
+}], [], {celAdapter: adapter});
+if (!injected.ok) throw new Error("properties replay");
 
 const runtime = new Runtime({
   net: {
