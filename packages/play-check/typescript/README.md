@@ -18,7 +18,9 @@ workloads.
 `PlayCheckError` is `SC2xx`. A step that fails (`SC3xx`) ends that path's
 trace. `walkthroughDocument` steps one path: statements, markings, and
 checks. `renderWalkthrough` prints that document as Markdown.
-`markingJson` and `traceJson` are the JSON forms.
+`markingJson` is one marking as JSON. `traceJson` writes the pinned play
+trace document: `status`, `inherited`, projected records, `afterEach`,
+and `failure`.
 
 Symbolic firing reserves a binding and settles it. A `with` clause is the
 `choose` callback passed to `reserve`, and `settle` deposits the outputs

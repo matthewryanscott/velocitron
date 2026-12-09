@@ -1,4 +1,4 @@
-import type {Marking, Token} from "@velocitron/engine";
+import type {FiringRecord, InjectionRecord, Marking, Token} from "@velocitron/engine";
 
 import type {CheckResult, PlayTrace, StepFailure, StepResult} from "./model.js";
 
@@ -150,35 +150,172 @@ export function walkthroughDocument(
   };
 }
 
-/** One path as JSON: statements, records, markings, and checks. */
-export function traceJson(trace: PlayTrace): {
+/** One token in a play trace: its type and JSON data. */
+export interface TraceTokenJson {
+  readonly type: string;
+  readonly data: Token["data"];
+}
+
+/** One marking in a play trace: each place name and the tokens that sit there. */
+export interface TraceMarkingJson {
+  readonly [place: string]: readonly TraceTokenJson[];
+}
+
+/** An injection record in a play trace. Ids and timestamps are left out. */
+export interface TraceInjectionJson {
+  readonly kind: "injection";
+  readonly place: string;
+  readonly injectionKind: InjectionRecord["kind"];
+  readonly tokens: readonly TraceTokenJson[];
+  readonly replaced: readonly TraceTokenJson[];
+}
+
+/** A firing record in a play trace. Ids and timestamps are left out. */
+export interface TraceFiringJson {
+  readonly kind: "firing";
+  readonly transition: string;
+  readonly status: FiringRecord["status"];
+  readonly inputTokens: TraceMarkingJson;
+  readonly outputTokens: TraceMarkingJson;
+}
+
+export type TraceRecordJson = TraceInjectionJson | TraceFiringJson;
+
+/** One expect condition in a play trace: the text, whether it held, and the values. */
+export interface TraceCheckJson {
+  readonly text: string;
+  readonly ok: boolean;
+  readonly detail: string;
+}
+
+/** One played step in a play trace. The failing step is `failure` on the document. */
+export interface TraceStepJson {
+  readonly line: number;
+  readonly kind: StepResult["step"]["kind"];
+  readonly statement: string;
+  readonly records: readonly TraceRecordJson[];
+  readonly afterEach: readonly TraceMarkingJson[];
+  readonly checks: readonly TraceCheckJson[];
+  readonly after: TraceMarkingJson;
+}
+
+/** The failing step, present on the trace and absent from `steps`. */
+export interface TraceFailureJson {
+  readonly line: number;
+  readonly statement: string;
+  readonly code: string;
+  readonly message: string;
+  readonly details: readonly string[];
+}
+
+/**
+ * The play trace document Python `trace_json` writes.
+ *
+ * `status` is `"passed"` or `"failed"`. `inherited` counts the replayed
+ * prefix. `failure` is null when the path passed. Each step has its line,
+ * kind, statement, projected records, the marking after each record, its
+ * checks, and the marking after the step.
+ */
+export interface TraceJsonDocument {
   readonly play: string;
   readonly path: string;
-  readonly passed: boolean;
-  readonly initial: MarkingJson;
-  readonly steps: readonly {
-    readonly statement: string;
-    readonly checks: readonly CheckResult[];
-    readonly before: MarkingJson;
-    readonly after: MarkingJson;
-    readonly records: readonly unknown[];
-  }[];
-  readonly failure: WalkthroughDocument["failure"];
-} {
-  const document = walkthroughDocument(trace);
+  readonly status: "passed" | "failed";
+  readonly inherited: number;
+  readonly initial: TraceMarkingJson;
+  readonly steps: readonly TraceStepJson[];
+  readonly failure: TraceFailureJson | null;
+}
+
+function plainData(data: Token["data"]): Token["data"] {
+  // A CEL result can be a null-prototype object. The pinned trace is JSON.
+  return JSON.parse(JSON.stringify(data)) as Token["data"];
+}
+
+function tokenJson(token: Token): TraceTokenJson {
+  return {type: token.type, data: plainData(token.data)};
+}
+
+function tokensJson(tokens: readonly Token[]): TraceTokenJson[] {
+  return tokens.map((token) => tokenJson(token));
+}
+
+/** Places in name order, empty places left out, as Python `marking_json` writes them. */
+function traceMarkingJson(marking: Marking): TraceMarkingJson {
+  const document: Record<string, TraceTokenJson[]> = {};
+  for (const place of Object.keys(marking).sort()) {
+    const tokens = marking[place] ?? [];
+    if (tokens.length === 0) continue;
+    document[place] = tokensJson(tokens);
+  }
+  return document;
+}
+
+function bindingJson(binding: Readonly<Record<string, readonly Token[]>>): TraceMarkingJson {
+  const document: Record<string, TraceTokenJson[]> = {};
+  for (const [place, tokens] of Object.entries(binding)) {
+    document[place] = tokensJson(tokens);
+  }
+  return document;
+}
+
+function recordJson(record: FiringRecord | InjectionRecord): TraceRecordJson {
+  if ("injectionId" in record) {
+    return {
+      kind: "injection",
+      place: record.place,
+      injectionKind: record.kind,
+      tokens: tokensJson(record.tokens),
+      replaced: tokensJson(record.replaced),
+    };
+  }
+  return {
+    kind: "firing",
+    transition: record.transition,
+    status: record.status,
+    inputTokens: bindingJson(record.inputTokens),
+    outputTokens: bindingJson(record.outputTokens),
+  };
+}
+
+function checkJson(check: CheckResult): TraceCheckJson {
+  return {text: check.text, ok: check.ok, detail: check.detail};
+}
+
+/**
+ * One path as the pinned play trace document.
+ *
+ * The same document Python `trace_json` writes for fixtures and tools:
+ * per step the statement, the projected records, the marking after each
+ * record, the checks, and the marking after the step. Timestamps, which
+ * the engine takes from the wall clock, are left out. `walkthroughDocument`
+ * is a separate document.
+ */
+export function traceJson(trace: PlayTrace): TraceJsonDocument {
+  const failure = trace.failure;
   return {
     play: trace.play.name,
     path: trace.path.name,
-    passed: trace.passed,
-    initial: markingJson(trace.initial),
+    status: failure === null ? "passed" : "failed",
+    inherited: trace.inherited,
+    initial: traceMarkingJson(trace.initial),
     steps: trace.steps.map((result) => ({
+      line: result.step.position.line,
+      kind: result.step.kind,
       statement: result.step.statement,
-      checks: result.checks,
-      before: markingJson(result.before),
-      after: markingJson(result.after),
-      records: result.records,
+      records: result.records.map((record) => recordJson(record)),
+      afterEach: result.markings.map((marking) => traceMarkingJson(marking)),
+      checks: result.checks.map((check) => checkJson(check)),
+      after: traceMarkingJson(result.after),
     })),
-    failure: document.failure,
+    failure: failure === null
+      ? null
+      : {
+          line: failure.step.position.line,
+          statement: failure.step.statement,
+          code: failure.diagnostic.code,
+          message: failure.diagnostic.message,
+          details: [...failure.diagnostic.details],
+        },
   };
 }
 

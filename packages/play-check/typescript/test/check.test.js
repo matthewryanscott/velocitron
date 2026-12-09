@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 
 import {parsePlay, PlayError} from "@velocitron/play";
-import {PlayCheckError, checkPlay, renderWalkthrough, walkthroughDocument} from "../dist/index.js";
+import {PlayCheckError, checkPlay, renderWalkthrough, traceJson, walkthroughDocument} from "../dist/index.js";
 
 const NET = `net shop "Shop"
 
@@ -240,75 +240,6 @@ test("an empty place explains the arc instead of only the enabled-now line", () 
   assert.equal(diagnostic.details.at(-1), "enabled now: nothing");
 });
 
-function tokenProjection(token) {
-  // A CEL result can be a null-prototype object. The pinned trace is JSON.
-  return {type: token.type, data: JSON.parse(JSON.stringify(token.data))};
-}
-
-function markingProjection(marking) {
-  const projected = {};
-  for (const place of Object.keys(marking).sort()) {
-    const tokens = marking[place] ?? [];
-    if (tokens.length === 0) continue;
-    projected[place] = tokens.map((token) => tokenProjection(token));
-  }
-  return projected;
-}
-
-function bindingProjection(binding) {
-  const projected = {};
-  for (const [place, tokens] of Object.entries(binding)) {
-    if (tokens.length === 0) continue;
-    projected[place] = tokens.map((token) => tokenProjection(token));
-  }
-  return projected;
-}
-
-function recordProjection(record) {
-  if ("injectionId" in record) {
-    return {
-      kind: "injection",
-      place: record.place,
-      injectionKind: record.kind,
-      tokens: record.tokens.map((token) => tokenProjection(token)),
-      replaced: record.replaced.map((token) => tokenProjection(token)),
-    };
-  }
-  return {
-    kind: "firing",
-    transition: record.transition,
-    status: record.status,
-    inputTokens: bindingProjection(record.inputTokens),
-    outputTokens: bindingProjection(record.outputTokens),
-  };
-}
-
-function projectReport(report) {
-  return report.traces.map((trace) => ({
-    play: trace.play.name,
-    path: trace.path.name,
-    status: trace.passed ? "passed" : "failed",
-    inherited: trace.inherited,
-    initial: markingProjection(trace.initial),
-    steps: trace.steps.map((step) => ({
-      line: step.step.position.line,
-      kind: step.step.kind,
-      statement: step.step.statement,
-      records: step.records.map((record) => recordProjection(record)),
-      afterEach: step.markings.map((marking) => markingProjection(marking)),
-      checks: step.checks.map((check) => ({text: check.text, ok: check.ok, detail: check.detail})),
-      after: markingProjection(step.after),
-    })),
-    failure: trace.failure === null ? null : {
-      line: trace.failure.step.position.line,
-      statement: trace.failure.step.statement,
-      code: trace.failure.diagnostic.code,
-      message: trace.failure.diagnostic.message,
-      details: [...trace.failure.diagnostic.details],
-    },
-  }));
-}
-
 test("the play corpus matches the pinned traces", () => {
   // given: each conformance play and the trace Python pins
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -317,14 +248,14 @@ test("the play corpus matches the pinned traces", () => {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  // when: TypeScript checks each play
+  // when: TypeScript checks each play and writes each path with traceJson
   for (const name of names) {
     const directory = join(cases, name);
     const source = join(directory, "case.play");
     const report = checkPlay(parsePlay(readFileSync(source, "utf8"), source));
     const expected = JSON.parse(readFileSync(join(directory, "expected.trace.json"), "utf8"));
-    // then: the trace matches the pinned one, including failures
-    assert.deepEqual(projectReport(report), expected, name);
+    // then: the exported document matches the pinned trace, including failures
+    assert.deepEqual(report.traces.map((trace) => traceJson(trace)), expected, name);
   }
 });
 

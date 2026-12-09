@@ -6,7 +6,7 @@
  * reserves a binding (`with` clauses choose it) and settles the play's
  * output tokens. The engine fills `data` / `data cel`.
  * `walkthroughDocument` steps one checked path. `renderWalkthrough` prints
- * that path as Markdown.
+ * that path as Markdown. `traceJson` writes the pinned play trace document.
  *
  * The `.play` grammar and AST live in `@velocitron/play`. Journal
  * durability, `records_to_play`, and the product CLI stay in the language
@@ -36,6 +36,15 @@ export {
   traceJson,
   walkthroughDocument,
   type MarkingJson,
+  type TraceCheckJson,
+  type TraceFailureJson,
+  type TraceFiringJson,
+  type TraceInjectionJson,
+  type TraceJsonDocument,
+  type TraceMarkingJson,
+  type TraceRecordJson,
+  type TraceStepJson,
+  type TraceTokenJson,
   type WalkScope,
   type WalkthroughDocument,
   type WalkthroughStep,
