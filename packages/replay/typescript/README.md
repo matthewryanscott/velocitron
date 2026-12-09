@@ -38,7 +38,9 @@ codegen off the roadmap.
 imported. `pnpm --filter @velocitron/replay test` does that build. A git
 install runs the `prepare` script, which compiles this package and vendors
 `@velocitron/cel`, `@velocitron/engine`, `@velocitron/netbase`, and
-`@velocitron/petrinet`.
+`@velocitron/petrinet`. A workspace install does not wait on those packages,
+because that wait holds a script slot they need. `pnpm test` and `pnpm build`
+compile this package after they exist.
 
 `python3 tools/replay_package.py check` fails if the umbrella grows a
 `ReplayCursor` class back.
