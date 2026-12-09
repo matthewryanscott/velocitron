@@ -9,6 +9,7 @@
     "@velocitron/merge": "./packages/merge/typescript/dist/index.js",
     "@velocitron/netbase": "./packages/netbase/typescript/dist/index.js",
     "@velocitron/petrinet": "./packages/petrinet/typescript/dist/index.js",
+    "@velocitron/properties": "./packages/properties/typescript/dist/index.js",
     "@velocitron/play": "./packages/play/typescript/dist/index.js",
     "@velocitron/replay": "./packages/replay/typescript/dist/index.js",
     "@velocitron/runtime": "./packages/runtime/typescript/dist/index.js",

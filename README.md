@@ -104,7 +104,7 @@ high-consequence workloads. Support is best-effort only.
   `packages/analysis/typescript/README.md`.
 - `packages/properties/` (`@velocitron/properties`, Python `velocitron-properties`)
   checks declarative properties against a produced marking or a journal
-  replay. It does not explore reachable markings. The TypeScript package does not check a marking. Install snippets
+  replay. It does not explore reachable markings. Install snippets
   for this repository are in `packages/properties/python/README.md` and
   `packages/properties/typescript/README.md`.
 - `packages/explain/` (`@velocitron/explain`, Python `velocitron-explain`)

@@ -113,11 +113,13 @@ Keep terminology consistent with `CONTEXT.md`.
   text lives in `packages/explain`. Structural equivalence lives in
   `packages/equiv`
 - `packages/properties/` — `@velocitron/properties` / `velocitron-properties`:
-  the declarative property pass (ADR 0019). Python `check_marking`,
-  `check_replay`, and `capacity_properties` check markings a system
-  produced. It calls `cel`, `engine`, and `journal`. It does not explore a
-  net. Callers import `velocitron_properties`. The TypeScript
-  package names the checkers and raises `PropertiesUnavailableError`.
+  the declarative property pass (ADR 0019). `check_marking` / `checkMarking`,
+  `check_replay` / `checkReplay`, and `capacity_properties` /
+  `capacityProperties` check markings a system produced. Python calls `cel`,
+  `engine`, and `journal`. TypeScript calls `cel` and reads engine net types;
+  `checkReplay` reconstructs markings from the records themselves. Neither
+  explores a net. Callers import `velocitron_properties` or
+  `@velocitron/properties`.
 - `packages/explain/` — `@velocitron/explain` / `velocitron-explain`:
   human-readable net explanation. Python `explain_net` quotes a validated
   net and, given a marking, asks `Engine.explain_enablement`, passing

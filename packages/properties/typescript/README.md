@@ -1,7 +1,8 @@
 # `@velocitron/properties`
 
-Name the declarative property pass. The Python distribution name is
-`velocitron-properties` (import `velocitron_properties`).
+Check declarative properties against a produced marking or a journal replay.
+The Python distribution name is `velocitron-properties` (import
+`velocitron_properties`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -10,31 +11,59 @@ installs still resolve it. Downstream projects depend on a git revision of
 `matthewryanscott/velocitron` and the
 `packages/properties/typescript` subdirectory.
 
-Version 0.1.0 is alpha software. The marker may change without notice.
+Version 0.1.0 is alpha software. The property pass may change without notice.
 Support is best-effort. Do not use Velocitron for production or sensitive
 workloads.
 
 ## What this package does
 
-`checkMarking`, `checkReplay`, and `capacityProperties` are the TypeScript
-names of `check_marking`, `check_replay`, and `capacity_properties`. Each
-raises `PropertiesUnavailableError`.
+`checkMarking`, `checkReplay`, and `capacityProperties` check markings the
+way `check_marking`, `check_replay`, and `capacity_properties` do. The pass
+reads a net, a marking, and journal records. It fires nothing and needs no
+handler registry. A violation is a finding on `PropertyReport`. `ok` is a
+getter, true when `violations` is empty. A programmer error throws
+`PropertyError`.
 
-This package does not check a marking, reconstruct a journal, or compile
-CEL. The checker is the Python package. Porting it would mean a second
-copy of the record walker and the CEL predicates.
+The six kinds keep their Python names. Construct them with a fields object.
+`witnessPlace` is Python `witness_place`. A key is one field name or a list
+of field names. `AtMostN` has no `scope`. `PlaceEmpty` defaults to
+`quiescence`. `MarkingInvariant` and `KeyCorrelation` default to `always`.
+`FiringBinding` requires exactly one of `key` or `cel` when it is built.
+`place` and `step` on a violation are `null` when that kind has none.
+
+`capacityProperties` reads each place's `capacityPerColorKey`. A string `key`
+stays a string; a one-field string and a one-element list name the same
+field. Both checkers apply those bounds first. `checkMarking` then applies
+the caller's stepwise properties and ignores `scope`. A replay-only property
+there throws `PropertyError` before any check.
+
+`checkReplay` rebuilds every intermediate marking from the records. It does
+not call `replayEvents` or `replayRecords`. A completed firing splits each
+place's `inputTokens` into per-arc slices of `weight`, in net arc order
+across consume-mode and read-mode arcs. Only consume slices are removed.
+Output tokens are appended. An injection appends, and kind `update` replaces
+the place. Any other firing status leaves the marking unchanged. A stream
+that does not fit raises `PropertyError`.
+
+Pass `celAdapter`, or leave it unset and the checker uses
+`createDefaultCelAdapter()`. Key values are grouped and printed with Python's
+`repr`, so a missing field is `<absent>` and a present null is `None`.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/properties test` does that build. A git
-install runs the `prepare` script, which is the same build.
+install runs the `prepare` script, which compiles this package and vendors
+`@velocitron/cel` and `@velocitron/engine`. A workspace install does not wait
+on those packages, because that wait holds a script slot they need. `pnpm test`
+and `pnpm build` compile this package after they exist.
 
 `python3 tools/properties_package.py check` fails if the umbrella grows a
 checker back.
 
-## What stays in the language implementations
+## What stays outside
 
-`velocitron.properties` re-exports the Python package. `@velocitron/core`
-re-exports this marker and does not check a marking.
+Reachability proofs stay in `@velocitron/analysis`. Journal storage stays in
+`@velocitron/journal`. This package does not fire a net. `velocitron.properties`
+re-exports the Python package. This package does not import a retired umbrella.
 
 ## Install from a git subdirectory
 
@@ -76,11 +105,10 @@ npm, with a full 40-character commit:
 too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
-import {checkMarking} from "@velocitron/properties";
+import {AtMostN, checkMarking} from "@velocitron/properties";
 
-export function gap(): never {
-  return checkMarking();
-}
+const report = checkMarking(net, marking, [new AtMostN({place: "shelf", max: 1, key: "id"})]);
+report.ok;
 ```
 
 ## License
