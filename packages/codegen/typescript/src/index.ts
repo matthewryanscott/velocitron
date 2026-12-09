@@ -1,6 +1,10 @@
 /**
  * The TypeScript name of the Python codegen seam.
  *
+ * `netDocument`, `canonicalNetJson`, and `netSha256` match
+ * `net_document`, `canonical_net_json`, and `net_sha256`. They hash a
+ * parsed net. `@velocitron/netbase` re-exports them.
+ *
  * `generateModule` and `generateComposition` match `generate_module` and
  * `generate_composition`. Calling either one raises
  * `CodegenUnavailableError`. The emitter writes Python that subclasses
@@ -11,6 +15,8 @@
  * exception name a composition mixin raises. This package does not import
  * `@velocitron/core`.
  */
+
+export {canonicalNetJson, netDocument, netSha256} from "./hash.js";
 
 export const SYNTH_HANDLER = "velocitron:synth:";
 

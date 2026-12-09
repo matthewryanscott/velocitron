@@ -137,7 +137,8 @@ Keep terminology consistent with `CONTEXT.md`.
   The package calls `dsl`,
   `engine`, `merge`, `petrinet`, and `viz`, and
   revalidates a merged net with `validate_net`. The `velocitron codegen`
-  command lives in `packages/cli`. The TypeScript package names `SYNTH_HANDLER` and does not
+  command lives in `packages/cli`. The TypeScript package names `SYNTH_HANDLER`,
+  provides `netDocument`, `canonicalNetJson`, and `netSha256`, and does not
   emit a module. Replay lives in
   `packages/replay`; generated modules import `velocitron_replay`
 - `packages/netbase/` — `@velocitron/netbase` / `velocitron-netbase`:
@@ -146,7 +147,8 @@ Keep terminology consistent with `CONTEXT.md`.
   its methods. `net_sha256`, `net_document`, `canonical_net_json`, and
   `SYNTH_HANDLER` stay in `velocitron_codegen`; this package re-exports
   them. It calls `cel`, `codegen`, `engine`, and `runtime`.
-  Generated modules import `velocitron_netbase`. The TypeScript package re-exports `SYNTH_HANDLER` and
+  Generated modules import `velocitron_netbase`. The TypeScript package re-exports `SYNTH_HANDLER`,
+  `netDocument`, `canonicalNetJson`, and `netSha256`, defines `HashMismatch`, and
   raises when asked to construct `VelocitronNet`. `ReplayCursor`, `ReplayBase`, and `replay_run`
   live in `packages/replay` and import `velocitron_netbase`
 - `packages/replay/` — `@velocitron/replay` / `velocitron-replay`:

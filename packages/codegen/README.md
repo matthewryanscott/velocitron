@@ -8,7 +8,8 @@ Net codegen, in two language packages:
 `generate_module` writes one Python module for a leaf net. `generate_composition`
 writes one module per composition file. `net_sha256` is the digest a generated
 class and `VelocitronNet` registration both check. The TypeScript package
-shares the synthesized-handler prefix and the `RefinedAway` name. It does not
+shares that digest (`netDocument`, `canonicalNetJson`, `netSha256`), the
+synthesized-handler prefix, and the `RefinedAway` name. It does not
 emit Python.
 
 Nothing here is published to npm or PyPI. Consumers install a git

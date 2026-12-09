@@ -17,18 +17,16 @@ workloads.
 ## What this package does
 
 `SYNTH_HANDLER` is the prefix `velocitron:synth:`, re-exported from
-`@velocitron/codegen`. `VelocitronNet`, `Registration`, and `handlerSpec`
+`@velocitron/codegen`. `netDocument`, `canonicalNetJson`, and `netSha256`
+are re-exported from that same package, which defines them. `HashMismatch`
+is the digest gate. `VelocitronNet`, `Registration`, and `handlerSpec`
 raise `NetbaseUnavailableError`.
 
-This package does not register a net, hash one, or run a handler. The
+This package does not register a net or run a handler. The
 Python class adapts methods onto `velocitron_engine` and builds
 `HandlerSpec` values with `velocitron_runtime`. Porting that adapter would
 be a second runtime. ADR 0058 leaves TypeScript codegen, and a TypeScript
 `VelocitronNet`, off the roadmap.
-
-`net_sha256`, `net_document`, `canonical_net_json`, and `HashMismatch` stay
-on `velocitron_netbase`. The digest functions are defined in
-`velocitron_codegen`.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/netbase test` does that build. A git
@@ -48,8 +46,8 @@ not register a net. `ReplayBase` lives in `velocitron_replay`.
 Replace `<ref>` with a commit, tag, or branch. These snippets describe the
 intended consumer shape. They are not a claim that a particular ref is
 published. They point at this repository. `prepare` compiles
-`@velocitron/codegen` from this same commit into `dist/vendor` and this
-package re-exports its prefix.
+`@velocitron/codegen` and the packages that digest imports, from this same
+commit, into `dist/vendor`. This package re-exports the prefix and the digest.
 
 pnpm:
 
@@ -85,10 +83,19 @@ npm, with a full 40-character commit:
 too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
-import {SYNTH_HANDLER, VelocitronNet} from "@velocitron/netbase";
+import {HashMismatch, SYNTH_HANDLER, VelocitronNet, netSha256} from "@velocitron/netbase";
+import type {Net} from "@velocitron/engine";
 
 export function prefix(): string {
   return SYNTH_HANDLER;
+}
+
+export function digest(net: Net): string {
+  return netSha256(net);
+}
+
+export function mismatch(message: string): HashMismatch {
+  return new HashMismatch(message);
 }
 
 export function base(): never {

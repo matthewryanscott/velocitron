@@ -4,7 +4,6 @@ import {fileURLToPath} from "node:url";
 import {describe, expect, it} from "vitest";
 import {createDefaultCelAdapter} from "@velocitron/cel";
 import {InMemoryJournal} from "@velocitron/journal";
-import * as netbase from "@velocitron/netbase";
 import {replayRun} from "@velocitron/replay";
 import {hasMetadata, stripMetadata, walkDocument} from "./engine-walk.mjs";
 import {PYTHON} from "./python.mjs";
@@ -37,10 +36,6 @@ function slug(relative) {
 const PROBES = {
   "replay-throws": () => {
     expect(() => replayRun()).toThrow(/no tape replay/i);
-  },
-  "no-net-sha256": () => {
-    expect(netbase.netSha256).toBeUndefined();
-    expect(netbase.netDocument).toBeUndefined();
   },
   "memory-journal-drops-trace": () => {
     const journal = new InMemoryJournal();

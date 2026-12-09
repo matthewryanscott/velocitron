@@ -8,7 +8,8 @@ The registration base a generated Python net extends, in two language packages:
 `VelocitronNet.register_into` checks `net_sha256`, copies the net, stamps
 `velocitron:synth:` refs, and adapts methods onto a `HandlerRegistry`.
 `handler_spec` declares an async method's lane. `HashMismatch` is the digest
-gate. The TypeScript package re-exports `SYNTH_HANDLER` and raises
+gate. The TypeScript package re-exports `SYNTH_HANDLER`, `netDocument`,
+`canonicalNetJson`, and `netSha256`, defines `HashMismatch`, and raises
 `NetbaseUnavailableError` for the registration classes. It does not register
 a net.
 

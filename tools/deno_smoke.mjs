@@ -12,7 +12,9 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 
 import {createDefaultCelAdapter} from "@velocitron/cel";
+import {canonicalNetJson, netSha256} from "@velocitron/codegen";
 import {HandlerRegistry as EngineRegistry} from "@velocitron/engine";
+import {netSha256 as netbaseSha256} from "@velocitron/netbase";
 import {InMemoryJournal, replayRecords} from "@velocitron/journal";
 import {DurableJournal, openDatabase, readEvents} from "../packages/journal/typescript/dist/node.js";
 import {compilePetrinetText, parseNet} from "@velocitron/petrinet";
@@ -30,6 +32,12 @@ const compiled = compilePetrinetText(
 );
 const net = parseNet(compiled.document);
 if (net.name !== "move") throw new Error("petrinet");
+const digest = netSha256(net);
+if (!/^[0-9a-f]{64}$/.test(digest) || digest !== netbaseSha256(net)) throw new Error("digest");
+const canonical = canonicalNetJson(net);
+if (!canonical.endsWith("\n") || parseNet(JSON.parse(canonical)).name !== "move") {
+  throw new Error("canonical");
+}
 
 const runtime = new Runtime({
   net: {

@@ -7,10 +7,16 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoPackages = resolve(packageRoot, "../..");
+
+const siblings = [
+  ["@velocitron/codegen", packageRoot],
+  ["@velocitron/viz", resolve(repoPackages, "viz/typescript")],
+];
 
 const checkSource = `
 import {createRequire} from "node:module";
-import {SYNTH_HANDLER, generateModule} from "@velocitron/codegen";
+import {SYNTH_HANDLER, generateModule, netSha256} from "@velocitron/codegen";
 
 const require = createRequire(import.meta.url);
 for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/petrinet"]) {
@@ -22,6 +28,16 @@ for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/petri
   }
 }
 if (SYNTH_HANDLER !== "velocitron:synth:") throw new Error("prefix");
+const digest = netSha256({
+  name: "move",
+  places: [{name: "src", accepts: ["job"]}, {name: "dst", accepts: ["job"]}],
+  transitions: [{name: "move", handler: "move"}],
+  arcs: [
+    {from: {place: "src"}, to: {transition: "move"}, consume: {type: "job", mode: "consume", weight: 1}},
+    {from: {transition: "move"}, to: {place: "dst"}, produce: {type: "job", destination: "dst"}},
+  ],
+});
+if (!/^[0-9a-f]{64}$/.test(digest)) throw new Error("digest");
 try {
   generateModule();
   throw new Error("generated");
@@ -33,7 +49,7 @@ console.log("ok");
 
 function pack(directory, destination) {
   const before = new Set(readdirSync(destination));
-  execFileSync("npm", ["pack", "--pack-destination", destination], {
+  execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", destination], {
     cwd: directory,
     stdio: "pipe",
   });
@@ -42,15 +58,17 @@ function pack(directory, destination) {
   return join(destination, tarball);
 }
 
-test("an npm pack install names the gap without the implementation", () => {
-  // given: a packed tarball of this package
+test("an npm pack install hashes a net and does not emit a module", () => {
+  // given: packed tarballs of this package and the renderer the digest calls
   const dir = mkdtempSync(join(tmpdir(), "velocitron-codegen-"));
-  const packed = pack(packageRoot, dir);
+  const packed = Object.fromEntries(siblings.map(([name, directory]) => [name, pack(directory, dir)]));
   writeFileSync(join(dir, "package.json"), JSON.stringify({
     name: "velocitron-codegen-consumer",
     private: true,
     type: "module",
-    dependencies: {"@velocitron/codegen": `file:${packed}`},
+    dependencies: Object.fromEntries(
+      Object.entries(packed).map(([name, tarball]) => [name, `file:${tarball}`]),
+    ),
   }));
   execFileSync("npm", ["install", "--ignore-scripts"], {cwd: dir, stdio: "pipe"});
   writeFileSync(join(dir, "check.js"), checkSource);

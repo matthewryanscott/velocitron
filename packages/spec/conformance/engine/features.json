@@ -22,12 +22,6 @@
       "reason": "TypeScript replayRun throws ReplayUnavailableError. Journal replayEvents is compared separately."
     },
     {
-      "feature": "net-digest",
-      "issue": 36,
-      "probe": "no-net-sha256",
-      "reason": "TypeScript netbase does not export netSha256 or netDocument."
-    },
-    {
       "feature": "browser-journal-trace",
       "issue": 37,
       "probe": "memory-journal-drops-trace",

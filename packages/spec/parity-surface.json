@@ -893,31 +893,19 @@
         },
         {
           "python": "HashMismatch",
-          "waive": {
-            "reason": "The digest mismatch error is part of net identity. TypeScript does not hash a net.",
-            "issue": 36
-          }
+          "typescript": "HashMismatch"
         },
         {
           "python": "canonical_net_json",
-          "waive": {
-            "reason": "TypeScript does not build the canonical net document Python hashes.",
-            "issue": 36
-          }
+          "typescript": "canonicalNetJson"
         },
         {
           "python": "net_document",
-          "waive": {
-            "reason": "TypeScript does not export netDocument.",
-            "issue": 36
-          }
+          "typescript": "netDocument"
         },
         {
           "python": "net_sha256",
-          "waive": {
-            "reason": "TypeScript does not export netSha256.",
-            "issue": 36
-          }
+          "typescript": "netSha256"
         }
       ]
     }

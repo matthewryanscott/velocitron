@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "description": "Names the Velocitron codegen seam. Does not emit Python modules. The generator is the Python package.",
+  "description": "Hashes a parsed Velocitron net and names the codegen seam. Does not emit Python modules. The generator is the Python package.",
   "devDependencies": {
     "@types/node": "24.10.1",
     "typescript": "7.0.2"
@@ -21,6 +21,7 @@
   "files": [
     "dist",
     "LICENSE",
+    "prepare.mjs",
     "README.md"
   ],
   "homepage": "https://github.com/matthewryanscott/velocitron",
@@ -34,11 +35,15 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
+    "prepare": "node prepare.mjs",
     "test": "tsc -p tsconfig.build.json && node --test test/*.test.js",
     "typecheck": "tsc -p tsconfig.build.json && tsc -p tsconfig.json --noEmit"
   },
   "sideEffects": false,
   "type": "module",
+  "velocitronGitDependencies": {
+    "@velocitron/engine": "../../engine/typescript",
+    "@velocitron/viz": "../../viz/typescript"
+  },
   "version": "0.1.0"
 }
