@@ -9,10 +9,9 @@ Tape replay, in two language packages:
 `velocitron_netbase.VelocitronNet` and answers handler calls from that tape.
 `replay_run` drives `Engine.fire` between the recorded injections.
 
-The TypeScript package replays a standalone tape. `ReplayBase` answers
-handlers, guards, and predicates from the tape and does not subclass
-`VelocitronNet`. `replayRun` takes a `HandlerRegistry`. ADR 0058 leaves
-TypeScript codegen off the roadmap.
+The TypeScript package is supported for a standalone tape. `ReplayBase`
+answers handlers, guards, and predicates from the tape and does not
+subclass `VelocitronNet`. `replayRun` takes a `HandlerRegistry`.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language

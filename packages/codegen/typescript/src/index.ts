@@ -7,9 +7,11 @@
  *
  * `generateModule` and `generateComposition` match `generate_module` and
  * `generate_composition`. Calling either one raises
- * `CodegenUnavailableError`. The emitter writes Python that subclasses
- * `velocitron.netbase.VelocitronNet`, and ADR 0058 leaves TypeScript
- * codegen off the roadmap. The Python package is `velocitron_codegen`.
+ * `CodegenUnavailableError`. The Python emitter writes a class that
+ * subclasses `velocitron.netbase.VelocitronNet`. TypeScript codegen is
+ * planned in #51
+ * (https://github.com/matthewryanscott/velocitron/issues/51).
+ * The Python package is `velocitron_codegen`.
  *
  * `SYNTH_HANDLER` is the synthesized-handler prefix. `REFINED_AWAY` is the
  * exception name a composition mixin raises. This package does not import

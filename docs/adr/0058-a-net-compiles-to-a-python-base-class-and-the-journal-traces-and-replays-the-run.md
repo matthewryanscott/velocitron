@@ -1,10 +1,11 @@
 # A net compiles to a Python base class, and the journal traces and replays the run
 
-**Status:** Accepted (2026-10-21). Builds on ADR 0003 (the handler
-contract), ADR 0009 (`Engine.validate`), ADR 0022 (the sqlite journal and
-tape replay), ADR 0023 (a host may synthesize handlers), ADR 0026 (generate,
-then `--check`), ADR 0032 (`binding_names`), ADR 0034 and ADR 0041
-(refinement and nested compositions). Code facts are read from the tree.
+**Status:** Accepted (2026-10-21); amended 2026-12-09. Builds on ADR 0003
+(the handler contract), ADR 0009 (`Engine.validate`), ADR 0022 (the sqlite
+journal and tape replay), ADR 0023 (a host may synthesize handlers), ADR
+0026 (generate, then `--check`), ADR 0032 (`binding_names`), ADR 0034 and
+ADR 0041 (refinement and nested compositions). Code facts are read from the
+tree.
 
 A `.petrinet` net names its code by opaque strings: `[start] handler
 "start@speaks"`, `[start] guard "g"`, and `predicate handler "p"` on an arc.
@@ -87,6 +88,15 @@ documents this; the record infers the same for pyright's
   change.
 - TypeScript codegen. Off the roadmap: the browser runs the Python package
   through Pyodide, so no TypeScript host exists. It reopens if one appears.
+
+### Amendment (2026-12-09): TypeScript is an embedding target
+
+TypeScript is now an embedding target, and feature parity with Python is
+the goal. The net digest, standalone tape replay, and the properties pass
+are ported. TypeScript codegen, a TypeScript base class for a net, is
+planned in
+[#51](https://github.com/matthewryanscott/velocitron/issues/51). This
+amends the TypeScript codegen option above.
 
 ## Decision 2: the net says which transitions are work; the rest get generated handlers
 

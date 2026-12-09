@@ -3,9 +3,10 @@
  *
  * `netDocument`, `canonicalNetJson`, and `netSha256` match Python
  * `net_document`, `canonical_net_json`, and `net_sha256`.
- * `@velocitron/netbase` re-exports them. `generateModule` stays a stub:
- * the emitter writes Python, and ADR 0058 leaves that emitter off the
- * roadmap.
+ * `@velocitron/netbase` re-exports them. `generateModule` and
+ * `generateComposition` raise `CodegenUnavailableError`. TypeScript
+ * codegen is planned in #51
+ * (https://github.com/matthewryanscott/velocitron/issues/51).
  *
  * `renderCanonicalJson` is the viz package's RFC 8785 renderer. This
  * module does not import `@velocitron/core`.

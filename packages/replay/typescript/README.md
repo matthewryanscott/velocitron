@@ -31,8 +31,8 @@ a thrown predicate as false, matching Python, so that raise is visible on
 `ReplayBase` does not subclass `VelocitronNet`. Callers pass a
 `HandlerRegistry`. `replayRun` registers the tape handlers on it and stamps
 `velocitron:synth:<transition>` on handlerless transitions before the digest
-check, which is what Python registration records. ADR 0058 leaves TypeScript
-codegen off the roadmap.
+check, which is what Python registration records. TypeScript is supported
+for that standalone replay.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/replay test` does that build. A git

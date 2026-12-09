@@ -34,6 +34,7 @@ retired facade grows the base class back.
 `net_sha256` and `SYNTH_HANDLER` stay in `packages/codegen`. Replay
 (`ReplayCursor`, `ReplayBase`, `replay_run`) lives in `packages/replay`
 and imports this package. Properties, explain, and equiv stay in the
-implementations. The TypeScript package does not port the adapter: ADR
-0058 leaves a TypeScript runtime off the roadmap. The authoring skill
-ships in `velocitron-skill`.
+implementations. TypeScript is supported for the digest and
+`HashMismatch`. `VelocitronNet`, `Registration`, and `handlerSpec` raise
+`NetbaseUnavailableError`. The TypeScript package does not register a net.
+The authoring skill ships in `velocitron-skill`.
