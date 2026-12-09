@@ -16,12 +16,6 @@
   ],
   "waived": [
     {
-      "feature": "tape-replay",
-      "issue": 36,
-      "probe": "replay-throws",
-      "reason": "TypeScript replayRun throws ReplayUnavailableError. Journal replayEvents is compared separately."
-    },
-    {
       "feature": "browser-journal-trace",
       "issue": 37,
       "probe": "memory-journal-drops-trace",

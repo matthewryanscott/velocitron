@@ -28,6 +28,12 @@ packageExtensions:
       "@velocitron/merge": "workspace:*"
       "@velocitron/petrinet": "workspace:*"
       "@velocitron/play": "workspace:*"
+  "@velocitron/replay":
+    dependencies:
+      "@velocitron/cel": "workspace:*"
+      "@velocitron/engine": "workspace:*"
+      "@velocitron/netbase": "workspace:*"
+      "@velocitron/petrinet": "workspace:*"
   "@velocitron/runtime":
     dependencies:
       "@velocitron/cel": "workspace:*"

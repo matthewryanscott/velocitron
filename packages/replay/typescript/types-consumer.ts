@@ -1,3 +1,5 @@
+import type {HandlerRegistry, Marking, Net} from "@velocitron/engine";
+
 import {
   Divergence,
   ReplayBase,
@@ -6,34 +8,39 @@ import {
   ReplayOrderError,
   ReplayResult,
   replayRun,
-  type ReplayUnavailableError,
+  type ReplayRunOptions,
 } from "./dist/index.js";
 
-export function unavailable(): ReplayUnavailableError {
-  try {
-    return new ReplayCursor() as never;
-  } catch (error) {
-    return error as ReplayUnavailableError;
-  }
+export function cursor(records: readonly Readonly<Record<string, unknown>>[]): ReplayCursor {
+  return new ReplayCursor(records);
 }
 
-export function baseUnavailable(): ReplayUnavailableError {
-  try {
-    return new ReplayBase() as never;
-  } catch (error) {
-    return error as ReplayUnavailableError;
-  }
+export function base(source: ReplayCursor): ReplayBase {
+  return new ReplayBase(source, {mode: "compare"});
 }
 
-export function runUnavailable(): ReplayUnavailableError {
-  try {
-    replayRun();
-  } catch (error) {
-    return error as ReplayUnavailableError;
-  }
+export function order(error: ReplayOrderError): string {
+  return error.expected;
 }
 
-export type Order = ReplayOrderError;
-export type Mismatch = ReplayNetMismatch;
-export type FirstDivergence = Divergence;
-export type Result = ReplayResult;
+export function mismatch(error: ReplayNetMismatch): string {
+  return error.message;
+}
+
+export function divergence(value: Divergence): string {
+  return value.kind;
+}
+
+export function steps(value: ReplayResult): number {
+  return value.steps;
+}
+
+export function run(
+  net: Net,
+  replay: ReplayBase,
+  registry: HandlerRegistry,
+  source: ReplayCursor,
+  options: ReplayRunOptions,
+): Marking {
+  return replayRun(net, replay, registry, source, options).finalMarking;
+}

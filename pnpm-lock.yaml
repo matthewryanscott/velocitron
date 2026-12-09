@@ -4,7 +4,7 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-packageExtensionsChecksum: sha256-awTWpZD+ZgpsuJE3EPJ+7ScetMwSwVjRRaGERASPXqM=
+packageExtensionsChecksum: sha256-ZGWIgOXS+32aOZWz9zq5Xzsv5BJjEflwSGvIr9Aojp4=
 
 importers:
 
@@ -283,6 +283,19 @@ importers:
         version: 7.0.2
 
   packages/replay/typescript:
+    dependencies:
+      '@velocitron/cel':
+        specifier: workspace:*
+        version: link:../../cel/typescript
+      '@velocitron/engine':
+        specifier: workspace:*
+        version: link:../../engine/typescript
+      '@velocitron/netbase':
+        specifier: workspace:*
+        version: link:../../netbase/typescript
+      '@velocitron/petrinet':
+        specifier: workspace:*
+        version: link:../../petrinet/typescript
     devDependencies:
       '@types/node':
         specifier: 24.10.1

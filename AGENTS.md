@@ -153,10 +153,12 @@ Keep terminology consistent with `CONTEXT.md`.
   live in `packages/replay` and import `velocitron_netbase`
 - `packages/replay/` — `@velocitron/replay` / `velocitron-replay`:
   tape replay. Python `ReplayCursor`, `ReplayBase`, and `replay_run` read
-  a journal snapshot and drive `Engine.fire`. `ReplayBase` subclasses
+  a journal snapshot and drive `Engine.fire`. Python `ReplayBase` subclasses
   `velocitron_netbase.VelocitronNet`. It calls `cel`, `engine`, `journal`,
-  `netbase`, and `petrinet`.   Generated modules import `velocitron_replay`. The TypeScript package
-  raises `ReplayUnavailableError` and does not replay a tape.
+  `netbase`, and `petrinet`. Generated modules import `velocitron_replay`.
+  The TypeScript package replays a standalone tape the same way. `ReplayBase`
+  answers from the tape and does not subclass `VelocitronNet`. `replayRun`
+  takes a `HandlerRegistry`.
 - `packages/cli/` — `@velocitron/cli` / `velocitron-cli`: the console
   commands. Python `main` is `velocitron` and `viz_main` is
   `velocitron-viz`. It calls `analysis`, `codegen`, `dsl`, `engine`,

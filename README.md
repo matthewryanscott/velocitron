@@ -132,11 +132,12 @@ high-consequence workloads. Support is best-effort only.
   this repository are in `packages/netbase/python/README.md` and
   `packages/netbase/typescript/README.md`.
 - `packages/replay/` (`@velocitron/replay`, Python `velocitron-replay`)
-  replays a recorded run. `ReplayCursor` reads a journal snapshot,
-  `ReplayBase` subclasses `VelocitronNet`, and `replay_run` drives
-  `Engine.fire`. Generated modules import `velocitron_replay`. The TypeScript package does not replay a tape. Install
-  snippets for this repository are in `packages/replay/python/README.md`
-  and `packages/replay/typescript/README.md`.
+  replays a recorded run. `ReplayCursor` reads a journal snapshot.
+  Python `ReplayBase` subclasses `VelocitronNet`, and `replay_run` drives
+  `Engine.fire`. The TypeScript package replays a standalone tape through
+  `replayRun` and a `HandlerRegistry`. Generated modules import
+  `velocitron_replay`. Install snippets for this repository are in
+  `packages/replay/python/README.md` and `packages/replay/typescript/README.md`.
 - `packages/viz/` (`@velocitron/viz`, Python `velocitron-viz`) renders an
   already-built net as Graphviz DOT, including fusion copies and authored
   views. The `velocitron-viz` command lives in `packages/cli`. The `velocitron-viz` console script lives in `velocitron-cli`. Install snippets for the private

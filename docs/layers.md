@@ -88,15 +88,16 @@ in `velocitron_cel`. `explain_net` lives in `velocitron_explain`.
 `SYNTH_HANDLER` live in `velocitron_codegen`. `velocitron_netbase`
 re-exports them so registration checks the same digest the generator
 stamps. Generated modules import `velocitron_netbase`. `ReplayCursor`,
-`ReplayBase`, and `replay_run` live in `velocitron_replay`. That driver
-subclasses `velocitron_netbase.VelocitronNet` and calls `Engine.fire`.
+`ReplayBase`, and `replay_run` live in `velocitron_replay`. The Python
+driver subclasses `velocitron_netbase.VelocitronNet` and calls `Engine.fire`.
+The TypeScript driver answers from the tape through `ReplayBase` and calls
+`Engine.fire` for a standalone net. It does not subclass `VelocitronNet`.
 `journal` only folds records into a marking. `runtime` does not call
 `Engine.fire`. `replay` may import `cel`, `engine`, `journal`, `netbase`,
-and `petrinet`: it injects `get_default_adapter()`, reads journal record
-types, subclasses the registration base, and checks a recorded revision
-with `parse_net`. Nothing `replay` depends on imports `replay`. Generated modules import `velocitron_replay`. The TypeScript package
-names the seam and raises `ReplayUnavailableError`. It does not replay a
-tape.
+and `petrinet`: it injects the default CEL adapter, reads journal record
+shapes, and checks a recorded revision with `parse_net` / `parseNet` and
+`net_sha256` / `netSha256`. Nothing `replay` depends on imports `replay`.
+Generated modules import `velocitron_replay`.
 
 `properties` may import `cel`, `engine`, and `journal`: the declarative
 property pass checks a marking handed to it and reconstructs intermediate
