@@ -1421,7 +1421,8 @@ class TestReplayDeterminism:
 
 class TestDepositViolation:
     """Deposit-contract violation handling is configurable at engine
-    instantiation (D3): ``raise`` (no journal), ``record_then_raise``,
+    instantiation (D3): ``raise`` with no journal, ``record_then_raise``
+    when a journal is attached and the caller omits the policy, and
     ``record_then_drop``."""
 
     def _make_violation_net(self) -> Net:
@@ -1497,12 +1498,29 @@ class TestDepositViolation:
         # given: a violation net with a bad-handler registry and no journal
         net = self._make_violation_net()
         reg = self._make_bad_handler_registry()
-        engine = Engine(reg)  # journal=None, deposit_violation="raise"
+        engine = Engine(reg)  # journal=None, policy omitted
         marking = Marking({"in_place": [Token(type="task", data={})]})
         # when: firing the bad-handler transition
-        # then: an exception is raised
+        # then: an exception is raised and nothing is recorded
+        assert engine.deposit_violation == "raise"
         with pytest.raises(Exception):
             engine.fire(net, marking, "bad_handler_t", attempt=0)
+
+    def test_journal_without_a_policy_records_then_raises(self):
+        """With a journal and no policy, the default records the violation, then raises."""
+        # given: a violation net, a bad handler, and a journal, with the policy omitted
+        net = self._make_violation_net()
+        reg = self._make_bad_handler_registry()
+        journal = CapturingJournal()
+        engine = Engine(reg, journal=journal)
+        marking = Marking({"in_place": [Token(type="task", data={})]})
+        # when: firing the bad-handler transition
+        with pytest.raises(Exception):
+            engine.fire(net, marking, "bad_handler_t", attempt=0)
+        # then: the violation is written before the raise, and not as a firing
+        assert engine.deposit_violation == "record_then_raise"
+        assert len(journal.violations) == 1
+        assert journal.firings == []
 
     def test_raise_is_only_legal_when_no_journal(self):
         """``record_then_raise`` or ``record_then_drop`` require a journal."""

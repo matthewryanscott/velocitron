@@ -137,7 +137,7 @@ Engine options (`Engine(registry, *, ...)`):
 
 - `policy="first-found"` — or `"priority"` (highest `Transition.priority` wins, ties by declaration order), or a custom policy you registered.
 - `journal=None` — attach a `Journal` to record firings/injections (below).
-- `deposit_violation="raise"` — or `"record_then_raise"` / `"record_then_drop"` (a handler returning a token with no matching produce template is a programmer error; these modes need a journal).
+- `deposit_violation` — omitted, `"raise"` with no journal and `"record_then_raise"` when a journal is attached (D3). `"record_then_raise"` and `"record_then_drop"` need a journal; `"raise"` is the only legal value without one.
 - `max_consecutive_failures=None` — opt-in failure budget: cap a transition's consecutive `failed` firings within a `run` (ADR 0015). Any completed firing resets the counts.
 - `cel_adapter=None` — override the CEL backend (auto-detects Rust, then celpy). Pass `CelExprAdapter` for the C++ reference binding; auto-detection leaves it unselected (ADR 0066).
 
