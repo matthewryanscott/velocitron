@@ -58,13 +58,15 @@ no TypeScript package. `codegen` may import `dsl`, `engine`,
 the net, merges a composition, revalidates that net, and stamps
 `net_sha256` with the viz canonical-JSON renderer. Nothing `codegen`
 depends on imports `codegen`. The
-TypeScript package names the synthesized-handler prefix and does not emit
+TypeScript package names the synthesized-handler prefix, hashes a parsed
+net with `netDocument`, `canonicalNetJson`, and `netSha256`, and does not emit
 a Python module. `netbase` may import `cel`, `codegen`, `engine`, and
 `runtime`: `VelocitronNet.register_into` checks `net_sha256`, adapts
 methods onto the engine registry, and builds `HandlerSpec` values for
 async methods. Validation passes `get_default_adapter()` into
 `velocitron_engine.Engine`, because that package requires an injected CEL
-adapter. Nothing `netbase` depends on imports `netbase`. The TypeScript package re-exports `SYNTH_HANDLER`
+adapter. Nothing `netbase` depends on imports `netbase`. The TypeScript package re-exports `SYNTH_HANDLER`,
+`netDocument`, `canonicalNetJson`, and `netSha256`, defines `HashMismatch`,
 and does not register a net. Generated modules still import
 `velocitron_netbase`. `skill`
 imports no other Velocitron layer. It exposes

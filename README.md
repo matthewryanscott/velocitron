@@ -120,7 +120,7 @@ high-consequence workloads. Support is best-effort only.
 - `packages/codegen/` (`@velocitron/codegen`, Python `velocitron-codegen`)
   generates one Python base class per net and the sha256 registration
   checks. The `velocitron codegen` command lives in `packages/cli`.
-  The TypeScript package does not generate Python. Install snippets for the
+  The TypeScript package hashes a parsed net and does not generate Python. Install snippets for the
   this repository are in `packages/codegen/python/README.md` and
   `packages/codegen/typescript/README.md`.
 - `packages/netbase/` (`@velocitron/netbase`, Python `velocitron-netbase`)
@@ -128,7 +128,7 @@ high-consequence workloads. Support is best-effort only.
   checks `net_sha256` and adapts methods onto the engine. The digest and
   `SYNTH_HANDLER` stay in `packages/codegen` and are re-exported here.
   Generated modules import `velocitron_netbase`. 
-  The TypeScript package does not register a net. Install snippets for the
+  The TypeScript package re-exports the digest, defines `HashMismatch`, and does not register a net. Install snippets for the
   this repository are in `packages/netbase/python/README.md` and
   `packages/netbase/typescript/README.md`.
 - `packages/replay/` (`@velocitron/replay`, Python `velocitron-replay`)
@@ -295,7 +295,7 @@ compiles in.
 Deno 2.9 loads those built files through the import map in `deno.json`.
 `node:sqlite` in `@velocitron/journal/node` runs on that Deno.
 `deno run --no-lock -A tools/deno_smoke.mjs` checks engine, cel, runtime,
-petrinet, and both journal entries after `pnpm build`.
+petrinet, the net digest, and both journal entries after `pnpm build`.
 
 ## Feedback and contributions
 

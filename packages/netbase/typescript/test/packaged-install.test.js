@@ -9,10 +9,11 @@ import { fileURLToPath } from "node:url";
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../../..");
 const codegenRoot = resolve(packageRoot, "../../codegen/typescript");
+const vizRoot = resolve(packageRoot, "../../viz/typescript");
 
 const checkSource = `
 import { createRequire } from "node:module";
-import { SYNTH_HANDLER, VelocitronNet } from "@velocitron/netbase";
+import { HashMismatch, SYNTH_HANDLER, VelocitronNet, netSha256 } from "@velocitron/netbase";
 
 const require = createRequire(import.meta.url);
 for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/runtime"]) {
@@ -24,6 +25,17 @@ for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/runti
   }
 }
 if (SYNTH_HANDLER !== "velocitron:synth:") throw new Error("prefix");
+const digest = netSha256({
+  name: "move",
+  places: [{name: "src", accepts: ["job"]}],
+  transitions: [{name: "move"}],
+  arcs: [
+    {from: {place: "src"}, to: {transition: "move"}, consume: {type: "job", mode: "consume", weight: 1}},
+  ],
+});
+if (!/^[0-9a-f]{64}$/.test(digest)) throw new Error("digest");
+const mismatch = new HashMismatch("regenerate");
+if (mismatch.name !== "HashMismatch" || mismatch.message !== "regenerate") throw new Error("mismatch");
 try {
   new VelocitronNet();
   throw new Error("constructed");
@@ -81,6 +93,7 @@ test("an npm pack install names the gap without the implementation", () => {
   // given: packed tarballs of this package and the codegen prefix it re-exports
   const dir = mkdtempSync(join(tmpdir(), "velocitron-netbase-"));
   const codegen = pack(codegenRoot, dir);
+  const viz = pack(vizRoot, dir);
   const packed = pack(packageRoot, dir);
   writeFileSync(
     join(dir, "package.json"),
@@ -91,6 +104,7 @@ test("an npm pack install names the gap without the implementation", () => {
       dependencies: {
         "@velocitron/codegen": `file:${codegen}`,
         "@velocitron/netbase": `file:${packed}`,
+        "@velocitron/viz": `file:${viz}`,
       },
     }),
   );

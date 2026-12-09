@@ -7,14 +7,26 @@
  * ADR 0058 leaves a TypeScript runtime off the roadmap. The Python package
  * is `velocitron_netbase`.
  *
- * `SYNTH_HANDLER` is the synthesized-handler prefix, re-exported from
- * `@velocitron/codegen` so this seam and the generator share one spelling.
- * `net_sha256`, `net_document`, `canonical_net_json`, and `HashMismatch`
- * stay on the Python package: this module does not hash a net. It does not
- * import `@velocitron/core`.
+ * `SYNTH_HANDLER`, `netDocument`, `canonicalNetJson`, and `netSha256` are
+ * re-exported from `@velocitron/codegen`, which defines them.
+ * `HashMismatch` is the digest gate. This module does not import
+ * `@velocitron/core`.
  */
 
-export { SYNTH_HANDLER } from "@velocitron/codegen";
+export {
+  SYNTH_HANDLER,
+  canonicalNetJson,
+  netDocument,
+  netSha256,
+} from "@velocitron/codegen";
+
+/** The net's canonical hash differs from `SOURCE_SHA256`. */
+export class HashMismatch extends Error {
+  constructor(message?: string) {
+    super(message);
+    this.name = "HashMismatch";
+  }
+}
 
 export class NetbaseUnavailableError extends Error {
   constructor() {

@@ -3,6 +3,10 @@
 # same edges in `velocitronGitDependencies`, and prepare vendors them when
 # this file is not the installer.
 packageExtensions:
+  "@velocitron/codegen":
+    dependencies:
+      "@velocitron/engine": "workspace:*"
+      "@velocitron/viz": "workspace:*"
   "@velocitron/journal":
     dependencies:
       "@velocitron/engine": "workspace:*"

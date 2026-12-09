@@ -17,9 +17,12 @@ workloads.
 ## What this package does
 
 `SYNTH_HANDLER` is the prefix `velocitron:synth:`. `REFINED_AWAY` is the
-string `RefinedAway`. `generateModule` and `generateComposition` are the
-TypeScript names of the Python functions. Both raise
-`CodegenUnavailableError`.
+string `RefinedAway`. `netDocument`, `canonicalNetJson`, and `netSha256`
+turn a parsed net into the same canonical document, pretty JSON, and
+sha256 hex digest as Python `net_document`, `canonical_net_json`, and
+`net_sha256`. `netSha256` is synchronous. `generateModule` and
+`generateComposition` are the TypeScript names of the Python functions.
+Both raise `CodegenUnavailableError`.
 
 This package does not emit a module. The Python generator writes a class
 that extends `velocitron.netbase.VelocitronNet` (the umbrella re-export of
@@ -31,7 +34,8 @@ TypeScript side reads a proof report and does not explore a net.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/codegen test` does that build. A git
-install runs the `prepare` script, which is the same build.
+install runs the `prepare` script, which compiles this package and vendors
+`@velocitron/engine` and `@velocitron/viz`.
 
 `python3 tools/codegen_package.py check` fails if the umbrella grows a
 generator back.
@@ -46,7 +50,8 @@ marker and does not emit a module.
 
 Replace `<ref>` with a commit, tag, or branch. These snippets describe the
 intended consumer shape. They are not a claim that a particular ref is
-published. They point at this repository.
+published. They point at this repository. `prepare` compiles the Velocitron
+packages this one imports, from this same commit, into `dist/vendor`.
 
 pnpm:
 
@@ -82,10 +87,15 @@ npm, with a full 40-character commit:
 too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
-import {SYNTH_HANDLER, generateModule} from "@velocitron/codegen";
+import {SYNTH_HANDLER, generateModule, netSha256} from "@velocitron/codegen";
+import type {Net} from "@velocitron/engine";
 
 export function prefix(): string {
   return SYNTH_HANDLER;
+}
+
+export function digest(net: Net): string {
+  return netSha256(net);
 }
 
 export function emit(): never {

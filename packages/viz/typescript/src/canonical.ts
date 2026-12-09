@@ -1,9 +1,10 @@
 /**
- * RFC 8785 JSON for token labels.
+ * RFC 8785 JSON for token labels and the net digest.
  *
- * This is a port of the primitive renderer in `velocitron.dsl.api`. Object
- * members sort by UTF-16 code units. It does not compile CEL or load
- * documents.
+ * This is a port of `velocitron_viz.render_canonical_json`. Object members
+ * sort by UTF-16 code units. An `indent` changes whitespace only: two spaces
+ * per level, a space after each colon, and newlines around members. Arrays
+ * keep semantic order. It does not compile CEL or load documents.
  */
 
 import type {JsonValue, ReadonlyJsonObject} from "./schema/types.js";
@@ -47,8 +48,12 @@ function splitExponent(rendered: string): [string, string | undefined] {
   return [rendered.slice(0, index), rendered.slice(index + 1)];
 }
 
-export function renderCanonicalJson(value: JsonValue): string {
-  const render = (item: JsonValue): string => {
+export function renderCanonicalJson(value: JsonValue, indent?: number): string {
+  if (indent !== undefined && (!Number.isInteger(indent) || indent < 0)) {
+    throw new Error("indent must be nonnegative");
+  }
+
+  const render = (item: JsonValue, level: number): string => {
     if (item === null) return "null";
     if (item === true) return "true";
     if (item === false) return "false";
@@ -62,27 +67,38 @@ export function renderCanonicalJson(value: JsonValue): string {
     if (typeof item === "string") return jsonString(item);
     if (Array.isArray(item)) {
       if (item.length === 0) return "[]";
-      return `[${item.map((child) => render(child)).join(",")}]`;
+      const values = item.map((child) => render(child, level + 1));
+      if (indent === undefined) return `[${values.join(",")}]`;
+      const padding = " ".repeat(indent * (level + 1));
+      const closing = " ".repeat(indent * level);
+      return `[\n${padding}${values.join(`,\n${padding}`)}\n${closing}]`;
     }
     if (!isJsonObject(item)) {
       throw new Error("JSON value is not an object");
     }
-    const keys = Object.keys(item).sort((left, right) => {
-      const a = utf16(left);
-      const b = utf16(right);
-      const count = Math.min(a.length, b.length);
-      for (let index = 0; index < count; index += 1) {
-        const delta = a[index]! - b[index]!;
-        if (delta !== 0) return delta;
-      }
-      return a.length - b.length;
-    });
+    const keys = Object.keys(item).sort(compareUtf16);
     if (keys.length === 0) return "{}";
-    return `{${keys
-      .map((key) => `${jsonString(key)}:${render(item[key]!)}`)
-      .join(",")}}`;
+    const separator = indent === undefined ? ":" : ": ";
+    const members = keys.map(
+      (key) => `${jsonString(key)}${separator}${render(item[key]!, level + 1)}`,
+    );
+    if (indent === undefined) return `{${members.join(",")}}`;
+    const padding = " ".repeat(indent * (level + 1));
+    const closing = " ".repeat(indent * level);
+    return `{\n${padding}${members.join(`,\n${padding}`)}\n${closing}}`;
   };
-  return render(value);
+  return render(value, 0);
+}
+
+function compareUtf16(left: string, right: string): number {
+  const a = utf16(left);
+  const b = utf16(right);
+  const count = Math.min(a.length, b.length);
+  for (let index = 0; index < count; index += 1) {
+    const delta = a[index]! - b[index]!;
+    if (delta !== 0) return delta;
+  }
+  return a.length - b.length;
 }
 
 function isJsonObject(value: JsonValue): value is ReadonlyJsonObject {
