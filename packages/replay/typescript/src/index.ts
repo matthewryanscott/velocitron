@@ -1,70 +1,28 @@
 /**
- * The TypeScript name of the Python tape-replay driver.
+ * Replay a recorded engine run from a journal tape.
  *
- * `ReplayCursor`, `ReplayBase`, and `replayRun` match
- * `velocitron_replay.ReplayCursor`, `ReplayBase`, and `replay_run`.
- * Constructing them, or calling `replayRun`, raises
- * `ReplayUnavailableError`. The driver subclasses `VelocitronNet` and calls
- * `Engine.fire`. ADR 0058 leaves a TypeScript runtime off the roadmap. The
- * Python package is `velocitron_replay`.
+ * `ReplayCursor` snapshots the records and tells trace, injection, firing,
+ * and net revision apart by their keys. `ReplayBase` answers handlers,
+ * guards, and predicates from that tape. `replayRun` re-injects recorded
+ * injections, aligns each attempt to the tape, and fires through the
+ * TypeScript `Engine`. Strict mode is the default.
  *
- * `ReplayOrderError`, `ReplayNetMismatch`, `Divergence`, and `ReplayResult`
- * are the same gap: this module does not walk a tape. It does not import
- * `@velocitron/core`.
+ * Python `ReplayBase` subclasses `VelocitronNet`. This package does not.
+ * Callers pass the `HandlerRegistry` the engine should use. `replayRun`
+ * registers the tape handlers on it. `VelocitronNet`, `Registration`, and
+ * `handlerSpec` stay in `@velocitron/netbase` and still throw.
+ *
+ * This package does not import a retired umbrella.
  */
 
-export class ReplayUnavailableError extends Error {
-  constructor() {
-    super(
-      "TypeScript has no tape replay. Replay a journal with velocitron_replay (Python).",
-    );
-    this.name = "ReplayUnavailableError";
-  }
-}
-
-/** Python `ReplayCursor`. Constructing it raises. */
-export class ReplayCursor {
-  constructor() {
-    throw new ReplayUnavailableError();
-  }
-}
-
-/** Python `ReplayBase`. Constructing it raises. */
-export class ReplayBase {
-  constructor() {
-    throw new ReplayUnavailableError();
-  }
-}
-
-/** Python `ReplayOrderError`. Constructing it raises. */
-export class ReplayOrderError {
-  constructor() {
-    throw new ReplayUnavailableError();
-  }
-}
-
-/** Python `ReplayNetMismatch`. Constructing it raises. */
-export class ReplayNetMismatch {
-  constructor() {
-    throw new ReplayUnavailableError();
-  }
-}
-
-/** Python `Divergence`. Constructing it raises. */
-export class Divergence {
-  constructor() {
-    throw new ReplayUnavailableError();
-  }
-}
-
-/** Python `ReplayResult`. Constructing it raises. */
-export class ReplayResult {
-  constructor() {
-    throw new ReplayUnavailableError();
-  }
-}
-
-/** Python `replay_run`. This package does not drive `Engine.fire`. */
-export function replayRun(): never {
-  throw new ReplayUnavailableError();
-}
+export {ReplayBase, type ReplayLive} from "./base.js";
+export {ReplayCursor, type JournalSnapshot, type TapeAnswer} from "./cursor.js";
+export {
+  Divergence,
+  ReplayNetMismatch,
+  ReplayOrderError,
+  ReplayResult,
+  type DivergenceKind,
+  type ReplayMode,
+} from "./result.js";
+export {replayRun, type ReplayRunOptions} from "./run.js";

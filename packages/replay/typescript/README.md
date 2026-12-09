@@ -1,7 +1,7 @@
 # `@velocitron/replay`
 
-Name the Velocitron tape-replay seam. The Python distribution name is
-`velocitron-replay` (import `velocitron_replay`).
+Replay a recorded standalone run from a journal tape. The Python distribution
+name is `velocitron-replay` (import `velocitron_replay`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -10,24 +10,37 @@ installs still resolve it. Downstream projects depend on a git revision of
 `matthewryanscott/velocitron` and the
 `packages/replay/typescript` subdirectory.
 
-Version 0.1.0 is alpha software. The marker may change without notice.
+Version 0.1.0 is alpha software. The replay contract may change without notice.
 Support is best-effort. Do not use Velocitron for production or sensitive
 workloads.
 
 ## What this package does
 
-`ReplayCursor`, `ReplayBase`, `ReplayOrderError`, `ReplayNetMismatch`,
-`Divergence`, `ReplayResult`, and `replayRun` raise `ReplayUnavailableError`.
+`ReplayCursor` snapshots journal records and tells trace, injection, firing,
+and net revision apart by their keys. `ReplayBase` answers transition
+handlers, guards, and predicates from that tape. `replayRun` re-injects the
+recorded arrivals and fires through `@velocitron/engine`. Strict mode is the
+default: an order break raises `ReplayOrderError`, and a recorded net
+revision whose digest differs raises `ReplayNetMismatch` before the first
+step. Compare mode returns the first `Divergence` on `ReplayResult` and stops.
+A guard or predicate probe with no taped answer and no live function still
+raises `ReplayOrderError` in compare mode. The engine's predicate seam counts
+a thrown predicate as false, matching Python, so that raise is visible on
+`ReplayBase` and on a guard during `replayRun`.
 
-This package does not read a journal, subclass `VelocitronNet`, or call
-`Engine.fire`. The Python driver does that with `velocitron_journal`,
-`velocitron_netbase`, and `velocitron_engine`. Porting it would be a second
-runtime. ADR 0058 leaves TypeScript codegen, and a TypeScript replay driver,
-off the roadmap.
+`ReplayBase` does not subclass `VelocitronNet`. Callers pass a
+`HandlerRegistry`. `replayRun` registers the tape handlers on it and stamps
+`velocitron:synth:<transition>` on handlerless transitions before the digest
+check, which is what Python registration records. ADR 0058 leaves TypeScript
+codegen off the roadmap.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/replay test` does that build. A git
-install runs the `prepare` script, which is the same build.
+install runs the `prepare` script, which compiles this package and vendors
+`@velocitron/cel`, `@velocitron/engine`, `@velocitron/netbase`, and
+`@velocitron/petrinet`. A workspace install does not wait on those packages,
+because that wait holds a script slot they need. `pnpm test` and `pnpm build`
+compile this package after they exist.
 
 `python3 tools/replay_package.py check` fails if the umbrella grows a
 `ReplayCursor` class back.
@@ -35,8 +48,7 @@ install runs the `prepare` script, which is the same build.
 ## What stays in the language implementations
 
 `velocitron.replay` re-exports the Python package. Generated modules still
-import that name. `@velocitron/core` re-exports this marker and does not
-replay a tape.
+import that name. This package does not import a retired umbrella.
 
 ## Install from a git subdirectory
 
@@ -78,15 +90,11 @@ npm, with a full 40-character commit:
 too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
-import {ReplayCursor, replayRun} from "@velocitron/replay";
+import {HandlerRegistry} from "@velocitron/engine";
+import {ReplayBase, ReplayCursor, replayRun} from "@velocitron/replay";
 
-export function cursor(): never {
-  return new ReplayCursor() as never;
-}
-
-export function run(): never {
-  return replayRun();
-}
+const cursor = ReplayCursor.fromJournal(journal);
+const result = replayRun(net, new ReplayBase(cursor), new HandlerRegistry(), cursor);
 ```
 
 ## License

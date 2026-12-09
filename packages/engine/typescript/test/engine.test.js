@@ -262,6 +262,30 @@ describe("reserve, probe, and enablement", () => {
     assert.equal(explanation.viable.length, 1);
     assert.equal(explanation.binding, null);
   });
+
+  it("lets a ReplayOrderError out of a guard and degrades any other guard error", () => {
+    // given: one guard that raises the replay ordering error, and one that raises otherwise
+    const ordering = new Error("out of order");
+    ordering.name = "ReplayOrderError";
+    const net = ordersNet();
+    const marking = {orders: [{type: "order", data: {id: 1}}]};
+    const replayRegistry = new HandlerRegistry();
+    replayRegistry.registerGuard("count", () => {
+      throw ordering;
+    });
+    const otherRegistry = new HandlerRegistry();
+    otherRegistry.registerGuard("count", () => {
+      throw new Error("impure");
+    });
+
+    // when: enablement asks each guard
+    const replayEngine = new Engine(replayRegistry, {celAdapter: adapter});
+    const otherEngine = new Engine(otherRegistry, {celAdapter: adapter});
+
+    // then: the ordering error propagates, and the other error is not enabled
+    assert.throws(() => replayEngine.enabledTransitions(net, marking), (error) => error === ordering);
+    assert.deepEqual(otherEngine.enabledTransitions(net, marking), []);
+  });
 });
 
 describe("advance time, symbolic outputs, and handler trace", () => {

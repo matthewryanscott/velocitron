@@ -776,6 +776,10 @@ export class Engine {
             firingContext: context,
           }) === true;
         } catch (error) {
+          // Replay's own ordering error is not a guard failure. Python
+          // re-raises an exception whose type name is ReplayOrderError so
+          // it leaves the firing without becoming a failed record.
+          if (error instanceof Error && error.name === "ReplayOrderError") throw error;
           // An impure guard that raises degrades to not-enabled, symmetric
           // with a predicate handler's runtime error and an unresolved guard
           // ref. Never a runtime crash. (ADR 0002; D9.) The trace still

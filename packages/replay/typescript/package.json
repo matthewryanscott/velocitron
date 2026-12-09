@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "description": "Names the tape-replay seam. Does not replay a journal. The driver is the Python package.",
+  "description": "Replays a recorded engine run from a journal tape for a standalone net.",
   "devDependencies": {
     "@types/node": "24.10.1",
     "typescript": "7.0.2"
@@ -21,6 +21,7 @@
   "files": [
     "dist",
     "LICENSE",
+    "prepare.mjs",
     "README.md"
   ],
   "homepage": "https://github.com/matthewryanscott/velocitron",
@@ -34,11 +35,17 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
+    "prepare": "node prepare.mjs",
     "test": "tsc -p tsconfig.build.json && node --test test/*.test.js",
     "typecheck": "tsc -p tsconfig.build.json && tsc -p tsconfig.json --noEmit"
   },
   "sideEffects": false,
   "type": "module",
+  "velocitronGitDependencies": {
+    "@velocitron/cel": "../../cel/typescript",
+    "@velocitron/engine": "../../engine/typescript",
+    "@velocitron/netbase": "../../netbase/typescript",
+    "@velocitron/petrinet": "../../petrinet/typescript"
+  },
   "version": "0.1.0"
 }

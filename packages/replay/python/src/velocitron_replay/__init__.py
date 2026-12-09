@@ -5,7 +5,7 @@ answers handler calls from that tape and subclasses
 :class:`velocitron_netbase.VelocitronNet`. :func:`replay_run` injects the
 recorded arrivals and lets the engine fire between them.
 
-The TypeScript package names this seam and does not replay a tape.
+The TypeScript package replays a standalone tape under the same names.
 ``velocitron_replay`` re-exports these names so generated ``Replay<Net>``
 modules keep loading. This package does not import ``velocitron``.
 """
