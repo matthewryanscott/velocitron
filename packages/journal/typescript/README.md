@@ -16,21 +16,52 @@ workloads.
 
 ## What this package does
 
-The package root is browser-safe:
+The package root is browser-safe. It does not import a Node builtin.
 
-- `InMemoryJournal` appends firing, deposit-violation, and injection records
-  on one sequence stream.
+- `InMemoryJournal` appends firing, deposit-violation, injection, trace,
+  runtime, and net-revision records on one sequence stream.
+- `IndexedDbJournal` stores the same channels in IndexedDB. IndexedDB is the
+  browser log because a row is `(instance, seq, kind, payload)`, the sqlite
+  shape, and because a synchronous Origin Private File System handle exists
+  only in a worker. The engine calls `recordFiring` inline, so the adapter
+  buffers and the caller flushes.
 - `replayRecords` / `replayEvents` rebuild a marking from those records. A
   completed firing consumes only `mode: "consume"` inputs. An injection
   appends, or replaces when its kind is `update`. Failed firings, traces,
-  and net revisions do nothing. No handler runs.
+  runtime events, and net revisions do nothing. No handler runs.
+
+### IndexedDB durability
+
+`openIndexedDbJournal({databaseName, instance})` opens the database, loads
+the committed rows for that instance, and continues `sequence` after the
+highest committed seq. `record*` is then synchronous. It returns after the
+record is visible from `records()`, including rows `flush()` has not
+committed. `records()` returns fresh copies: the payload plus the channel
+`kind`, `sequence`, and `recorded_at`. That `kind` overwrites an injection's
+own `inject` / `update`, matching `DurableJournal.records()`.
+
+`flush()` resolves when every record accepted before that call has committed
+(the IndexedDB transaction's `oncomplete`). Records accepted while a flush
+is in flight stay buffered. A rejected flush leaves the failed batch buffered
+so the caller can retry. `close()` flushes, then closes the connection.
+
+Unflushed rows are dropped if the page goes away before `flush()` resolves.
+Open the same `databaseName` and `instance` to read what did commit.
+`readIndexedDbEvents` returns those rows as `StoredEvent`s for
+`replayEvents`, and it keeps an injection's own `kind`. `knownIndexedDbInstances`
+lists instances that have a committed row. One writer per instance: a second
+opener does not see rows the first writer has not flushed.
+
+Pass `indexedDB` to use a host other than `globalThis.indexedDB`. A host
+without IndexedDB fails at `ready()`, not at import.
 
 `@velocitron/journal/node` is the Node entry:
 
 - `DurableJournal`, `openDatabase`, `readEvents`, and `knownInstances` use
-  `node:sqlite`.
-- `JsonlJournal` buffers the same channels, plus trace, runtime, and net
-  revision, and flushes a timestamped `.jsonl` file.
+  `node:sqlite`. Sqlite commits each record inside `record*`. It has no
+  `recordRuntime` hook.
+- `JsonlJournal` buffers the same channels as the browser journals, including
+  trace, runtime, and net revision, and flushes a timestamped `.jsonl` file.
 
 `@velocitron/engine` supplies the record and net types. This package does
 not depend on a CEL adapter.
@@ -96,6 +127,23 @@ import {InMemoryJournal, replayRecords, type Net} from "@velocitron/journal";
 
 export function folded(net: Net, journal: InMemoryJournal) {
   return replayRecords(net, journal.records);
+}
+```
+
+IndexedDB, after the engine has fired:
+
+```typescript
+import {openIndexedDbJournal, readIndexedDbEvents, replayEvents, type Net} from "@velocitron/journal";
+
+export async function durable(net: Net) {
+  const journal = await openIndexedDbJournal({databaseName: "lane", instance: "lane-1"});
+  await journal.flush();
+  const marking = replayEvents(net, await readIndexedDbEvents({
+    databaseName: "lane",
+    instance: "lane-1",
+  }));
+  await journal.close();
+  return marking;
 }
 ```
 

@@ -214,6 +214,12 @@ describe("Engine computed produce fallback (ADR 0023)", () => {
       error: expect.objectContaining({type: "DepositViolation"}),
     }));
     expect(result.record.error?.message).toContain('produce cel into "counter"');
-    expect(journal.records).toEqual([{...result.record, sequence: 0}]);
+    expect(journal.records.filter((record) => !("event" in record))).toEqual([
+      {...result.record, sequence: 2},
+    ]);
+    expect(journal.records.flatMap((record) => ("event" in record ? [record.event] : []))).toEqual([
+      "handler_started",
+      "handler_returned",
+    ]);
   });
 });

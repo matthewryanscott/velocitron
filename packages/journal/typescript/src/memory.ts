@@ -2,21 +2,28 @@ import type {
   FiringRecord,
   InjectionRecord,
   Journal,
-  JournalRecord,
-  SequencedJournalRecord,
 } from "@velocitron/engine";
+
+/**
+ * One accepted record. `sequence` is this journal's monotonic id.
+ * Firing, injection, trace, runtime, and net-revision records share it.
+ */
+export type MemoryJournalRecord = Readonly<Record<string, unknown>> & {
+  readonly sequence: number;
+};
 
 /** Browser-safe journal with one monotonic stream across every record channel. */
 export class InMemoryJournal implements Journal {
-  readonly #records: SequencedJournalRecord[] = [];
+  readonly #records: MemoryJournalRecord[] = [];
   #sequence = 0;
 
-  get records(): readonly SequencedJournalRecord[] {
+  get records(): readonly MemoryJournalRecord[] {
     return this.#records;
   }
 
-  #append(record: JournalRecord): void {
-    this.#records.push(Object.freeze({...record, sequence: this.#sequence}));
+  #append(record: object): void {
+    const stored: MemoryJournalRecord = Object.freeze({...record, sequence: this.#sequence});
+    this.#records.push(stored);
     this.#sequence += 1;
   }
 
@@ -30,5 +37,17 @@ export class InMemoryJournal implements Journal {
 
   recordInjection(record: InjectionRecord): void {
     this.#append(record);
+  }
+
+  recordTrace(record: Readonly<Record<string, unknown>>): void {
+    this.#append(record);
+  }
+
+  recordRuntime(record: Readonly<Record<string, unknown>>): void {
+    this.#append(record);
+  }
+
+  recordNetRevision(netDocument: Readonly<Record<string, unknown>>): void {
+    this.#append(netDocument);
   }
 }

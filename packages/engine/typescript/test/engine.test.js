@@ -327,6 +327,49 @@ describe("advance time, symbolic outputs, and handler trace", () => {
     assert.equal(events.find((record) => record.transition === "move").metadata.maturedBy, undefined);
   });
 
+  it("forwards trace, runtime, and net-revision hooks through the advance stamp", () => {
+    // given: a journal with the optional hooks, and a handler that uses them while advance is stamping
+    const seen = [];
+    const journal = {
+      recordFiring: (record) => seen.push(["firing", record.metadata.maturedBy]),
+      recordDepositViolation: () => {},
+      recordInjection: () => {},
+      recordTrace: (record) => seen.push(["trace", record.event]),
+      recordRuntime: (record) => seen.push(["runtime", record.detail]),
+      recordNetRevision: (document) => seen.push(["revision", document.name]),
+    };
+    let engine;
+    const registry = new HandlerRegistry();
+    registry.registerTransition("move", (input) => {
+      engine.journal.recordRuntime({detail: "late"});
+      engine.journal.recordNetRevision({name: "move"});
+      return {
+        status: "completed",
+        outputTokens: {dst: input.inputTokens.src},
+        error: null,
+        metadata: {},
+      };
+    });
+    engine = new Engine(registry, {celAdapter: adapter, journal});
+    const net = {
+      ...moveNet(),
+      places: [...moveNet().places, {name: "clock", accepts: ["clock"]}],
+    };
+
+    // when: timed advance wraps the journal
+    engine.advance(net, {src: [{type: "job", data: {id: 1}}]}, {
+      time: {place: "clock", token: {type: "clock", data: {now: 1}}},
+      attempt: 4,
+    });
+
+    // then: the wrapper stamped the firing and the optional hooks still reached the journal
+    assert.equal(seen.find((item) => item[0] === "firing")[1], "move/@inject/clock/4");
+    assert.equal(seen.some((item) => item[0] === "trace" && item[1] === "handler_started"), true);
+    assert.equal(seen.some((item) => item[0] === "runtime" && item[1] === "late"), true);
+    assert.equal(seen.some((item) => item[0] === "revision" && item[1] === "move"), true);
+    assert.equal(engine.journal, journal);
+  });
+
   it("carries a consumed token through symbolic advance and skips what it cannot determine", () => {
     // given: a handlerless move, and a second net whose two consumed colors cannot carry
     const engine = new Engine(new HandlerRegistry(), {celAdapter: adapter});

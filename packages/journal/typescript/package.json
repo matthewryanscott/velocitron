@@ -6,6 +6,7 @@
   "description": "Appends, reads, and replays Velocitron journal records. Does not fire a net or run the async runtime.",
   "devDependencies": {
     "@types/node": "24.10.1",
+    "fake-indexeddb": "6.2.9",
     "typescript": "7.0.2"
   },
   "engines": {

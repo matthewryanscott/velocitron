@@ -28,7 +28,12 @@ When a new package lands:
 There is no umbrella layer. A package imports another package only when
 `allow` names it.
 `journal` may import `engine` because a stored record and a replayed marking
-use the engine's record and net types. `merge` and `viz` may import `engine`
+use the engine's record and net types. The TypeScript browser entry
+(`@velocitron/journal`) is `InMemoryJournal` and `IndexedDbJournal`. Sqlite
+and JSONL stay on `@velocitron/journal/node`. The browser-seam audit walks
+that entry and the other browser entries, and it fails when a `node:` import
+reaches one. The allow-list is unchanged: the IndexedDB adapter does not
+import another package. `merge` and `viz` may import `engine`
 because a merged or drawn net is the engine's net type in Python. `petrinet`
 may import `spec`, `ir`, `grammar`, `cel`, `dsl`, `engine`, `merge`, and `viz`: compiling a `.petrinet` document lowers
 through `dsl`, resolves contribution IR, compiles CEL, and closes through

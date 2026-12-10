@@ -34,12 +34,11 @@ from velocitron_runtime import Engine
 
 
 class CausalJournal:
-    """The three causal channels, matching TypeScript's InMemoryJournal.
+    """Firing, deposit-violation, and injection records.
 
-    JsonlJournal also implements record_trace. Engine.fire then writes
-    handler_started and handler_returned into the same sequence stream, so
-    a firing's sequence counts those trace records. The TypeScript journal
-    has no trace hook, and the scenario's expected sequences assume that.
+    TypeScript InMemoryJournal also stores traces on that sequence stream.
+    This comparison checks the causal records the scenario numbers. Trace
+    records are omitted, and so is the journal sequence those traces shift.
     """
 
     def __init__(self):
@@ -170,6 +169,12 @@ function nonempty(marking) {
   return Object.fromEntries(Object.entries(marking).filter(([, tokens]) => tokens.length > 0));
 }
 
+function causalJournal(records) {
+  return records
+    .filter((record) => record.event === undefined)
+    .map(({sequence, ...rest}) => rest);
+}
+
 function pythonTrace(name) {
   return JSON.parse(execFileSync(PYTHON, [
     "-c",
@@ -224,17 +229,17 @@ describe("shared contrived cross-language parity", () => {
 
       // then: every observable field matches; timestamps are the one exact exclusion
       // Bite: this compares enabled sets, selected bindings, every post marking,
-      // complete FiringRecords, deposited tokens, errors/status, and journal sequence.
-      expect(typescript).toEqual(python);
+      // complete FiringRecords, deposited tokens, errors/status, and causal journal order.
+      expect({...typescript, journal: causalJournal(typescript.journal)}).toEqual({
+        ...python,
+        journal: causalJournal(python.journal),
+      });
       expect(nonempty(typescript.finalMarking)).toEqual(scenario.expectedFinalMarking);
-      expect(typescript.journal.map(({transition, status, sequence}) => ({
+      expect(causalJournal(typescript.journal).map(({transition, status}) => ({
         transition,
         status,
-        sequence,
-      }))).toEqual(scenario.expectedFiringSequence.map((expected, sequence) => ({
-        ...expected,
-        sequence,
-      })));
+      }))).toEqual(scenario.expectedFiringSequence);
+      expect(typescript.journal.some((record) => record.event === "handler_started")).toBe(true);
     });
   }
 });

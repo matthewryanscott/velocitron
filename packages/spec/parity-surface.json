@@ -426,19 +426,11 @@
         },
         {
           "python": "TraceEvent",
-          "waive": {
-            "reason": "TypeScript does not name the trace-event union. The browser journal also drops trace records.",
-            "issue": 37,
-            "adr": "0058"
-          }
+          "typescript": "TraceEvent"
         },
         {
           "python": "TraceJournal",
-          "waive": {
-            "reason": "TypeScript has no TraceJournal protocol. InMemoryJournal does not record trace.",
-            "issue": 37,
-            "adr": "0058"
-          }
+          "typescript": "TraceJournal"
         }
       ]
     },

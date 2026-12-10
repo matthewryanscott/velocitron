@@ -2055,11 +2055,17 @@ function traceError(error: unknown): HandlerError {
   return {type: "Error", message: String(error)};
 }
 
+const OPTIONAL_JOURNAL_HOOKS = ["recordTrace", "recordRuntime", "recordNetRevision"] as const;
+
 function stampingJournal(
   journal: Journal,
   stamp: (metadata: ReadonlyJsonObject) => ReadonlyJsonObject,
 ): Journal {
-  const wrapped: Journal & Partial<TraceJournal> = {
+  // Optional hooks are not part of `Journal`. Advance wraps the journal only
+  // to stamp `maturedBy` onto firing metadata. Forward any hook the caller
+  // attached so a trace, runtime, or net-revision record written during
+  // advance still reaches that journal. A journal without the hook is unchanged.
+  const wrapped: Journal & Record<string, unknown> = {
     recordFiring: (record) => journal.recordFiring({...record, metadata: stamp(record.metadata)}),
     recordDepositViolation: (record) => journal.recordDepositViolation({
       ...record,
@@ -2067,9 +2073,14 @@ function stampingJournal(
     }),
     recordInjection: (record) => journal.recordInjection(record),
   };
-  const recordTrace = (journal as Journal & Partial<TraceJournal>).recordTrace;
-  if (typeof recordTrace === "function") {
-    wrapped.recordTrace = (record) => recordTrace.call(journal, record);
+  const source = journal as Journal & Record<string, unknown>;
+  for (const name of OPTIONAL_JOURNAL_HOOKS) {
+    const hook = source[name];
+    if (typeof hook !== "function") continue;
+    const call = hook as (this: unknown, record: unknown) => void;
+    wrapped[name] = (record: unknown) => {
+      call.call(journal, record);
+    };
   }
   return wrapped;
 }

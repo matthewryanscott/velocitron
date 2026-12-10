@@ -201,9 +201,14 @@ describe("timed transitions", () => {
     // then: bigint-backed CEL arithmetic normalizes maturity, and injection precedes firing
     expect(maturities).toEqual([{transition: "expire", clock: "clock", at: 20}]);
     expect(finalMarking).toEqual({clock: [token("clock", {now: 25})], jobs: []});
-    expect(journal.records.map((record) => record.sequence)).toEqual([0, 1]);
-    expect(journal.records[0]).toEqual(expect.objectContaining({kind: "update", attempt: 9}));
-    expect(journal.records[1]).toEqual(expect.objectContaining({transition: "expire", attempt: 0}));
+    const causal = journal.records.filter((record) => !("event" in record));
+    expect(causal.map((record) => record.sequence)).toEqual([0, 3]);
+    expect(causal[0]).toEqual(expect.objectContaining({kind: "update", attempt: 9}));
+    expect(causal[1]).toEqual(expect.objectContaining({transition: "expire", attempt: 0}));
+    expect(journal.records.flatMap((record) => ("event" in record ? [record.event] : []))).toEqual([
+      "handler_started",
+      "handler_returned",
+    ]);
   });
 
   it("requires an exact boolean timer condition and skips invalid maturity results", () => {

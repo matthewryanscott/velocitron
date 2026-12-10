@@ -62,6 +62,12 @@ class _ReleaseChecksTool(Protocol):
         *,
         suffixes: tuple[str, ...] = (".js",),
     ) -> dict[str, int]: ...
+    def _audit_listed_browser_packages(
+        self,
+        root: Path,
+        node_builtins: set[str],
+        packages: tuple[dict[str, Any], ...] | None = None,
+    ) -> dict[str, int]: ...
     def _audit_source_browser_seam(self, *, node: str) -> dict[str, int]: ...
     def main(self) -> int: ...
     def _wrong_repository_identities(self, content: bytes) -> list[str]: ...
@@ -567,11 +573,76 @@ def test_browser_audit_scans_typescript_suffix_for_source_tree(tmp_path: Path) -
     assert counts == {"package": 1}
 
 
-def test_source_tree_browser_seam_audit_targets_source_roots(
+_BROWSER_BUILTINS = {"fs", "path", "url", "sqlite"}
+
+
+def _browser_package(
+    name: str,
+    *,
+    include: list[str],
+    browser_entries: list[str],
+    node_only: list[str],
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "directory": name,
+        "include": include,
+        "browserEntries": browser_entries,
+        "nodeOnly": node_only,
+    }
+
+
+def test_source_tree_browser_seam_audit_covers_split_packages() -> None:
+    # given: the manifest's browser entries and Node-only allowlist
+    # when: the auditor classifies the source tree without Node's live builtin list
+    counts = _TOOL._audit_listed_browser_packages(  # pyright: ignore[reportPrivateUsage]
+        _REPOSITORY_ROOT,
+        _BROWSER_BUILTINS,
+    )
+
+    # then: journal, viz, grammar, ir, play, and play-check are covered
+    assert set(counts) == {
+        "@velocitron/cel",
+        "@velocitron/dsl",
+        "@velocitron/engine",
+        "@velocitron/merge",
+        "@velocitron/petrinet",
+        "@velocitron/runtime",
+        "@velocitron/analysis",
+        "@velocitron/properties",
+        "@velocitron/explain",
+        "@velocitron/equiv",
+        "@velocitron/codegen",
+        "@velocitron/netbase",
+        "@velocitron/replay",
+        "@velocitron/cli",
+        "@velocitron/journal",
+        "@velocitron/viz",
+        "@velocitron/grammar",
+        "@velocitron/ir",
+        "@velocitron/play",
+        "@velocitron/play-check",
+    }
+    assert counts["@velocitron/journal"] == 9
+    assert counts["@velocitron/ir"] == 1
+    assert counts["@velocitron/grammar"] == 4
+    assert counts["@velocitron/play"] == 6
+    assert counts["@velocitron/play-check"] == 6
+
+
+def test_source_tree_browser_seam_still_scans_the_cel_backend(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # given: the consolidated auditor is the only seam-audit implementation
+    # given: package classification is stubbed and the CEL library scan is observed
     audits: list[tuple[dict[str, Path], tuple[str, ...], set[str]]] = []
+
+    def fake_listed(
+        root: Path,
+        node_builtins: set[str],
+        packages: tuple[dict[str, Any], ...] | None = None,
+    ) -> dict[str, int]:
+        del root, node_builtins, packages
+        return {"@velocitron/journal": 9}
 
     def fake_audit(
         package_roots: dict[str, Path],
@@ -592,111 +663,109 @@ def test_source_tree_browser_seam_audit_targets_source_roots(
         assert command[:3] == ["node", "--input-type=module", "-e"]
         return json.dumps(["fs"])
 
+    monkeypatch.setattr(
+        _RELEASE_CHECKS_MODULE, "_audit_listed_browser_packages", fake_listed
+    )
     monkeypatch.setattr(_RELEASE_CHECKS_MODULE, "_audit_browser_seam", fake_audit)
     monkeypatch.setattr(_RELEASE_CHECKS_MODULE, "_run", fake_run)
 
-    # when: the source-tree lifetime point runs the consolidated auditor
+    # when: the source-tree audit runs
     counts = _TOOL._audit_source_browser_seam(  # pyright: ignore[reportPrivateUsage]
         node="node"
     )
 
-    # then: it audits the leaf packages and the CEL backend
-    assert set(counts) == {
-        "@velocitron/cel",
-        "@velocitron/dsl",
-        "@velocitron/engine",
-        "@velocitron/merge",
-        "@velocitron/petrinet",
-        "@velocitron/runtime",
-        "@velocitron/analysis",
-        "@velocitron/properties",
-        "@velocitron/explain",
-        "@velocitron/equiv",
-        "@velocitron/codegen",
-        "@velocitron/netbase",
-        "@velocitron/replay",
-        "@velocitron/cli",
-        "@marcbachmann/cel-js",
-    }
+    # then: the installed CEL backend is still scanned as a whole library
+    assert counts["@velocitron/journal"] == 9
+    assert counts["@marcbachmann/cel-js"] == 1
     package_roots, suffixes, node_builtins = audits[0]
     assert suffixes == (".js", ".ts")
     assert node_builtins == {"fs"}
-    assert package_roots["@velocitron/cel"].parts[-3:] == (
-        "cel",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/dsl"].parts[-3:] == (
-        "dsl",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/engine"].parts[-3:] == (
-        "engine",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/merge"].parts[-3:] == (
-        "merge",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/petrinet"].parts[-3:] == (
-        "petrinet",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/runtime"].parts[-3:] == (
-        "runtime",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/analysis"].parts[-3:] == (
-        "analysis",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/properties"].parts[-3:] == (
-        "properties",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/explain"].parts[-3:] == (
-        "explain",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/equiv"].parts[-3:] == (
-        "equiv",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/codegen"].parts[-3:] == (
-        "codegen",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/netbase"].parts[-3:] == (
-        "netbase",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/replay"].parts[-3:] == (
-        "replay",
-        "typescript",
-        "src",
-    )
-    assert package_roots["@velocitron/cli"].parts[-3:] == (
-        "cli",
-        "typescript",
-        "src",
-    )
     assert package_roots["@marcbachmann/cel-js"].parts[-4:] == (
         "node_modules",
         "@marcbachmann",
         "cel-js",
         "lib",
     )
+
+
+def test_browser_seam_rejects_a_node_import_that_reaches_an_entry(
+    tmp_path: Path,
+) -> None:
+    # given: a browser entry that imports an allowlisted Node module
+    package = tmp_path / "widget"
+    source = package / "src"
+    source.mkdir(parents=True)
+    (source / "store.ts").write_text(
+        'import {readFileSync} from "node:fs";\nexport const read = readFileSync;\n',
+        encoding="utf-8",
+    )
+    (source / "index.ts").write_text(
+        'export {read} from "./store.js";\n',
+        encoding="utf-8",
+    )
+    spec = _browser_package(
+        "widget",
+        include=["src/**/*.ts"],
+        browser_entries=["src/index.ts"],
+        node_only=["src/store.ts"],
+    )
+
+    # when/then: the entry is rejected even though the Node file is allowlisted
+    with pytest.raises(
+        _TOOL.ReleaseCheckError, match="Node import reaching widget/src/index.ts"
+    ):
+        _TOOL._audit_listed_browser_packages(  # pyright: ignore[reportPrivateUsage]
+            tmp_path,
+            _BROWSER_BUILTINS,
+            (spec,),
+        )
+
+
+def test_browser_seam_rejects_an_unlisted_node_module(tmp_path: Path) -> None:
+    # given: a Node builtin import that the allowlist does not name
+    package = tmp_path / "widget"
+    source = package / "src"
+    source.mkdir(parents=True)
+    (source / "index.ts").write_text(
+        'import {readFileSync} from "node:fs";\nexport const read = readFileSync;\n',
+        encoding="utf-8",
+    )
+    spec = _browser_package(
+        "widget",
+        include=["src/**/*.ts"],
+        browser_entries=["src/index.ts"],
+        node_only=[],
+    )
+
+    # when/then: the browser file is scanned and the import is rejected
+    with pytest.raises(_TOOL.ReleaseCheckError, match="Node protocol import"):
+        _TOOL._audit_listed_browser_packages(  # pyright: ignore[reportPrivateUsage]
+            tmp_path,
+            _BROWSER_BUILTINS,
+            (spec,),
+        )
+
+
+def test_browser_seam_rejects_a_stale_node_allowlist(tmp_path: Path) -> None:
+    # given: an allowlisted file that no longer imports Node
+    package = tmp_path / "widget"
+    source = package / "src"
+    source.mkdir(parents=True)
+    (source / "index.ts").write_text("export const answer = 1;\n", encoding="utf-8")
+    spec = _browser_package(
+        "widget",
+        include=["src/**/*.ts"],
+        browser_entries=[],
+        node_only=["src/index.ts"],
+    )
+
+    # when/then: the allowlist has to match the import graph
+    with pytest.raises(_TOOL.ReleaseCheckError, match="allowlisted but not tainted"):
+        _TOOL._audit_listed_browser_packages(  # pyright: ignore[reportPrivateUsage]
+            tmp_path,
+            _BROWSER_BUILTINS,
+            (spec,),
+        )
 
 
 def test_source_browser_seam_cli_mode_without_release_flags(

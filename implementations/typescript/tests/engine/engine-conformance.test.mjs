@@ -33,11 +33,6 @@ function slug(relative) {
 }
 
 const PROBES = {
-  "memory-journal-drops-trace": () => {
-    const journal = new InMemoryJournal();
-    expect(journal.recordTrace).toBeUndefined();
-    expect(journal.recordNetRevision).toBeUndefined();
-  },
   "cel-mixed-literal": () => {
     const python = execFileSync(PYTHON, ["-c", `
 from velocitron_cel import get_default_adapter
@@ -111,6 +106,26 @@ describe("engine conformance walks", () => {
       return;
     }
     throw new Error(`${name} has an unknown waiver kind ${waiver.kind}`);
+  });
+});
+
+describe("in-memory journal keeps optional records", () => {
+  it("stores trace, net revision, and runtime records on one sequence", () => {
+    // given: an empty memory journal
+    const journal = new InMemoryJournal();
+
+    // when: the optional channels are used
+    journal.recordTrace({event: "handler_started", firingId: "lane/move/0"});
+    journal.recordNetRevision({name: "lane"});
+    journal.recordRuntime({event: "source_failed", detail: "down"});
+
+    // then: they are kept, in arrival order
+    expect(journal.records.map((record) => record.sequence)).toEqual([0, 1, 2]);
+    expect(journal.records.map((record) => record.event ?? record.name)).toEqual([
+      "handler_started",
+      "lane",
+      "source_failed",
+    ]);
   });
 });
 
