@@ -1,0 +1,2070 @@
+{
+  "note": "Cases for the Python CEL backends and the TypeScript adapter. data, when present, is JSON text so each language parses numbers itself. expect is the contract. A waive names a backend that still differs, with the result it produces. The test fails when a waived backend starts returning expect, so the waiver has to come out.",
+  "rows": [
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1 == 1.0",
+      "id": "eq-int-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "1 != 1.0",
+      "id": "ne-int-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1u == 1.0",
+      "id": "eq-uint-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "1u != 1.0",
+      "id": "ne-uint-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1 == 1u",
+      "id": "eq-int-uint"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "1 != 1u",
+      "id": "ne-int-uint"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1.0 == 1u",
+      "id": "eq-double-uint"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "-0.0 == 0",
+      "id": "eq-negzero-int"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "-0.0 == 0.0",
+      "id": "eq-negzero-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "-0.0 == 0u",
+      "id": "eq-negzero-uint"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "0 == -0.0",
+      "id": "eq-int-negzero"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "double('NaN') == double('NaN')",
+      "id": "eq-nan"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "double('NaN') != double('NaN')",
+      "id": "ne-nan"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "double('NaN') == 1",
+      "id": "eq-nan-int"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "1 == double('NaN')",
+      "id": "eq-int-nan"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "double('NaN') in [double('NaN')]",
+      "id": "in-nan-list"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "-1 == 1u",
+      "id": "eq-neg-one-uint"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "-1 == 18446744073709551615u",
+      "id": "eq-neg-uint-max"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "-1 < 0u",
+      "id": "lt-neg-uint"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1 < 1.5",
+      "id": "lt-int-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1 <= 1u",
+      "id": "le-int-uint"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "2.0 > 1u",
+      "id": "gt-double-uint"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "9007199254740992 == 9007199254740992.0",
+      "id": "eq-exact-2-53"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "9007199254740993 == 9007199254740992.0",
+      "id": "eq-lossy-2-53"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "9007199254740994 == 9007199254740994.0",
+      "id": "eq-lossy-2-53-even"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "9223372036854775807 == 9223372036854775808.0",
+      "id": "eq-lossy-int64"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "-9223372036854775808 == -9223372036854775808.0",
+      "id": "eq-int64-min-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "18446744073709551615u == 18446744073709551615.0",
+      "id": "eq-uint64-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "9007199254740993 > 9007199254740992.0",
+      "id": "order-above-2-53",
+      "waive": {
+        "typescript": {
+          "reason": "TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first.",
+          "result": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "9223372036854775807 < 9223372036854775808.0",
+      "id": "order-int64-max-lt",
+      "waive": {
+        "typescript": {
+          "reason": "TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first.",
+          "result": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "9223372036854775807 >= 9223372036854775808.0",
+      "id": "order-int64-max-ge",
+      "waive": {
+        "typescript": {
+          "reason": "TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first.",
+          "result": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "18446744073709551615u < 18446744073709551616.0",
+      "id": "order-uint64-max-lt",
+      "waive": {
+        "typescript": {
+          "reason": "TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first.",
+          "result": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1 == 1.0 && true",
+      "id": "eq-and"
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "y"
+      },
+      "expr": "(1 == 1.0) ? 'y' : 'n'",
+      "id": "eq-ternary"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "dyn(1) == 1.0",
+      "id": "eq-dyn"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "size(\"abc\") == 3.0",
+      "id": "size-string-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "size([1]) == 1u",
+      "id": "size-list-uint"
+    },
+    {
+      "data": "{\"l\": [1]}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "size(l) == 1.0",
+      "id": "size-bound-double"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "[1] == [1.0]",
+      "id": "eq-list-int-double",
+      "waive": {
+        "typescript": {
+          "reason": "Registering list<int> == list<double> makes [[1]] == [[1]] and [['a']] == [['a']] overlap cel-js's generic list equality and throw. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "[1] != [1.0]",
+      "id": "ne-list-int-double",
+      "waive": {
+        "typescript": {
+          "reason": "Registering list<int> == list<double> makes [[1]] == [[1]] and [['a']] == [['a']] overlap cel-js's generic list equality and throw. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "[1] == [1u]",
+      "id": "eq-list-int-uint",
+      "waive": {
+        "typescript": {
+          "reason": "Registering list<int> == list<double> makes [[1]] == [[1]] and [['a']] == [['a']] overlap cel-js's generic list equality and throw. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "[9007199254740993] == [9007199254740992.0]",
+      "id": "eq-list-lossy",
+      "waive": {
+        "typescript": {
+          "reason": "Registering list<int> == list<double> makes [[1]] == [[1]] and [['a']] == [['a']] overlap cel-js's generic list equality and throw. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1.0 in [1, 2]",
+      "id": "in-double-list",
+      "waive": {
+        "typescript": {
+          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1u in [1.0]",
+      "id": "in-uint-list-double",
+      "waive": {
+        "typescript": {
+          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "1.5 in [1, 2]",
+      "id": "in-double-list-miss",
+      "waive": {
+        "typescript": {
+          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "-0.0 in [0]",
+      "id": "in-negzero",
+      "waive": {
+        "typescript": {
+          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "0 in [-0.0]",
+      "id": "in-zero-negzero",
+      "waive": {
+        "typescript": {
+          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "3u in [1, 2, 3]",
+      "id": "in-uint-list-int",
+      "waive": {
+        "typescript": {
+          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "3.0 in [1, 2, 3]",
+      "id": "in-double-list-int",
+      "waive": {
+        "typescript": {
+          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "[1.0, 2.0, 3] == [1u, 2, 3u]",
+      "id": "eq-list-three-types",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js compares this mixed list and returns false. Python compares the numbers.",
+          "result": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "[[1]] == [[1.0]]",
+      "id": "eq-nested-list",
+      "waive": {
+        "typescript": {
+          "reason": "A nested list of mixed numbers is not registered. Registering it makes [[1]] == [[1]] overlap cel-js's generic list equality.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "{'k': 1} == {'k': 1.0}",
+      "id": "eq-map-number-values",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "{1: 'a'} == {1u: 'a'}",
+      "id": "eq-map-int-uint",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "{1: 'a'} != {1u: 'b'}",
+      "id": "ne-map-int-uint",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "{1: 1.0, 2u: 3u} == {1u: 1, 2: 3.0}",
+      "id": "eq-map-mixed-pairs",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js compares this mixed map and returns false. Python compares the numbers.",
+          "result": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "{1: 'a', 2u: 'b'} == {2: 'b', 1u: 'a'}",
+      "id": "eq-map-key-order"
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "{'k': {1: 'a'}} == {'k': {1u: 'a'}}",
+      "id": "eq-nested-map",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "[{1: 'a'}] == [{1u: 'a'}]",
+      "id": "eq-list-of-maps",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "a"
+      },
+      "expr": "{1: 'a'}[1u]",
+      "id": "index-uint"
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "a"
+      },
+      "expr": "{1: 'a'}[1.0]",
+      "id": "index-double"
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "a"
+      },
+      "expr": "{1u: 'a'}[1]",
+      "id": "index-int-on-uint"
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "a"
+      },
+      "expr": "{0: 'a'}[-0.0]",
+      "id": "index-negzero"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "{1: 'a'}[2]",
+      "id": "index-miss"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "[1, 2, 3][1.0]",
+      "id": "index-list-double",
+      "waive": {
+        "cpp": {
+          "reason": "The C++ backend indexes a list with a double. An index has to be an int or a uint.",
+          "result": {
+            "kind": "int",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1u in {1: 'a'}",
+      "id": "in-uint-map",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1.0 in {1: 'a'}",
+      "id": "in-double-map",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "1 in {1u: 'a'}",
+      "id": "in-int-uint-map",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "2.0 in {1: 'a'}",
+      "id": "in-double-map-miss",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "double('NaN') in {1: 'a'}",
+      "id": "in-nan-map",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "-0.0 in {0: 'a', 1u: 'b'}",
+      "id": "in-negzero-map"
+    },
+    {
+      "data": "{\"x\": 1}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "x == 1.0",
+      "id": "var-eq-double"
+    },
+    {
+      "data": "{\"x\": 1, \"y\": 1.0}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "x == y",
+      "id": "var-eq-pair"
+    },
+    {
+      "data": "{\"x\": 1}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "[x] == [1.0]",
+      "id": "var-list"
+    },
+    {
+      "data": "{\"x\": 1}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "x in [1.0, 2.0]",
+      "id": "var-in-doubles"
+    },
+    {
+      "data": "{\"qty\": 1.0}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "qty == 1",
+      "id": "json-eq-integral"
+    },
+    {
+      "data": "{\"x\": 1.0}",
+      "expect": {
+        "kind": "double",
+        "value": 1
+      },
+      "expr": "x",
+      "id": "json-value",
+      "waive": {
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
+          "result": {
+            "kind": "int",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 1e2}",
+      "expect": {
+        "kind": "double",
+        "value": 100
+      },
+      "expr": "x",
+      "id": "json-value-exponent",
+      "waive": {
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
+          "result": {
+            "kind": "int",
+            "value": 100
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 1.5}",
+      "expect": {
+        "kind": "double",
+        "value": 1.5
+      },
+      "expr": "x",
+      "id": "json-value-fraction"
+    },
+    {
+      "data": "{\"x\": 1.0}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "type(x) == double",
+      "id": "json-type-is-double",
+      "waive": {
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
+          "result": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 1.0}",
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "type(x) == int",
+      "id": "json-type-is-int",
+      "waive": {
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
+          "result": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 1}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "type(x) == int",
+      "id": "json-type-whole"
+    },
+    {
+      "data": "{\"x\": 1.5}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "type(x) == double",
+      "id": "json-type-fraction"
+    },
+    {
+      "data": "{\"x\": 1.0}",
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "x + 1",
+      "id": "json-plus-one",
+      "waive": {
+        "celpy": {
+          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
+          "result": {
+            "kind": "double",
+            "value": 2
+          }
+        },
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
+          "result": {
+            "kind": "int",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 5.0}",
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "x / 2",
+      "id": "json-div-two",
+      "waive": {
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int. Both operands are ints, so this is truncating division.",
+          "result": {
+            "kind": "int",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"m\": {\"a\": 1, \"b\": 2.0}}",
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "m.a + m.b",
+      "id": "json-fields-plus",
+      "waive": {
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
+          "result": {
+            "kind": "int",
+            "value": 3
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"l\": [1, 2.0]}",
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "l[1] + 1",
+      "id": "json-list-plus",
+      "waive": {
+        "celpy": {
+          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
+          "result": {
+            "kind": "double",
+            "value": 3
+          }
+        },
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
+          "result": {
+            "kind": "int",
+            "value": 3
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"l\": [1, 2.0]}",
+      "expect": {
+        "kind": "int",
+        "value": 2
+      },
+      "expr": "l[0] + 1",
+      "id": "json-list-whole-plus"
+    },
+    {
+      "data": "{\"x\": 1.0}",
+      "expect": {
+        "kind": "double",
+        "value": 2
+      },
+      "expr": "x + 1.0",
+      "id": "json-plus-double-literal",
+      "waive": {
+        "typescript": {
+          "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int. The addition is then int + double, which is an error.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 1.5}",
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "x + 1",
+      "id": "json-plus-fraction",
+      "waive": {
+        "celpy": {
+          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
+          "result": {
+            "kind": "double",
+            "value": 2.5
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 1}",
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "x + 1.0",
+      "id": "json-var-plus-double"
+    },
+    {
+      "data": "{\"m\": {\"1\": \"a\"}, \"k\": 1}",
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "m[k]",
+      "id": "json-string-key",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js finds a JSON string key when the index is an int of the same digits.",
+          "result": {
+            "kind": "string",
+            "value": "a"
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 1}",
+      "expect": {
+        "kind": "double",
+        "value": 2
+      },
+      "expr": "double(x) + 1.0",
+      "id": "idiom-double-plus"
+    },
+    {
+      "data": "{\"x\": 1.0}",
+      "expect": {
+        "kind": "int",
+        "value": 2
+      },
+      "expr": "int(x) + 1",
+      "id": "idiom-int-plus"
+    },
+    {
+      "data": "{\"x\": 3}",
+      "expect": {
+        "kind": "double",
+        "value": 3
+      },
+      "expr": "double(x)",
+      "id": "idiom-double-of-int"
+    },
+    {
+      "data": "{\"x\": 3.9}",
+      "expect": {
+        "kind": "int",
+        "value": 3
+      },
+      "expr": "int(x)",
+      "id": "idiom-int-of-double"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1 + 1.0",
+      "id": "add-int-double"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1.0 + 1",
+      "id": "add-double-int",
+      "waive": {
+        "celpy": {
+          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
+          "result": {
+            "kind": "double",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1u + 1",
+      "id": "add-uint-int",
+      "waive": {
+        "celpy": {
+          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
+          "result": {
+            "kind": "int",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1 + 1u",
+      "id": "add-int-uint",
+      "waive": {
+        "celpy": {
+          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
+          "result": {
+            "kind": "int",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * 1.5",
+      "id": "mul-int-double"
+    },
+    {
+      "data": "{\"x\": 3}",
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "x * 1.0",
+      "id": "mul-var-double"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 3
+      },
+      "expr": "7 / 2",
+      "id": "div-int"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": -3
+      },
+      "expr": "-7 / 2",
+      "id": "div-int-neg"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 1
+      },
+      "expr": "7 % 3",
+      "id": "mod-int"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": -1
+      },
+      "expr": "-7 % 3",
+      "id": "mod-int-neg"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 1
+      },
+      "expr": "7 % -3",
+      "id": "mod-int-neg-divisor"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": 3.5
+      },
+      "expr": "7.0 / 2.0",
+      "id": "div-double"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 3
+      },
+      "expr": "7u / 2u",
+      "id": "div-uint"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1 / 0",
+      "id": "div-int-zero"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1 % 0",
+      "id": "mod-int-zero"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1u / 0u",
+      "id": "div-uint-zero"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1u % 0u",
+      "id": "mod-uint-zero"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": "inf"
+      },
+      "expr": "1.0 / 0.0",
+      "id": "div-double-zero",
+      "waive": {
+        "typescript": {
+          "reason": "Infinity and NaN are not JSON, so the adapter rejects them.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": "-inf"
+      },
+      "expr": "-1.0 / 0.0",
+      "id": "div-double-neg-zero",
+      "waive": {
+        "celpy": {
+          "reason": "celpy returns +inf for -1.0 / 0.0.",
+          "result": {
+            "kind": "double",
+            "value": "inf"
+          }
+        },
+        "typescript": {
+          "reason": "Infinity and NaN are not JSON, so the adapter rejects them.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": "nan"
+      },
+      "expr": "0.0 / 0.0",
+      "id": "div-double-nan",
+      "waive": {
+        "celpy": {
+          "reason": "celpy returns +inf for 0.0 / 0.0.",
+          "result": {
+            "kind": "double",
+            "value": "inf"
+          }
+        },
+        "typescript": {
+          "reason": "Infinity and NaN are not JSON, so the adapter rejects them.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "bool",
+        "value": false
+      },
+      "expr": "double('NaN') < 1",
+      "id": "order-nan",
+      "waive": {
+        "celpy": {
+          "reason": "celpy errors when a NaN is ordered. The conformance result is false.",
+          "result": {
+            "kind": "error"
+          }
+        },
+        "rust": {
+          "reason": "The Rust backend errors when a NaN is ordered. The conformance result is false.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "9223372036854775807 + 1",
+      "id": "add-int64-overflow"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "9223372036854775807 * 2",
+      "id": "mul-int64-overflow"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "-9223372036854775808 - 1",
+      "id": "sub-int64-underflow"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "-(-9223372036854775808)",
+      "id": "neg-int64-min",
+      "waive": {
+        "rust": {
+          "reason": "The Rust backend returns the minimum int64 when that value is negated.",
+          "result": {
+            "kind": "int",
+            "value": "-9223372036854775808"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "-9223372036854775808 / -1",
+      "id": "div-int64-min"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "-9223372036854775808 % -1",
+      "id": "mod-int64-min",
+      "waive": {
+        "celpy": {
+          "reason": "celpy returns 0 for the minimum int64 modulo -1.",
+          "result": {
+            "kind": "int",
+            "value": 0
+          }
+        },
+        "typescript": {
+          "reason": "cel-js returns 0 for the minimum int64 modulo -1.",
+          "result": {
+            "kind": "int",
+            "value": 0
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "18446744073709551615u + 1u",
+      "id": "add-uint64-overflow"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "0u - 1u",
+      "id": "sub-uint-zero"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "9223372036854775808",
+      "id": "literal-past-int64"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "0x8000000000000000",
+      "id": "literal-hex-past-int64"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "18446744073709551616u",
+      "id": "literal-uint-past"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "-1u",
+      "id": "neg-uint"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": "9007199254740993"
+      },
+      "expr": "9007199254740992 + 1",
+      "id": "add-past-safe-literal",
+      "waive": {
+        "typescript": {
+          "reason": "The result is outside +/- (2^53-1). TypeScript rejects it instead of returning a rounded number.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": "9007199254740993"
+      },
+      "expr": "9007199254740993",
+      "id": "literal-past-safe",
+      "waive": {
+        "typescript": {
+          "reason": "The result is outside +/- (2^53-1). TypeScript rejects it instead of returning a rounded number.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": "18446744073709551615"
+      },
+      "expr": "18446744073709551615u",
+      "id": "literal-uint64-max",
+      "waive": {
+        "typescript": {
+          "reason": "The result is outside +/- (2^53-1). TypeScript rejects it instead of returning a rounded number.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": -9007199254740991}",
+      "expect": {
+        "kind": "int",
+        "value": "-9007199254740990"
+      },
+      "expr": "x + 1",
+      "id": "json-add-safe-min"
+    },
+    {
+      "data": "{\"x\": 9007199254740991}",
+      "expect": {
+        "kind": "int",
+        "value": "9007199254740992"
+      },
+      "expr": "x + 1",
+      "id": "json-add-safe-max",
+      "waive": {
+        "typescript": {
+          "reason": "The result is outside +/- (2^53-1). TypeScript rejects it instead of returning a rounded number.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 9007199254740992}",
+      "expect": {
+        "kind": "int",
+        "value": "9007199254740993"
+      },
+      "expr": "x + 1",
+      "id": "json-add-past-safe",
+      "waive": {
+        "typescript": {
+          "reason": "The context holds an integer outside +/- (2^53-1). TypeScript rejects the whole context before the expression runs.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"x\": 9223372036854775807}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "x == 9223372036854775807",
+      "id": "json-eq-int64-max",
+      "waive": {
+        "typescript": {
+          "reason": "The context holds an integer outside +/- (2^53-1). TypeScript rejects the whole context before the expression runs.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "data": "{\"big\": 12345678901234567890}",
+      "expect": {
+        "kind": "bool",
+        "value": true
+      },
+      "expr": "true",
+      "id": "json-unread-huge",
+      "waive": {
+        "celpy": {
+          "reason": "celpy's json_to_cel raises ValueError for an integer it cannot hold, including one the expression does not read.",
+          "result": {
+            "kind": "raised",
+            "value": "ValueError"
+          }
+        },
+        "typescript": {
+          "reason": "The context holds an integer outside +/- (2^53-1). TypeScript rejects the whole context before the expression runs.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": "9007199254740992"
+      },
+      "expr": "double(9007199254740993)",
+      "id": "convert-double-unsafe",
+      "waive": {
+        "typescript": {
+          "reason": "The result is outside +/- (2^53-1). TypeScript rejects it instead of returning a rounded number.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 255
+      },
+      "expr": "0xFF",
+      "id": "literal-hex"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 255
+      },
+      "expr": "0xFFu",
+      "id": "literal-hex-uint"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": 1000
+      },
+      "expr": "1e3",
+      "id": "literal-exp"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": 1000
+      },
+      "expr": "1E3",
+      "id": "literal-exp-upper"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": 0.001
+      },
+      "expr": "1e-3",
+      "id": "literal-exp-neg"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": 0.5
+      },
+      "expr": ".5",
+      "id": "literal-dot-five",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js rejects a leading-dot double literal.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1.",
+      "id": "literal-trailing-dot",
+      "waive": {
+        "celpy": {
+          "reason": "celpy accepts a trailing dot on a number. The literal is invalid.",
+          "result": {
+            "kind": "double",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1e400",
+      "id": "literal-overflow-double",
+      "waive": {
+        "celpy": {
+          "reason": "celpy turns an out-of-range double literal into inf.",
+          "result": {
+            "kind": "double",
+            "value": "inf"
+          }
+        },
+        "cpp": {
+          "reason": "The C++ backend turns an out-of-range double literal into inf.",
+          "result": {
+            "kind": "double",
+            "value": "inf"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 10
+      },
+      "expr": "010",
+      "id": "literal-octal-looking"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 1
+      },
+      "expr": "1u",
+      "id": "literal-uint"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 1
+      },
+      "expr": "1U",
+      "id": "literal-uint-upper"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 1
+      },
+      "expr": "int(1u)",
+      "id": "int-of-uint"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 2
+      },
+      "expr": "int(2.9)",
+      "id": "int-trunc"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": -2
+      },
+      "expr": "int(-2.9)",
+      "id": "int-trunc-neg"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 2
+      },
+      "expr": "int(2.5)",
+      "id": "int-trunc-half"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int(1e19)",
+      "id": "int-overflow-double"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int(double('NaN'))",
+      "id": "int-nan"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 12
+      },
+      "expr": "int('12')",
+      "id": "int-string"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 0
+      },
+      "expr": "int('-0')",
+      "id": "int-string-negzero"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 5
+      },
+      "expr": "int('+5')",
+      "id": "int-string-plus"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int('')",
+      "id": "int-empty",
+      "waive": {
+        "typescript": {
+          "reason": "cel-js int('') returns 0.",
+          "result": {
+            "kind": "int",
+            "value": 0
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int(' 12')",
+      "id": "int-space",
+      "waive": {
+        "celpy": {
+          "reason": "celpy accepts a leading space in int().",
+          "result": {
+            "kind": "int",
+            "value": 12
+          }
+        },
+        "cpp": {
+          "reason": "The C++ backend accepts a leading space in int().",
+          "result": {
+            "kind": "int",
+            "value": 12
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int('0x10')",
+      "id": "int-hex",
+      "waive": {
+        "celpy": {
+          "reason": "celpy accepts a 0x prefix in int().",
+          "result": {
+            "kind": "int",
+            "value": 16
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int('1.5')",
+      "id": "int-fraction-string"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int('abc')",
+      "id": "int-bad-string"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int('9223372036854775808')",
+      "id": "int-string-overflow"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 5
+      },
+      "expr": "uint('5')",
+      "id": "uint-string"
+    },
+    {
+      "expect": {
+        "kind": "int",
+        "value": 5
+      },
+      "expr": "uint(5.9)",
+      "id": "uint-double"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "uint(-5)",
+      "id": "uint-neg"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "uint('-5')",
+      "id": "uint-neg-string"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "uint(1e20)",
+      "id": "uint-overflow"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": 1
+      },
+      "expr": "double(1)",
+      "id": "double-of-int"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": 1
+      },
+      "expr": "double(1u)",
+      "id": "double-of-uint"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": 1000
+      },
+      "expr": "double('1e3')",
+      "id": "double-string-exp"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "double(' 1.5')",
+      "id": "double-space",
+      "waive": {
+        "celpy": {
+          "reason": "celpy accepts a leading space in double().",
+          "result": {
+            "kind": "double",
+            "value": 1.5
+          }
+        },
+        "cpp": {
+          "reason": "The C++ backend accepts a leading space in double().",
+          "result": {
+            "kind": "double",
+            "value": 1.5
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "double('abc')",
+      "id": "double-bad"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "double('')",
+      "id": "double-empty"
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": "inf"
+      },
+      "expr": "double('inf')",
+      "id": "convert-double-inf",
+      "waive": {
+        "typescript": {
+          "reason": "Infinity and NaN are not JSON, so the adapter rejects them.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "double",
+        "value": "nan"
+      },
+      "expr": "double('NaN')",
+      "id": "convert-double-nan",
+      "waive": {
+        "typescript": {
+          "reason": "Infinity and NaN are not JSON, so the adapter rejects them.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "1"
+      },
+      "expr": "string(1)",
+      "id": "string-int"
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "true"
+      },
+      "expr": "string(true)",
+      "id": "string-bool",
+      "waive": {
+        "celpy": {
+          "reason": "celpy string(true) is True.",
+          "result": {
+            "kind": "string",
+            "value": "True"
+          }
+        },
+        "rust": {
+          "reason": "The Rust backend has no string conversion for bool.",
+          "result": {
+            "kind": "error"
+          }
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "123.456"
+      },
+      "expr": "string(123.456)",
+      "id": "string-pinned"
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "-0.0045"
+      },
+      "expr": "string(-4.5e-3)",
+      "id": "string-pinned-small"
+    }
+  ]
+}

@@ -12,14 +12,105 @@
     "sync-fire-trace",
     "symbolic-advance",
     "reserve-choose",
-    "explain-enablement"
+    "explain-enablement",
+    "cel-json-equality"
   ],
   "waived": [
     {
-      "feature": "cel-numeric",
+      "feature": "cel-json-number",
       "issue": 38,
-      "probe": "cel-mixed-literal",
-      "reason": "cel-js rejects mixed numeric literals such as 1 == 1.0 that the Python adapters accept. The walk uses token predicates both sides agree on and does not run the numeric table."
+      "reason": "A JSON number written 1.0 stays a double in Python and becomes the int 1 in TypeScript. Arithmetic and type() follow from that. Wrap the field in double() or int() when the type matters.",
+      "rows": [
+        "json-value",
+        "json-value-exponent",
+        "json-type-is-double",
+        "json-type-is-int",
+        "json-plus-one",
+        "json-div-two",
+        "json-fields-plus",
+        "json-list-plus",
+        "json-plus-double-literal",
+        "json-string-key"
+      ]
+    },
+    {
+      "feature": "cel-container-literal",
+      "issue": 38,
+      "reason": "Scalar mixed equality is registered. List equality is not: it makes [[1]] == [[1]] and [['a']] == [['a']] throw. List membership is not: it makes x in [1.0, 2.0] throw. Map operators cannot be registered because the signature contains a comma.",
+      "rows": [
+        "eq-list-int-double",
+        "ne-list-int-double",
+        "eq-list-int-uint",
+        "eq-list-lossy",
+        "in-double-list",
+        "in-uint-list-double",
+        "in-double-list-miss",
+        "in-negzero",
+        "in-zero-negzero",
+        "in-uint-list-int",
+        "in-double-list-int",
+        "eq-list-three-types",
+        "eq-nested-list",
+        "eq-map-number-values",
+        "eq-map-int-uint",
+        "ne-map-int-uint",
+        "eq-map-mixed-pairs",
+        "eq-nested-map",
+        "eq-list-of-maps",
+        "in-uint-map",
+        "in-double-map",
+        "in-int-uint-map",
+        "in-double-map-miss",
+        "in-nan-map"
+      ]
+    },
+    {
+      "feature": "cel-order-above-safe",
+      "issue": 38,
+      "reason": "Above 2^53, TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first. Equality uses that lossy conversion on both sides.",
+      "rows": [
+        "order-above-2-53",
+        "order-int64-max-lt",
+        "order-int64-max-ge",
+        "order-uint64-max-lt"
+      ]
+    },
+    {
+      "feature": "cel-nonfinite",
+      "issue": 38,
+      "reason": "TypeScript rejects inf and NaN because they are not JSON. Python returns them. celpy's sign for -1.0/0.0 and 0.0/0.0 is unchanged in this pass.",
+      "rows": [
+        "div-double-zero",
+        "div-double-neg-zero",
+        "div-double-nan",
+        "convert-double-inf",
+        "convert-double-nan"
+      ]
+    },
+    {
+      "feature": "cel-integer-range",
+      "issue": 38,
+      "reason": "The portable integer range for token data and CEL results is +/- (2^53-1). TypeScript rejects anything outside it. Python keeps the value when the backend can hold it.",
+      "rows": [
+        "mod-int64-min",
+        "add-past-safe-literal",
+        "literal-past-safe",
+        "literal-uint64-max",
+        "json-add-safe-max",
+        "json-add-past-safe",
+        "json-eq-int64-max",
+        "json-unread-huge",
+        "convert-double-unsafe"
+      ]
+    },
+    {
+      "feature": "cel-library-edge",
+      "issue": 38,
+      "reason": "cel-js returns 0 for int('') and rejects a leading-dot double. These are library edges, not the numeric contract.",
+      "rows": [
+        "literal-dot-five",
+        "int-empty"
+      ]
     }
   ]
 }

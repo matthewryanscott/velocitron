@@ -12,6 +12,6 @@ Changes, each marked at the top of the changed file:
 
 - `__init__.py`, `adapter.py`, `evaluation.py`: imports of `celpy` point at `velocitron_cel._vendor.celpy`.
 - `evaluation.py`: when `import re2` fails, `re2` is `velocitron_cel._re2_standin`, which is backed by Python's `re`.
-- `celtypes.py`: ordering and equality compare `int`, `uint`, and `double` across those types, as the CEL spec requires. Past 2^53 the comparison converts the integer to double, matching the CEL conformance `*_lossy_double` cases. Map lookup finds a key by that same equality, so a double index can select an int or uint key. Arithmetic still does not mix numeric types.
+- `celtypes.py`: ordering and equality compare `int`, `uint`, and `double` across those types, as the CEL spec requires. Past 2^53 the comparison converts the integer to double, matching the CEL conformance `*_lossy_double` cases. Map lookup finds a key by that same equality, so a double index can select an int or uint key. The arithmetic operators are unchanged. celpy still adds `1.0 + 1` and `1u + 1`. That is not the contract; `conformance/cel-numeric.json` waives those rows.
 
 To update: replace these files with the new release's, apply the same changes, and update the version here and the dependencies in `packages/cel/python/pyproject.toml` (cel-python's own, less `jmespath` and `pyyaml`) and ADR 0054. The umbrella depends on this package; it does not carry the tree.

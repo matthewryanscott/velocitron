@@ -381,7 +381,12 @@ def walk_document(
                 injection_attempt += 1
             elif op in {"symbolic", "explain", "reserve", "probe", "reservations"}:
                 observed = _observe(
-                    engine, net, marking, step, injection_attempt, _max_steps(case, step)
+                    engine,
+                    net,
+                    marking,
+                    step,
+                    injection_attempt,
+                    _max_steps(case, step),
                 )
                 if "marking" in observed:
                     marking = observed["marking"]
@@ -449,7 +454,10 @@ def _observe(
             clock = step["time"]
             time = (
                 clock["place"],
-                Token(type=clock["token"]["type"], data=dict(clock["token"].get("data") or {})),
+                Token(
+                    type=clock["token"]["type"],
+                    data=dict(clock["token"].get("data") or {}),
+                ),
             )
             attempt = injection_attempt
         outcome = engine.advance(
@@ -693,8 +701,17 @@ def feature_problems() -> list[str]:
             problems.append(f"waived feature {feature} needs an issue or an ADR")
         case_name = entry.get("case")
         probe = entry.get("probe")
-        if case_name is None and not (isinstance(probe, str) and probe.strip()):
-            problems.append(f"waived feature {feature} needs a case or a probe")
+        rows = entry.get("rows")
+        has_rows = (
+            isinstance(rows, list)
+            and len(rows) > 0
+            and all(isinstance(row_id, str) and row_id.strip() for row_id in rows)
+        )
+        has_probe = isinstance(probe, str) and bool(probe.strip())
+        if case_name is None and not has_probe and not has_rows:
+            problems.append(
+                f"waived feature {feature} needs a case, a probe, or numeric rows"
+            )
         if isinstance(case_name, str):
             case_path = _CORPUS / "cases" / case_name / "case.json"
             if not case_path.is_file():
@@ -731,6 +748,59 @@ def feature_problems() -> list[str]:
             problems.append(
                 f"{case_dir.name} waiver issue {issue} is not listed in features.json"
             )
+    problems.extend(_numeric_waiver_problems(waived))
+    return problems
+
+
+def _numeric_waiver_problems(waived: list[Any]) -> list[str]:
+    """Each remaining numeric difference names a table row, and each row is named."""
+    table_path = _CORPUS.parent / "cel-numeric.json"
+    if not table_path.is_file():
+        return ["cel-numeric.json is missing"]
+    document = _read(table_path)
+    rows = document.get("rows") if isinstance(document, dict) else None
+    if not isinstance(rows, list):
+        return ["cel-numeric.json needs rows"]
+    by_id: dict[str, Any] = {}
+    typescript: set[str] = set()
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+            return ["cel-numeric.json has a row without an id"]
+        by_id[row["id"]] = row
+        waive = row.get("waive") or {}
+        if isinstance(waive, dict) and "typescript" in waive:
+            typescript.add(row["id"])
+    problems: list[str] = []
+    named: list[str] = []
+    for entry in waived:
+        feature = entry.get("feature")
+        rows_named = entry.get("rows")
+        if not isinstance(rows_named, list):
+            continue
+        for row_id in rows_named:
+            if not isinstance(row_id, str):
+                continue
+            named.append(row_id)
+            row = by_id.get(row_id)
+            if row is None:
+                problems.append(
+                    f"waived feature {feature} names missing numeric row {row_id}"
+                )
+                continue
+            waive = row.get("waive") or {}
+            if not (isinstance(waive, dict) and "typescript" in waive):
+                problems.append(
+                    f"waived feature {feature} row {row_id} no longer differs "
+                    "in TypeScript; remove it"
+                )
+    if len(named) != len(set(named)):
+        problems.append("a numeric row is named by more than one waived feature")
+    missing = sorted(typescript - set(named))
+    if missing:
+        problems.append(
+            "TypeScript numeric differences with no waived feature: "
+            + ", ".join(missing)
+        )
     return problems
 
 

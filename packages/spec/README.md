@@ -21,8 +21,10 @@ for production or sensitive workloads.
   `petrinet-language.md`, `handler-contract.md`, `firing-semantics.md`,
   `properties.md`, `projection-adapter.md`, `play-language.md`, and
   `proofs.md`.
-- `conformance/petrinet/`, `conformance/play/` and `conformance/prove/` —
-  the shared conformance corpus (`prove/` holds the prover's progress line).
+- `conformance/petrinet/`, `conformance/play/`, `conformance/prove/`, and
+  `conformance/cel-numeric.json` — the shared conformance corpus (`prove/`
+  holds the prover's progress line; `cel-numeric.json` is the numeric CEL
+  cases both engines run).
 
 ## What stays outside this package
 

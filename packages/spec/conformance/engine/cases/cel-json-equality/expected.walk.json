@@ -1,0 +1,32 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {
+        "taken": [
+          {
+            "data": {
+              "qty": 1.0
+            },
+            "type": "item"
+          }
+        ]
+      },
+      "status": "completed",
+      "transition": "take"
+    }
+  ],
+  "final": {
+    "taken": [
+      {
+        "data": {
+          "qty": 1.0
+        },
+        "type": "item"
+      }
+    ]
+  },
+  "raised": null
+}

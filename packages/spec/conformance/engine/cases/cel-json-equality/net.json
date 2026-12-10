@@ -1,0 +1,50 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "predicate": {
+          "cel": "qty == 1"
+        },
+        "type": "item"
+      },
+      "from": {
+        "place": "shelf"
+      },
+      "to": {
+        "transition": "take"
+      }
+    },
+    {
+      "from": {
+        "transition": "take"
+      },
+      "produce": {
+        "destination": "taken",
+        "type": "item"
+      },
+      "to": {
+        "place": "taken"
+      }
+    }
+  ],
+  "name": "qty_eq",
+  "places": [
+    {
+      "accepts": [
+        "item"
+      ],
+      "name": "shelf"
+    },
+    {
+      "accepts": [
+        "item"
+      ],
+      "name": "taken"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "take"
+    }
+  ]
+}

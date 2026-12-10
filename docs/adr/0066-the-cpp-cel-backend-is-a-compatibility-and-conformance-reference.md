@@ -44,10 +44,12 @@ supported for production runs.
      evaluation, and `CelEvalError` normalization on every installed
      backend, including the C++ binding when the extra is present);
    - the numeric conformance table
+     `packages/spec/conformance/cel-numeric.json`, run by
      `test_every_backend_agrees_on_cross_type_numeric_equality` in
      `implementations/python/tests/test_cel_numeric.py`. Its expectations
      are the CEL conformance suite: `int`, `uint`, and `double` share one
-     number line, including the `*_lossy_double` cases.
+     number line, including the `*_lossy_double` cases. A row may waive one
+     backend, with the result that backend still produces.
 
    That job does not run the rest of the suite, `prove` parity, or
    arrivals. The core, Rust, and `all` jobs stay as they are. They select
