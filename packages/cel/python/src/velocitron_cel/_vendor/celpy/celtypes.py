@@ -553,21 +553,33 @@ def _ieee_div(left: float, right: float) -> float:
     return left / right
 
 
+def _is_cel_eval_error(value: Any) -> bool:
+    """An evaluation error carried as a value.
+
+    ``evaluation`` imports this module, so the error type is imported only
+    when an operator runs.
+    """
+    from velocitron_cel._vendor.celpy.evaluation import CELEvalError
+
+    return isinstance(value, CELEvalError)
+
+
 def _same_numeric_kind(method: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:
     """Keep ``+ - * / %`` inside one of int, uint, or double.
 
-    A different kind returns ``NotImplemented`` so the other operand can
-    answer. Two refusals are a type error. An error value on the right
-    still propagates through its reflected method.
+    Anything else is a type error, which stops Python from repeating a
+    string, list, or bytes value, or scaling a duration. An evaluation
+    error on the right is returned as ``NotImplemented`` so that error's
+    reflected method still runs: ``1 + (1/0)`` stays a division by zero.
     """
 
     @wraps(method)
     def guarded(self: Any, other: Any) -> Any:
-        if not (
-            issubclass(type(other), type(self)) or issubclass(type(self), type(other))
-        ):
+        if issubclass(type(other), type(self)) or issubclass(type(self), type(other)):
+            return method(self, other)
+        if _is_cel_eval_error(other):
             return NotImplemented
-        return method(self, other)
+        raise _mismatch(self, other)
 
     return guarded
 
@@ -590,7 +602,7 @@ class DoubleType(float):
             return super().__new__(cls, cast(float, source.get(StringType("value"))))
         elif isinstance(source, (str, StringType)):
             text = str(source)
-            if text == "" or text.strip() != text:
+            if text == "" or text.strip() != text or "_" in text:
                 raise ValueError(f"not a double: {text!r}")
             return super().__new__(cls, text)
         else:

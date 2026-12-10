@@ -13,8 +13,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
 # Modified by velocitron: imports point at velocitron_cel._vendor.celpy.
-# json_to_cel still raises ValueError; CelpyAdapter maps that to CelEvalError
-# (see VENDORED.md).
+# json_to_cel still raises ValueError or TypeError. The mapping to CelEvalError
+# is CelpyAdapter.eval in velocitron_cel, not this file (see VENDORED.md).
 
 """
 Adapters to convert some Python-native types into CEL structures.

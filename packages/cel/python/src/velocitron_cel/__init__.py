@@ -147,8 +147,9 @@ class CelpyAdapter(CelAdapter):
         # unaffected (json_to_cel is identity-equivalent there). Conversion is
         # per-key so the activation itself stays a plain str-keyed dict.
         # json_to_cel runs on every field before the expression, including
-        # one the expression does not read. An integer the bundled type
-        # cannot hold raises ValueError; that is CelEvalError here.
+        # one the expression does not read. ValueError and TypeError from
+        # that conversion, such as an integer outside int64 or bytes in
+        # the context, are CelEvalError here.
         try:
             activation = {
                 k: celpy.json_to_cel(v)  # pyright: ignore[reportUnknownMemberType, reportPrivateImportUsage]

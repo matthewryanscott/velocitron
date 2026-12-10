@@ -122,6 +122,21 @@ def test_numeric_kinds_compare_on_one_number_line() -> None:
         evaluate("1 == 'a'")
 
 
+def test_division_by_zero_passes_through_addition() -> None:
+    # given: a division by zero used as one side of an addition
+    adapter = CelpyAdapter()
+
+    def message(expr: str) -> str:
+        with pytest.raises(CelEvalError) as caught:
+            adapter.eval(adapter.compile(expr), {})
+        return str(caught.value)
+
+    # when: the sum is evaluated
+    # then: the failure names the division by zero
+    assert "divide by zero" in message("1 + (1/0)")
+    assert "divide by zero" in message("(1/0) + 1")
+
+
 def test_unread_huge_integer_raises_cel_eval_error() -> None:
     # given: a context holding an integer celpy cannot store, and an
     # expression that does not read it

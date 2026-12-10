@@ -1166,6 +1166,62 @@
       "expect": {
         "kind": "error"
       },
+      "expr": "'ab' * 2",
+      "id": "mul-string-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * 'ab'",
+      "id": "mul-int-string"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "'ab' * 2u",
+      "id": "mul-string-uint"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "[1, 2] * 2",
+      "id": "mul-list-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * [1, 2]",
+      "id": "mul-int-list"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "b'ab' * 2",
+      "id": "mul-bytes-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * b'ab'",
+      "id": "mul-int-bytes"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * duration('1h')",
+      "id": "mul-int-duration"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
       "expr": "2 * 1.5",
       "id": "mul-int-double"
     },
@@ -1239,6 +1295,13 @@
       },
       "expr": "1 / 0",
       "id": "div-int-zero"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1 + (1/0)",
+      "id": "add-after-div-zero"
     },
     {
       "expect": {
@@ -1790,6 +1853,13 @@
       "expect": {
         "kind": "error"
       },
+      "expr": "int('1_000')",
+      "id": "int-underscore"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
       "expr": "int('1.5')",
       "id": "int-fraction-string"
     },
@@ -1883,6 +1953,13 @@
           }
         }
       }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "double('1_0')",
+      "id": "double-underscore"
     },
     {
       "expect": {
