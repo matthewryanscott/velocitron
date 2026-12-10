@@ -62,6 +62,8 @@ without IndexedDB fails at `ready()`, not at import.
   `recordRuntime` hook.
 - `JsonlJournal` buffers the same channels as the browser journals, including
   trace, runtime, and net revision, and flushes a timestamped `.jsonl` file.
+  A new `JsonlJournal` does not read that file. Reopening a prefix starts
+  from an empty buffer. Reusing the same object keeps the buffer.
 
 `@velocitron/engine` supplies the record and net types. This package does
 not depend on a CEL adapter.

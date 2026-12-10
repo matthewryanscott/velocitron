@@ -202,7 +202,7 @@ A documented net structure solving a recurring coordination problem. The "cookie
 _Avoid_: template, recipe, example, snippet
 
 **Firing journal**:
-A durable, deterministic record of all firings. Enables replay: same net + same inputs + same handler results = same recorded attempt-record stream. Its numbered stream is an occurrence sequence of the net together with its environment (the **trajectory**, since injections are the environment's steps, not firings).
+A durable, deterministic record of all firings. Enables replay: same net + same inputs + same handler results = same recorded attempt-record stream. Its numbered stream is an occurrence sequence of the net together with its environment (the **trajectory**, since injections are the environment's steps, not firings). A Runtime built on a journal that already lists records continues its firing counter and its injection counter after the highest attempt those records used, so the next id stays new and a guard sees that continued attempt.
 _Avoid_: log, history, audit trail, event log
 
 **Side-effect triplet**:

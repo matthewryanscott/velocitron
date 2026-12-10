@@ -9,6 +9,7 @@
   "description": "Runs a Velocitron net asynchronously and evaluates intended waits. Does not store a journal or fire through Engine.fire.",
   "devDependencies": {
     "@types/node": "24.10.1",
+    "fake-indexeddb": "6.2.9",
     "typescript": "7.0.2"
   },
   "engines": {

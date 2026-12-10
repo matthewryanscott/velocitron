@@ -29,6 +29,17 @@ journal is optional. When one is attached, lifecycle events go through
 `record_runtime` and trace events through `record_trace` if the journal
 has those hooks.
 
+Firing ids stay `<net>/<transition>/<attempt>` and injection ids stay
+`<net>/@inject/<place>/<attempt>`. Built on a journal whose `records()`
+already lists rows, the firing counter and the injection counter each
+start one past the highest attempt those rows used. Guards and handlers
+see that continued number after a restart. A trace or runtime row with a
+`firingId` counts, so a reserved firing that never settled is not issued
+again. No journal, or a reader that lists nothing, still starts at 0.
+`JsonlJournal.flush` writes a new timestamped file and does not read
+older files, so a newly constructed `JsonlJournal` starts at 0. Reusing
+the same journal object continues the counters.
+
 `Engine` is `velocitron_engine.Engine` with `cel_adapter` defaulting to
 `get_default_adapter()`. Pass an adapter to select a backend. The firing
 core stays in `velocitron_engine` and still requires one.

@@ -426,7 +426,12 @@ engine never sees it, D4) and buffers it in memory. With `prefix=None` (the
 default) records accumulate in memory only and nothing is written to disk;
 `flush` is a no-op. With `prefix` set, `flush` writes all buffered records as
 one JSON object per line to a **timestamped `.jsonl` file**
-(`<prefix>-<ISO8601>.jsonl`), creating parent directories as needed. The Python reference
+(`<prefix>-<ISO8601>.jsonl`), creating parent directories as needed. A new
+`JsonlJournal` does not read an existing file. `flush` writes a fresh timestamped
+file and leaves it unread, so constructing another journal with the same prefix
+shows none of the earlier records. A `Runtime` built on that new journal starts
+its attempt counters at `0`. Reusing the same journal object continues the
+counters, because `records()` still lists that object's buffer. The Python reference
 provides this journal as the default in-memory/JSONL implementation; the `Journal`
 protocol remains storage-format-neutral.
 
@@ -584,6 +589,27 @@ The asynchronous **Runtime** has a stricter construction boundary. Its execution
 requires a `HandlerSpec` for every transition, so it rejects any net containing a
 handlerless transition at Runtime construction. Runtime never supplies a same-name
 binding, no-op, or structural firing fallback.
+
+`Runtime` keeps two attempt counters, one for firings and one for injections.
+Both start at `0` when no journal is attached, when the journal has no `records`
+reader, or when that reader lists nothing. When it lists rows, the firing counter
+starts one past the highest firing attempt already recorded, and the injection
+counter starts one past the highest injection attempt. A row is a firing attempt
+when it carries a `firingId` and no `injectionId`: a firing record, a deposit
+violation, a trace, or a runtime record. A firing that was reserved and never
+settled still counts, because the trace or runtime row written for that
+reservation carries its `firingId`. A row is an injection attempt when it carries
+an `injectionId`. The row's `attempt` is the number when it is a non-negative
+integer; otherwise the number is the id's final `/` segment when that segment is
+all digits. The keys decide the row, so a durable record whose `kind` column is
+the channel name is read the same way as an in-memory record. Guards and handlers
+see the continued number after a restart, including a guard that branches on
+`attempt`. The id text stays
+`<netId>/<transition>/<attempt>` and `<netId>/@inject/<place>/<attempt>`.
+Construction reads `records()` synchronously. A TypeScript `IndexedDbJournal`
+therefore has to be `ready()` before the `Runtime` is built. A newly constructed
+`JsonlJournal` lists nothing, as the default journal below describes, so its
+counters still start at `0`.
 
 The policy is **engine-level**, defaulting to `first-found`
 (`handler-contract.md`; ADR 0005). It returns one transition id or `None`; concurrent

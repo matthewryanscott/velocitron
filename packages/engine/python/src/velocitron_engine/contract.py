@@ -43,8 +43,12 @@ class FiringContext(TypedDict):
     - ``firingId`` — unique id for this firing attempt, deterministic for
       replay (derived from netId + transition + attempt, not a random UUID).
 
-    - ``attempt`` — retry counter, 0 for the first attempt. Lets a handler
-      distinguish a fresh fire from a net-modeled retry (``attempt + 1``).
+    - ``attempt`` — the attempt number for this firing. A fresh run numbers
+      the first attempt 0, and a later fire of that run arrives with a
+      higher number. A Runtime built on a journal that already lists
+      records continues after the highest attempt those records used, so
+      a guard or handler sees that continued number. An empty journal
+      still starts at 0.
 
     - ``netId`` — the net's ``name``.
 

@@ -19,6 +19,7 @@ from collections.abc import (
     Awaitable,
     Callable,
     Hashable,
+    Iterable,
     Mapping,
     Sequence,
 )
@@ -26,7 +27,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import inspect
 from time import monotonic
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, cast
 
 from velocitron_cel import CelAdapter, get_default_adapter
 from velocitron_engine import (
@@ -260,6 +261,16 @@ class Runtime:
     bounded capacity. The optional ``registry`` retains synchronous guard,
     predicate, and firing-policy resolution; Runtime never registers async
     handlers into it or calls :meth:`Engine.fire`.
+
+    Firing ids stay ``<net>/<transition>/<attempt>`` and injection ids stay
+    ``<net>/@inject/<place>/<attempt>``. The two counters start at 0 when no
+    journal is attached or its ``records`` reader lists nothing. When that
+    reader already lists rows, each counter starts one past the highest
+    attempt those rows used. Guards and handlers see that continued number
+    after a restart. A trace or runtime row that carries a ``firingId``
+    counts, including a firing that was reserved and never settled. A newly
+    constructed ``JsonlJournal`` lists nothing: ``flush`` writes a new file
+    and does not read older ones back.
     """
 
     def __init__(
@@ -370,8 +381,7 @@ class Runtime:
                 "Runtime requires timer.maturity for every native timer: "
                 f"{missing_maturity!r}"
             )
-        self._attempt = 0
-        self._injection_attempt = 0
+        self._attempt, self._injection_attempt = _resumed_attempts(journal)
         self.source_health = {source.name: SourceHealth() for source in self.sources}
         self._mailboxes: dict[str, _Mailbox] = {}
         self._timer_changed = asyncio.Event()
@@ -945,3 +955,82 @@ class Runtime:
                 error=error,
             )
         )
+
+
+def _whole_attempt(value: object) -> int | None:
+    """A non-negative integer attempt, or None when the value is some other type."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
+
+
+def _suffix_attempt(value: object) -> int | None:
+    """The decimal segment after the last ``/`` of an id, when it has one."""
+    if not isinstance(value, str):
+        return None
+    slash = value.rfind("/")
+    if slash < 0 or slash + 1 >= len(value):
+        return None
+    tail = value[slash + 1 :]
+    if not tail.isdecimal():
+        return None
+    return int(tail)
+
+
+def _attempt_of(record: Mapping[Any, Any], id_key: str) -> int | None:
+    """Prefer a row's ``attempt`` integer, then the numeric suffix of its id."""
+    if "attempt" in record:
+        numbered = _whole_attempt(record["attempt"])
+        if numbered is not None:
+            return numbered
+    return _suffix_attempt(record.get(id_key))
+
+
+def _listed_records(journal: object) -> tuple[Mapping[str, Any], ...]:
+    """Rows from ``records()`` or a ``records`` attribute, or nothing.
+
+    A method and a property both count. A missing reader, ``None``, a bare
+    string, or a single mapping is an empty listing: the counters stay at 0.
+    """
+    reader: object = getattr(journal, "records", None)
+    if not callable(reader):
+        listed: object = reader
+    else:
+        listed = reader()
+    if listed is None or isinstance(listed, (str, bytes, Mapping)):
+        return ()
+    if not isinstance(listed, Iterable):
+        return ()
+    rows: list[Mapping[str, Any]] = []
+    for item in cast(Iterable[object], listed):
+        if isinstance(item, Mapping):
+            rows.append(cast(Mapping[str, Any], item))
+    return tuple(rows)
+
+
+def _resumed_attempts(journal: object | None) -> tuple[int, int]:
+    """Start each counter one past the highest attempt the journal already used.
+
+    The firing counter reads every row with a ``firingId`` and no
+    ``injectionId``: firing records, deposit violations, traces, and runtime
+    records. The injection counter reads rows with an ``injectionId``.
+    Classification uses those keys, so a durable row whose ``kind`` is the
+    channel name is read the same way as an in-memory row. No journal, no
+    ``records`` reader, or an empty listing starts both counters at 0.
+    """
+    if journal is None:
+        return (0, 0)
+    firing = -1
+    injection = -1
+    for record in _listed_records(journal):
+        if "injectionId" in record:
+            attempt = _attempt_of(record, "injectionId")
+            if attempt is not None:
+                injection = max(injection, attempt)
+            continue
+        firing_id = record.get("firingId")
+        if isinstance(firing_id, str) and firing_id:
+            attempt = _attempt_of(record, "firingId")
+            if attempt is not None:
+                firing = max(firing, attempt)
+    return (firing + 1, injection + 1)
