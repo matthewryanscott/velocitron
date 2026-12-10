@@ -49,7 +49,8 @@ supported for production runs.
      `implementations/python/tests/test_cel_numeric.py`. Its expectations
      are the CEL conformance suite: `int`, `uint`, and `double` share one
      number line, including the `*_lossy_double` cases. A row may waive one
-     backend, with the result that backend still produces.
+     backend, with the result that backend still produces. The TypeScript
+     suite runs the same table.
 
    That job does not run the rest of the suite, `prove` parity, or
    arrivals. The core, Rust, and `all` jobs stay as they are. They select

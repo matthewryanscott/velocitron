@@ -258,3 +258,22 @@ def test_every_backend_agrees_on_cross_type_numeric_equality() -> None:
                 f"{name} {row['id']}: {expr} data={raw!r} got={got} wanted={wanted}"
             )
     assert problems == []
+
+
+def test_integer_map_keys_match_a_double() -> None:
+    # given: an activation map whose key is an int. JSON object keys are
+    # strings, so this stays beside the shared table.
+    cases = (
+        ("m[k]", 1.0, "a"),
+        ("k in m", 1.0, True),
+        ("k in m", 2.0, False),
+    )
+    for name, adapter_type in _adapters():
+        adapter = adapter_type()
+        for expr, key, expected in cases:
+            # when: the double looks up or tests that integer key
+            got = adapter.eval(adapter.compile(expr), {"m": {1: "a"}, "k": key})
+            # then: numeric equality finds the key, and a bool is a real bool
+            assert got == expected, (name, expr, key, got)
+            if isinstance(expected, bool):
+                assert got is expected, (name, expr, key)

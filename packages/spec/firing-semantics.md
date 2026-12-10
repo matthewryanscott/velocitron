@@ -793,7 +793,8 @@ works throw. A variable on one side (`x == 1.0`, `x in [1.0, 2.0]`) already agre
 A JSON number keeps the form the file wrote on the Python side: `1` is an int and
 `1.0` is a double. TypeScript has one number type, so every integral JSON number
 inside the portable range is an int there, and `1.0` is `1`. `x + 1` with a token
-field written `1.0` is therefore an error in Python and `2` in TypeScript. When a
+field written `1.0` is therefore an error on the Rust and C++ backends, `2.0`
+on celpy (waived), and `2` in TypeScript. When a
 field may be either form, write `double(x)` or `int(x)`. `double(x) + 1.0` and
 `int(x) + 1` agree.
 

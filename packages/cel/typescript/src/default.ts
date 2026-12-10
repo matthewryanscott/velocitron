@@ -120,7 +120,7 @@ function jsonResult(value: unknown, active = new WeakSet<object>()): unknown {
     });
   }
   if (typeof value === "bigint") return jsonSafeInteger(value);
-  if (typeof value !== "object" || value === null) {
+  if (typeof value !== "object") {
     throw new CelEvaluationError({
       code: "invalid_result",
       summary: `CEL produced a non-JSON ${typeof value} result`,

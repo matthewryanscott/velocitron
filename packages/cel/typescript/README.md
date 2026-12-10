@@ -23,7 +23,7 @@ workloads.
 2. `evaluate` returns JSON. The context must be a JSON object. An integral
    JSON number inside ±(2^53−1) is a CEL int, so a field written `1.0` is the
    int `1`. A fractional number stays a double. An integer outside that range,
-   in the context or in the result, throws `CelEvaluationError`.    `uint` results
+   in the context or in the result, throws `CelEvaluationError`. `uint` results
    inside the range come back as JSON numbers, and `int(uint)` is supported.
    `1 == 1.0` and `size(x) == 1.0` are true. `[1] == [1.0]`, `3.0 in [1, 2, 3]`,
    mixed map keys, and nested numeric lists are still errors: registering those

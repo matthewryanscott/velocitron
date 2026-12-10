@@ -381,12 +381,7 @@ def walk_document(
                 injection_attempt += 1
             elif op in {"symbolic", "explain", "reserve", "probe", "reservations"}:
                 observed = _observe(
-                    engine,
-                    net,
-                    marking,
-                    step,
-                    injection_attempt,
-                    _max_steps(case, step),
+                    engine, net, marking, step, injection_attempt, _max_steps(case, step)
                 )
                 if "marking" in observed:
                     marking = observed["marking"]
@@ -454,10 +449,7 @@ def _observe(
             clock = step["time"]
             time = (
                 clock["place"],
-                Token(
-                    type=clock["token"]["type"],
-                    data=dict(clock["token"].get("data") or {}),
-                ),
+                Token(type=clock["token"]["type"], data=dict(clock["token"].get("data") or {})),
             )
             attempt = injection_attempt
         outcome = engine.advance(
