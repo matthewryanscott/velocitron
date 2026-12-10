@@ -24,6 +24,13 @@ workloads.
    (`cel-expr-python`) stays an optional extra and is a compatibility and
    conformance reference (ADR 0066). Construct `CelExprAdapter` to use it.
 
+A JSON number keeps the form it was written in: `1` is an int and `1.0` is a
+double. Arithmetic does not promote between them (`1 + 1.0` is an error).
+celpy still evaluates `1.0 + 1` and `1u + 1`; that is not the contract.
+Integers outside ±(2^53−1) are accepted when the backend can hold them.
+TypeScript rejects those values. The shared cases are
+`packages/spec/conformance/cel-numeric.json`.
+
 `CelpyAdapter` is always available. Its code is the bundled celpy 0.5.0 tree.
 `matches()` uses `google-re2` where that package has a wheel, and otherwise
 `velocitron_cel._re2_standin`, which is backed by Python's `re` (ADR 0054).

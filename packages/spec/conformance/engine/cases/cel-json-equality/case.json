@@ -1,0 +1,30 @@
+{
+  "description": "A token whose qty is the JSON number 1.0 passes qty == 1. Both engines agree on that comparison.",
+  "features": [
+    "cel-json-equality"
+  ],
+  "guards": "all-true",
+  "journal": "causal",
+  "net": "net.json",
+  "options": {
+    "depositViolation": "raise",
+    "maxSteps": 5,
+    "policy": "first-found"
+  },
+  "predicates": "all-true",
+  "script": [
+    {
+      "op": "symbolic"
+    }
+  ],
+  "seed": {
+    "shelf": [
+      {
+        "data": {
+          "qty": 1.0
+        },
+        "type": "item"
+      }
+    ]
+  }
+}

@@ -1,11 +1,8 @@
-import {execFileSync} from "node:child_process";
 import {readdirSync, readFileSync, statSync, writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {describe, expect, it} from "vitest";
-import {createDefaultCelAdapter} from "@velocitron/cel";
 import {InMemoryJournal} from "@velocitron/journal";
 import {hasMetadata, stripMetadata, walkDocument} from "./engine-walk.mjs";
-import {PYTHON} from "./python.mjs";
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const CORPUS = `${ROOT}/packages/spec/conformance/engine`;
@@ -31,19 +28,6 @@ function netFiles() {
 function slug(relative) {
   return relative.replaceAll("/", "__").replace(/\.net\.json$/, "");
 }
-
-const PROBES = {
-  "cel-mixed-literal": () => {
-    const python = execFileSync(PYTHON, ["-c", `
-from velocitron_cel import get_default_adapter
-adapter = get_default_adapter()
-print("true" if adapter.eval(adapter.compile("1 == 1.0"), {}) is True else "false")
-`], {encoding: "utf8"}).trim();
-    const adapter = createDefaultCelAdapter();
-    expect(python).toBe("true");
-    expect(() => adapter.evaluate(adapter.compile("1 == 1.0"), {})).toThrow();
-  },
-};
 
 describe("engine conformance walks", () => {
   const standard = readJson(`${CORPUS}/standard-net.json`);
@@ -131,17 +115,37 @@ describe("in-memory journal keeps optional records", () => {
 
 describe("waived engine differences stay visible", () => {
   const features = readJson(`${CORPUS}/features.json`);
+  const numeric = readJson(`${CORPUS}/../cel-numeric.json`);
+  const byId = new Map(numeric.rows.map((row) => [row.id, row]));
 
-  it("runs a probe for every waived feature that has no walk case", async () => {
-    // given: the waiver list
-    const missing = [];
+  it("names a numeric row for every TypeScript difference that has no walk case", () => {
+    // given: the waiver list and the shared numeric table
+    const named = [];
+    const problems = [];
     for (const entry of features.waived) {
       if (entry.case) continue;
-      const probe = PROBES[entry.probe];
-      if (probe === undefined) missing.push(entry.feature);
-      else await probe();
+      const rows = entry.rows;
+      if (!Array.isArray(rows) || rows.length === 0) {
+        problems.push(`${entry.feature} needs numeric rows`);
+        continue;
+      }
+      for (const id of rows) {
+        named.push(id);
+        const row = byId.get(id);
+        if (row === undefined) problems.push(`${entry.feature} names missing row ${id}`);
+        else if (row.waive?.typescript === undefined) {
+          problems.push(`${entry.feature} row ${id} no longer differs in TypeScript`);
+        }
+      }
     }
-    // then: each waiver still points at a difference, or the probe is missing
-    expect(missing).toEqual([]);
+    const typescript = numeric.rows
+      .filter((row) => row.waive?.typescript !== undefined)
+      .map((row) => row.id);
+    for (const id of typescript) {
+      if (!named.includes(id)) problems.push(`${id} has no waived feature`);
+    }
+    // then: every remaining TypeScript difference is still named, and still differs
+    expect(problems).toEqual([]);
+    expect(new Set(named).size).toBe(named.length);
   });
 });

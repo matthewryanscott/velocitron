@@ -188,7 +188,7 @@ for m in engine.timer_maturities(net, marking):
 
 The synchronous engine ignores `timer maturity` (it just re-checks the CEL on each advancing call); maturity exists for the Runtime's scheduler.
 
-Give a clock one numeric type. CEL never adds an int to a double, on any backend: a `data cel` such as `binding.clock[0].now + binding.busy[0].idleFor` fails when `now` is `0` (a test's int) and `idleFor` is `600.0`, though it runs with `time.time()`. The failed firing names each field with its type (`binding.clock[0].now is int 0, binding.busy[0].idleFor is double 600.0`). A play does not catch this: its `advance` times are ints when whole (`advance 0.0` sets `now` to `0`). Test with the clock the caller injects, or make the net's numbers doubles where they meet the clock.
+Give a clock one numeric type. CEL does not add an int to a double: a `data cel` such as `binding.clock[0].now + binding.busy[0].idleFor` fails when `now` is `0` and `idleFor` is the double `600.0`. The failed firing names each field with its type (`binding.clock[0].now is int 0, binding.busy[0].idleFor is double 600.0`). A JSON number written `1.0` stays a double in Python and is the int `1` in TypeScript, so write `double(x)` or `int(x)` when the field may be either form. Integers outside ±(2^53−1) are not portable: TypeScript rejects the token. A play does not catch a mixed addition: its `advance` times are ints when whole (`advance 0.0` sets `now` to `0`). Test with the clock the caller injects, or make the net's numbers doubles where they meet the clock.
 
 ## Symbolic advance (handlerless nets)
 

@@ -20,9 +20,16 @@ workloads.
 
 1. `compile` checks syntax. A free variable is left for evaluation. A syntax
    error throws `CelCompileError`.
-2. `evaluate` returns JSON. The context must be a JSON object. Safe integers
-   are promoted to CEL ints and normalized back to JSON numbers. An evaluation
-   error throws `CelEvaluationError`.
+2. `evaluate` returns JSON. The context must be a JSON object. An integral
+   JSON number inside ±(2^53−1) is a CEL int, so a field written `1.0` is the
+   int `1`. A fractional number stays a double. An integer outside that range,
+   in the context or in the result, throws `CelEvaluationError`. `uint` results
+   inside the range come back as JSON numbers, and `int(uint)` is supported.
+   `1 == 1.0` and `size(x) == 1.0` are true. `[1] == [1.0]`, `3.0 in [1, 2, 3]`,
+   mixed map keys, and nested numeric lists are still errors: registering those
+   operators makes equality that already works (`[[1]] == [[1]]`,
+   `x in [1.0, 2.0]`) throw. inf and NaN are errors, because they are not JSON.
+   An evaluation error throws `CelEvaluationError`.
 3. `createDefaultCelAdapter` returns the bundled `@marcbachmann/cel-js`
    backend. Programs are cached per exact source string on that adapter.
 

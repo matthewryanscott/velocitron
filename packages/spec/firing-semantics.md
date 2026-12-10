@@ -774,13 +774,42 @@ pattern (several environment tokens land at once). Its contract:
 
 **Sanctioned CEL over timestamp fields (single-token).** An inline CEL predicate is
 evaluated against a **single** token's `data` (D6), and integer epoch-seconds
-arithmetic/comparison is portable across all three CEL backends (celpy, cel-expr,
-cel-rust). So a **single-token** timestamp predicate — `now - enqueued_at > 10`,
-`now >= deadline_at`, both fields on one token's `data` — is blessed and backend-portable.
-CEL has no implicit int/double promotion on any backend, so arithmetic over a field
-that holds an int on one token and a double on another (`0` and `600.0`) is an eval
-error; a failed `data cel` names the fields it reads that mix the two, each with its
-type, in its error message.
+arithmetic/comparison is portable across the CEL backends when every number stays
+inside the portable range below. So a **single-token** timestamp predicate —
+`now - enqueued_at > 10`, `now >= deadline_at`, both fields on one token's `data` —
+is blessed and backend-portable.
+
+**Numbers.** Arithmetic does not promote between `int` and `double`. `1 + 1.0` is an
+evaluation error. The bundled celpy still adds a few mixed pairs (`1.0 + 1`, `1u + 1`);
+that is not the contract, and the numeric table records it. Equality and ordering do
+cross the numeric types: `1 == 1.0` is true, and past 2^53 an integer compared with a
+double is converted to double first, as the CEL conformance suite does. TypeScript
+orders those values exactly; that ordering is outside the portable range, so a net
+does not rely on it. TypeScript still errors on a mixed list literal (`[1] == [1.0]`),
+on mixed list membership written with literals (`3.0 in [1, 2, 3]`), and on mixed map
+keys (`1u in {1: 'a'}`). Registering those operators makes equality that already
+works throw. A variable on one side (`x == 1.0`, `x in [1.0, 2.0]`) already agrees.
+
+A JSON number keeps the form the file wrote on the Python side: `1` is an int and
+`1.0` is a double. TypeScript has one number type, so every integral JSON number
+inside the portable range is an int there, and `1.0` is `1`. `x + 1` with a token
+field written `1.0` is therefore an error on the Rust and C++ backends, `2.0`
+on celpy (waived), and `2` in TypeScript. When a
+field may be either form, write `double(x)` or `int(x)`. `double(x) + 1.0` and
+`int(x) + 1` agree.
+
+The portable integer range for token data and for a CEL result is ±(2^53−1).
+TypeScript rejects a context that holds an integer outside that range before the
+expression runs, and rejects a result outside it. Python keeps such a value when
+the backend can hold it. A net that has to move those integers is not portable.
+Non-finite results (`1.0 / 0.0`, `double('NaN')`) are an error in TypeScript,
+because JSON cannot hold them; Python returns inf or NaN. `string` of a double has
+no single format. Do not branch on it. The pinned cases are `string(123.456)` and
+`string(-4.5e-3)`.
+
+The cases live in `conformance/cel-numeric.json`. Both engines run that table.
+A failed `data cel` on the Python side names the fields it reads that mix int and
+double, each with its type, in its error message.
 A **cross-token** comparison (a clock token in one place versus a work token in another)
 is **not** expressible as a single-token predicate: naming the other token's field is an
 eval error (⇒ predicate false, D6). A cross-token **join** over bound tokens is written

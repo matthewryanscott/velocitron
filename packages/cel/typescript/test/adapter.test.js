@@ -117,6 +117,35 @@ describe("DefaultCelAdapter", () => {
     assert.throws(() => adapter.evaluate(bytes, {}), CelEvaluationError);
   });
 
+  it("compares mixed numeric scalars and returns uints as JSON numbers", () => {
+    // given: scalar comparisons, a size comparison, and uint conversions
+    const adapter = createDefaultCelAdapter();
+    // when: each is evaluated
+    // then: the comparisons are true, and uint results come back as JSON numbers
+    assert.equal(adapter.evaluate(adapter.compile("1 == 1.0"), {}), true);
+    assert.equal(adapter.evaluate(adapter.compile("1u == 1"), {}), true);
+    assert.equal(adapter.evaluate(adapter.compile('size("abc") == 3.0'), {}), true);
+    assert.equal(adapter.evaluate(adapter.compile("1u"), {}), 1);
+    assert.equal(adapter.evaluate(adapter.compile("int(1u)"), {}), 1);
+    assert.equal(adapter.evaluate(adapter.compile("uint(5)"), {}), 5);
+  });
+
+  it("rejects mixed list, nested, and map literals as evaluation errors", () => {
+    // given: forms that cannot be registered without breaking equality that already works
+    const adapter = createDefaultCelAdapter();
+    const sources = ["[1] == [1.0]", "3.0 in [1, 2, 3]", "[[1]] == [[1.0]]", "1u in {1: 'a'}", "{1: 'a'} == {1u: 'a'}"];
+    // when: each is evaluated
+    for (const source of sources) {
+      // then: the failure is a normalized evaluation error, and same-type nested lists still compare
+      assert.throws(
+        () => adapter.evaluate(adapter.compile(source), {}),
+        (error) => error instanceof CelEvaluationError,
+      );
+    }
+    assert.equal(adapter.evaluate(adapter.compile("[[1]] == [[1]]"), {}), true);
+    assert.equal(adapter.evaluate(adapter.compile("[['a']] == [['a']]"), {}), true);
+  });
+
   it("preserves an own __proto__ data member", () => {
     // given: an ordinary JSON context with an own __proto__ data member
     const adapter = createDefaultCelAdapter();
