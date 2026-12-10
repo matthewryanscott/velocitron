@@ -5,18 +5,29 @@ Journal durability, in two language packages:
 - [`python/`](python/) — distribution `velocitron-journal`, import `velocitron_journal`
 - [`typescript/`](typescript/) — package `@velocitron/journal` (`"private": true`)
 
-Append a firing, injection, or net revision. Read the records back. Replay
-them to a marking without calling handlers. Store them in memory, in a
-JSONL file, or in sqlite.
+Append a firing, injection, trace, runtime event, or net revision. Read the
+records back. Replay them to a marking without calling handlers. Store them
+in memory, in IndexedDB, in a JSONL file, or in sqlite.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language
 README has the install snippet.
 
-Callers import `velocitron_journal` or `@velocitron/journal`. The sqlite
-adapter and the JSONL flush are `@velocitron/journal/node`.
-`python3 tools/journal_package.py check` fails if a retired facade grows
-the journal back.
+Callers import `velocitron_journal` or `@velocitron/journal`. The TypeScript
+browser entry is `InMemoryJournal` and `IndexedDbJournal`. `IndexedDbJournal`
+keeps the engine hooks synchronous: `record*` updates `records()` immediately,
+and `flush()` resolves once IndexedDB has committed those rows. `close()`
+flushes, then closes the connection. A later `openIndexedDbJournal` on the
+same database name and instance loads the committed rows and continues the
+sequence. `readIndexedDbEvents` is the replay input, the same role as
+`readEvents`. Unflushed rows are dropped if the page goes away before
+`flush()` resolves. One writer per instance.
+
+The sqlite adapter and the JSONL flush are `@velocitron/journal/node`.
+Python's in-memory journal is `JsonlJournal()` with no prefix. It already
+appends trace, runtime, and net-revision records, so this change does not
+add a Python adapter. `python3 tools/journal_package.py check` fails if a
+retired facade grows the journal back.
 
 ## What stays outside
 

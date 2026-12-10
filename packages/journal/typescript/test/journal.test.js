@@ -47,6 +47,24 @@ function firing(status = "completed") {
   };
 }
 
+test("in-memory journal keeps trace, runtime, and net revision records", () => {
+  // given: an empty memory journal
+  const journal = new InMemoryJournal();
+
+  // when: every channel appends
+  journal.recordFiring(firing());
+  journal.recordTrace({event: "handler_started", firingId: "lane/move/0", netId: "lane"});
+  journal.recordRuntime({event: "suppressed", netId: "lane", firingId: "lane/move/0", source: null, detail: "late"});
+  journal.recordNetRevision({name: "lane"});
+
+  // then: one sequence holds all four, and replay still ignores the non-marking records
+  assert.deepEqual(journal.records.map((record) => record.sequence), [0, 1, 2, 3]);
+  assert.equal(journal.records[1].event, "handler_started");
+  assert.equal(journal.records[2].detail, "late");
+  assert.equal(journal.records[3].name, "lane");
+  assert.deepEqual(replayRecords(lane(), journal.records).dst, [{type: "job", data: {id: 1, done: true}}]);
+});
+
 test("in-memory journal numbers firing, violation, and injection together", () => {
   // given: an empty memory journal
   const journal = new InMemoryJournal();

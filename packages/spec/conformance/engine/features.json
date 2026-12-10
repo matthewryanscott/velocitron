@@ -16,12 +16,6 @@
   ],
   "waived": [
     {
-      "feature": "browser-journal-trace",
-      "issue": 37,
-      "probe": "memory-journal-drops-trace",
-      "reason": "InMemoryJournal has no recordTrace or recordNetRevision, so those records are dropped. The sqlite journal is Node-only."
-    },
-    {
       "feature": "cel-numeric",
       "issue": 38,
       "probe": "cel-mixed-literal",

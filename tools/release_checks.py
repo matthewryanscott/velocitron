@@ -32,6 +32,7 @@ _CORE_REPOSITORY_IDENTITY = re.compile(
     rb"(?P<owner>[a-z0-9_.-]+)/velocitron(?:\.git)?(?![a-z0-9_.-])"
 )
 _BROWSER_SEAM_INVENTORY = Path(__file__).with_name("browser-seam-inventory.json")
+_BROWSER_SEAM_PACKAGES = Path(__file__).with_name("browser-seam-packages.json")
 
 
 def _load_browser_inventory(
@@ -105,6 +106,7 @@ adapter = get_default_adapter()
 assert type(adapter) is EXPECTED_CLASS
 assert adapter.eval(adapter.compile("value + 1"), {"value": 1}) == 2
 """
+
 
 class ReleaseCheckError(ValueError):
     """An archive, package consumer, or release identity failed verification."""
@@ -374,9 +376,7 @@ def _load_allowlist(path: Path, *, version: str) -> tuple[dict[str, Any], str]:
         )
     artifacts = document["artifacts"]
     if not isinstance(artifacts, list) or len(artifacts) != 2:
-        raise ReleaseCheckError(
-            "artifact allowlist must describe exactly two packages"
-        )
+        raise ReleaseCheckError("artifact allowlist must describe exactly two packages")
     expected_kinds = ["python-wheel", "python-sdist"]
     seen_paths: set[str] = set()
     for index, artifact in enumerate(artifacts):
@@ -673,6 +673,33 @@ def _node_builtin_modules(node: str) -> set[str]:
     return {module.removeprefix("node:") for module in modules}
 
 
+def _builtin_import_pattern(node_builtins: set[str]) -> re.Pattern[str]:
+    if not node_builtins:
+        raise ReleaseCheckError("Node builtin-module inventory is empty")
+    builtins = "|".join(
+        re.escape(module) for module in sorted(node_builtins, key=len, reverse=True)
+    )
+    return re.compile(rf"(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['\"](?:{builtins})['\"]")
+
+
+def _reject_browser_source(
+    package_name: str,
+    relative: str,
+    source: str,
+    builtin_import: re.Pattern[str],
+    forbidden: tuple[tuple[str, re.Pattern[str]], ...],
+) -> None:
+    for label, pattern in forbidden:
+        if pattern.search(source):
+            raise ReleaseCheckError(
+                f"browser seam rejected {label} in {package_name}/{relative}"
+            )
+    if builtin_import.search(source):
+        raise ReleaseCheckError(
+            f"browser seam rejected Node builtin import in {package_name}/{relative}"
+        )
+
+
 def _audit_browser_seam(
     package_roots: dict[str, Path],
     node_builtins: set[str],
@@ -680,14 +707,7 @@ def _audit_browser_seam(
     suffixes: tuple[str, ...] = (".js",),
 ) -> dict[str, int]:
     """Reject browser-seam-forbidden JavaScript in each scanned package root."""
-    if not node_builtins:
-        raise ReleaseCheckError("Node builtin-module inventory is empty")
-    builtins = "|".join(
-        re.escape(module) for module in sorted(node_builtins, key=len, reverse=True)
-    )
-    builtin_import = re.compile(
-        rf"(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['\"](?:{builtins})['\"]"
-    )
+    builtin_import = _builtin_import_pattern(node_builtins)
     forbidden = _load_browser_inventory()
     counts: dict[str, int] = {}
     for package_name, source_root in package_roots.items():
@@ -701,54 +721,277 @@ def _audit_browser_seam(
                 f"installed browser package contains no JavaScript: {package_name}"
             )
         for path in javascript:
-            source = path.read_text(encoding="utf-8")
             relative = path.relative_to(source_root).as_posix()
-            for label, pattern in forbidden:
-                if pattern.search(source):
-                    raise ReleaseCheckError(
-                        f"browser seam rejected {label} in {package_name}/{relative}"
-                    )
-            if builtin_import.search(source):
-                raise ReleaseCheckError(
-                    f"browser seam rejected Node builtin import in "
-                    f"{package_name}/{relative}"
-                )
+            _reject_browser_source(
+                package_name,
+                relative,
+                path.read_text(encoding="utf-8"),
+                builtin_import,
+                forbidden,
+            )
         counts[package_name] = len(javascript)
     return counts
 
 
-def _audit_source_browser_seam(*, node: str) -> dict[str, int]:
-    """Audit the source-tree lifetime point of the browser seam.
+def _load_browser_packages(
+    path: Path = _BROWSER_SEAM_PACKAGES,
+) -> tuple[dict[str, Any], ...]:
+    """Load the browser-entry manifest.
 
-    The leaf packages are the browser seam. ``@marcbachmann/cel-js`` is
-    installed for ``@velocitron/cel``, which is the package that imports it.
+    ``nodeOnly`` is the exact set of library files whose runtime imports reach
+    a Node builtin. Every other included file is a browser file. ``browserEntries``
+    are the modules a browser is allowed to import; the audit fails when one
+    of them is in that Node set.
+    """
+    if path.is_symlink() or not path.is_file():
+        raise ReleaseCheckError(f"browser-seam package manifest is missing: {path}")
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ReleaseCheckError(
+            "browser-seam package manifest is not valid JSON"
+        ) from exc
+    if not isinstance(document, dict) or document.get("schemaVersion") != 1:
+        raise ReleaseCheckError(
+            f"unsupported browser-seam package manifest schema version in {path}"
+        )
+    packages = document.get("packages")
+    if not isinstance(packages, list) or not packages:
+        raise ReleaseCheckError(
+            f"browser-seam package manifest has no packages: {path}"
+        )
+    loaded: list[dict[str, Any]] = []
+    for package in packages:
+        if not isinstance(package, dict):
+            raise ReleaseCheckError("browser-seam package entry is not an object")
+        name = package.get("name")
+        directory = package.get("directory")
+        include = package.get("include")
+        node_only = package.get("nodeOnly")
+        entries = package.get("browserEntries")
+        if (
+            not isinstance(name, str)
+            or not isinstance(directory, str)
+            or not isinstance(include, list)
+            or not include
+            or not all(isinstance(item, str) for item in include)
+            or not isinstance(node_only, list)
+            or not all(isinstance(item, str) for item in node_only)
+            or not isinstance(entries, list)
+            or not all(isinstance(item, str) for item in entries)
+        ):
+            raise ReleaseCheckError(f"browser-seam package entry is malformed: {name}")
+        loaded.append(package)
+    return tuple(loaded)
+
+
+def _strip_source_comments(source: str) -> str:
+    without_block = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
+    return re.sub(r"//.*?$", "", without_block, flags=re.MULTILINE)
+
+
+_FROM_IMPORT = re.compile(
+    r"""\b(?P<kind>import|export)\s+(?P<type>type\s+)?"""
+    r"""(?P<body>[^;]*?)\s+from\s*(?P<quote>['"])(?P<spec>[^'"]+)(?P=quote)"""
+)
+_SIDE_IMPORT = re.compile(r"""\bimport\s*(?P<quote>['"])(?P<spec>[^'"]+)(?P=quote)""")
+_DYNAMIC_IMPORT = re.compile(
+    r"""\bimport\s*\(\s*(?P<quote>['"])(?P<spec>[^'"]+)(?P=quote)"""
+)
+
+
+def _runtime_specifiers(stripped: str) -> list[str]:
+    """Module specifiers a file loads at runtime.
+
+    ``import type`` and ``export type`` are erased and do not load the
+    module. A value import does.
+    """
+    specs: list[str] = []
+    for match in _FROM_IMPORT.finditer(stripped):
+        if match.group("type") is None:
+            specs.append(match.group("spec"))
+    for pattern in (_SIDE_IMPORT, _DYNAMIC_IMPORT):
+        for match in pattern.finditer(stripped):
+            specs.append(match.group("spec"))
+    return specs
+
+
+def _specifier_is_node(spec: str, node_builtins: set[str]) -> bool:
+    if spec.startswith("node:"):
+        return True
+    if spec in node_builtins:
+        return True
+    return spec.endswith(("/node", "/node.js"))
+
+
+def _library_files(package_dir: Path, include: list[str]) -> dict[Path, str]:
+    found: dict[Path, str] = {}
+    for pattern in include:
+        for path in sorted(package_dir.glob(pattern)):
+            if not path.is_file() or path.name.endswith(".d.ts"):
+                continue
+            relative = path.relative_to(package_dir).as_posix()
+            if any(
+                part in {"test", "tests", "dist", "node_modules"}
+                for part in Path(relative).parts
+            ):
+                continue
+            found[path.resolve()] = relative
+    return found
+
+
+def _resolve_relative(source: Path, spec: str, files: dict[Path, str]) -> Path | None:
+    if not spec.startswith("."):
+        return None
+    raw = (source.parent / spec).resolve()
+    candidates = [raw]
+    if raw.suffix == ".js":
+        candidates.append(raw.with_suffix(".ts"))
+        candidates.append(raw.with_suffix(".tsx"))
+        candidates.append(raw.with_suffix(".mjs"))
+    else:
+        candidates.extend((raw.with_suffix(".ts"), raw.with_suffix(".js")))
+    candidates.extend((raw / "index.ts", raw / "index.js"))
+    for candidate in candidates:
+        if candidate in files:
+            return candidate
+    return None
+
+
+def _tainted_files(
+    files: dict[Path, str],
+    node_builtins: set[str],
+) -> set[str]:
+    """Relative paths whose runtime imports reach a Node builtin."""
+    direct: set[Path] = set()
+    imports: dict[Path, list[Path]] = {}
+    for path in files:
+        stripped = _strip_source_comments(path.read_text(encoding="utf-8"))
+        specs = _runtime_specifiers(stripped)
+        resolved: list[Path] = []
+        node_import = False
+        for spec in specs:
+            if _specifier_is_node(spec, node_builtins):
+                node_import = True
+            target = _resolve_relative(path, spec, files)
+            if target is not None:
+                resolved.append(target)
+        imports[path] = resolved
+        if node_import:
+            direct.add(path)
+    tainted = set(direct)
+    changed = True
+    while changed:
+        changed = False
+        for path, dependencies in imports.items():
+            if path in tainted:
+                continue
+            if any(dependency in tainted for dependency in dependencies):
+                tainted.add(path)
+                changed = True
+    return {files[path] for path in tainted}
+
+
+def _audit_browser_package(
+    root: Path,
+    package: dict[str, Any],
+    node_builtins: set[str],
+    builtin_import: re.Pattern[str],
+    forbidden: tuple[tuple[str, re.Pattern[str]], ...],
+) -> int:
+    """Audit one package. Return how many library files were classified."""
+    name = str(package["name"])
+    package_dir = root / str(package["directory"])
+    if not package_dir.is_dir():
+        raise ReleaseCheckError(f"browser seam package directory is missing: {name}")
+    files = _library_files(package_dir, list(package["include"]))
+    if not files:
+        raise ReleaseCheckError(
+            f"installed browser package contains no JavaScript: {name}"
+        )
+    relatives = set(files.values())
+    tainted = _tainted_files(files, node_builtins)
+    declared = set(package["nodeOnly"])
+    entries = list(package["browserEntries"])
+    missing = sorted(path for path in [*declared, *entries] if path not in relatives)
+    if missing:
+        raise ReleaseCheckError(
+            f"browser seam manifest names missing files in {name}: {', '.join(missing)}"
+        )
+    for relative, source_path in (
+        (relative, path) for path, relative in files.items() if relative not in declared
+    ):
+        _reject_browser_source(
+            name,
+            relative,
+            source_path.read_text(encoding="utf-8"),
+            builtin_import,
+            forbidden,
+        )
+    reached = sorted(entry for entry in entries if entry in tainted)
+    if reached:
+        joined = ", ".join(f"{name}/{entry}" for entry in reached)
+        raise ReleaseCheckError(f"browser seam rejected Node import reaching {joined}")
+    if tainted != declared:
+        extra = sorted(tainted - declared)
+        stale = sorted(declared - tainted)
+        detail: list[str] = []
+        if extra:
+            detail.append("tainted but not allowlisted: " + ", ".join(extra))
+        if stale:
+            detail.append("allowlisted but not tainted: " + ", ".join(stale))
+        raise ReleaseCheckError(
+            f"browser seam node-only allowlist drifted for {name}: " + "; ".join(detail)
+        )
+    return len(files)
+
+
+def _audit_listed_browser_packages(
+    root: Path,
+    node_builtins: set[str],
+    packages: tuple[dict[str, Any], ...] | None = None,
+) -> dict[str, int]:
+    """Audit manifest packages by browser entry, with an explicit Node-only allowlist."""
+    builtin_import = _builtin_import_pattern(node_builtins)
+    forbidden = _load_browser_inventory()
+    specs = _load_browser_packages() if packages is None else packages
+    counts: dict[str, int] = {}
+    for package in specs:
+        counts[str(package["name"])] = _audit_browser_package(
+            root, package, node_builtins, builtin_import, forbidden
+        )
+    return counts
+
+
+def _audit_source_browser_seam(*, node: str) -> dict[str, int]:
+    """Audit the source-tree browser seam.
+
+    Each package in ``browser-seam-packages.json`` names its browser entries
+    and the Node-only files those entries must not import. A ``node:`` import
+    that reaches a browser entry fails the audit. ``@marcbachmann/cel-js`` is
+    installed for ``@velocitron/cel`` and is scanned as a whole library.
     """
     root = Path(__file__).resolve().parents[1]
-    packages = root / "packages"
-    cel = packages / "cel" / "typescript"
-    return _audit_browser_seam(
-        {
-            "@velocitron/cel": cel / "src",
-            "@velocitron/dsl": packages / "dsl" / "typescript" / "src",
-            "@velocitron/petrinet": packages / "petrinet" / "typescript" / "src",
-            "@velocitron/engine": packages / "engine" / "typescript" / "src",
-            "@velocitron/merge": packages / "merge" / "typescript" / "src",
-            "@velocitron/runtime": packages / "runtime" / "typescript" / "src",
-            "@velocitron/analysis": packages / "analysis" / "typescript" / "src",
-            "@velocitron/properties": packages / "properties" / "typescript" / "src",
-            "@velocitron/explain": packages / "explain" / "typescript" / "src",
-            "@velocitron/equiv": packages / "equiv" / "typescript" / "src",
-            "@velocitron/codegen": packages / "codegen" / "typescript" / "src",
-            "@velocitron/netbase": packages / "netbase" / "typescript" / "src",
-            "@velocitron/replay": packages / "replay" / "typescript" / "src",
-            "@velocitron/cli": packages / "cli" / "typescript" / "src",
-            "@marcbachmann/cel-js": (
-                cel / "node_modules" / "@marcbachmann" / "cel-js" / "lib"
-            ),
-        },
-        _node_builtin_modules(node),
-        suffixes=(".js", ".ts"),
+    builtins = _node_builtin_modules(node)
+    counts = _audit_listed_browser_packages(root, builtins)
+    cel_lib = (
+        root
+        / "packages"
+        / "cel"
+        / "typescript"
+        / "node_modules"
+        / "@marcbachmann"
+        / "cel-js"
+        / "lib"
     )
+    counts.update(
+        _audit_browser_seam(
+            {"@marcbachmann/cel-js": cel_lib},
+            builtins,
+            suffixes=(".js", ".ts"),
+        )
+    )
+    return counts
 
 
 def run_consumers(

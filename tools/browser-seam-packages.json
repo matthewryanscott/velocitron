@@ -1,0 +1,146 @@
+{
+  "description": "Browser entries and the Node-only files they must not import. nodeOnly is the exact set of included library files whose runtime import graph reaches a Node builtin or a node: specifier. The audit scans every other included file and fails when that set drifts or a browserEntries file is in it. prepare scripts, type-consumer fixtures, and tests are outside include.",
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "name": "@velocitron/cel",
+      "directory": "packages/cel/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/dsl",
+      "directory": "packages/dsl/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/petrinet",
+      "directory": "packages/petrinet/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/engine",
+      "directory": "packages/engine/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/merge",
+      "directory": "packages/merge/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/runtime",
+      "directory": "packages/runtime/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/analysis",
+      "directory": "packages/analysis/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/properties",
+      "directory": "packages/properties/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/explain",
+      "directory": "packages/explain/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/equiv",
+      "directory": "packages/equiv/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/codegen",
+      "directory": "packages/codegen/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/netbase",
+      "directory": "packages/netbase/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/replay",
+      "directory": "packages/replay/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/cli",
+      "directory": "packages/cli/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/journal",
+      "directory": "packages/journal/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": ["src/jsonl.ts", "src/node.ts", "src/sqlite.ts"]
+    },
+    {
+      "name": "@velocitron/viz",
+      "directory": "packages/viz/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/index.ts"],
+      "nodeOnly": []
+    },
+    {
+      "name": "@velocitron/grammar",
+      "directory": "packages/grammar/typescript",
+      "include": ["index.js", "src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/generated/VelocitronPetriNetParser.ts"],
+      "nodeOnly": ["index.js"]
+    },
+    {
+      "name": "@velocitron/ir",
+      "directory": "packages/ir/typescript",
+      "include": ["index.js", "src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": [],
+      "nodeOnly": ["index.js"]
+    },
+    {
+      "name": "@velocitron/play",
+      "directory": "packages/play/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/facts.ts", "src/language.ts"],
+      "nodeOnly": ["src/index.ts"]
+    },
+    {
+      "name": "@velocitron/play-check",
+      "directory": "packages/play-check/typescript",
+      "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.mjs"],
+      "browserEntries": ["src/errors.ts", "src/model.ts", "src/walkthrough.ts"],
+      "nodeOnly": ["src/check.ts", "src/index.ts", "src/load.ts"]
+    }
+  ]
+}

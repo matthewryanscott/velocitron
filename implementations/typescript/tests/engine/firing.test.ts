@@ -9,6 +9,10 @@ import {HandlerRegistry} from "@velocitron/engine";
 import type {Marking} from "@velocitron/engine";
 import {completed, failed, nonempty, parsedNet, token} from "./helpers.js";
 
+function causal(journal: InMemoryJournal) {
+  return journal.records.filter((record) => !("event" in record));
+}
+
 const PASSTHROUGH_NET = parsedNet({
   name: "sharing",
   places: [
@@ -85,7 +89,11 @@ describe("Engine firing", () => {
       metadata: {},
       timestamps: {fired_at: "2026-07-16T00:00:00.000Z"},
     });
-    expect(journal.records).toEqual([{...result.record, sequence: 0}]);
+    expect(causal(journal)).toEqual([{...result.record, sequence: 2}]);
+    expect(journal.records.flatMap((record) => ("event" in record ? [record.event] : []))).toEqual([
+      "handler_started",
+      "handler_returned",
+    ]);
   });
 
   it("returns the exact input marking for every declared firing failure", () => {
@@ -254,16 +262,16 @@ describe("Engine firing", () => {
       outputTokens: {},
       error: expect.objectContaining({type: "DepositViolation"}),
     }));
-    expect(dropJournal.records).toEqual([{...dropped.record, sequence: 0}]);
+    expect(causal(dropJournal)).toEqual([{...dropped.record, sequence: 2}]);
 
     const raiseJournal = new InMemoryJournal();
     expect(() => new Engine(registry, {
       journal: raiseJournal,
     }).fire(net, marking, "go", {attempt: 2})).toThrow(DepositViolationError);
-    expect(raiseJournal.records).toHaveLength(1);
-    expect(raiseJournal.records[0]).toEqual(expect.objectContaining({
+    expect(causal(raiseJournal)).toHaveLength(1);
+    expect(causal(raiseJournal)[0]).toEqual(expect.objectContaining({
       error: expect.objectContaining({type: "DepositViolation"}),
-      sequence: 0,
+      sequence: 2,
     }));
   });
 
@@ -431,7 +439,7 @@ describe("Engine run loop", () => {
     const priorityResult = new Engine(registry, {policy: "priority", journal: priorityJournal})
       .advance(net, start, {maxSteps: 1});
     expect(nonempty(priorityResult)).toEqual({a: [token("token")]});
-    expect(priorityJournal.records.map((record) => "transition" in record && record.transition))
+    expect(causal(priorityJournal).map((record) => "transition" in record && record.transition))
       .toEqual(["complete"]);
 
     // and: the budget exhausts the failing first-found choice so the sibling runs
@@ -441,7 +449,7 @@ describe("Engine run loop", () => {
       maxConsecutiveFailures: 2,
     }).advance(net, start, {maxSteps: 10});
     expect(nonempty(budgetResult)).toEqual({a: [token("token")]});
-    expect(budgetJournal.records.map((record) => "transition" in record && record.transition))
+    expect(causal(budgetJournal).map((record) => "transition" in record && record.transition))
       .toEqual(["fail", "fail", "complete", "fail", "fail"]);
 
     // and: a registered policy may return null without firing or allocating a marking
