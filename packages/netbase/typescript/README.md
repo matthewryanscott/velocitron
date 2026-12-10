@@ -22,11 +22,10 @@ are re-exported from that same package, which defines them. `HashMismatch`
 is the digest gate. `VelocitronNet`, `Registration`, and `handlerSpec`
 raise `NetbaseUnavailableError`.
 
-This package does not register a net or run a handler. The
-Python class adapts methods onto `velocitron_engine` and builds
-`HandlerSpec` values with `velocitron_runtime`. Porting that adapter would
-be a second runtime. ADR 0058 leaves TypeScript codegen, and a TypeScript
-`VelocitronNet`, off the roadmap.
+TypeScript is supported for that digest and for `HashMismatch`. This
+package does not register a net or run a handler. The Python class adapts
+methods onto `velocitron_engine` and builds `HandlerSpec` values with
+`velocitron_runtime`.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/netbase test` does that build. A git

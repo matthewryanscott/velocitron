@@ -27,10 +27,9 @@ Both raise `CodegenUnavailableError`.
 This package does not emit a module. The Python generator writes a class
 that extends `velocitron.netbase.VelocitronNet` (the umbrella re-export of
 `velocitron_netbase`), quotes `.petrinet` source
-into docstrings, and stamps `net_sha256`. Porting that emitter would mean
-keeping two byte-identical Python pretty-printers. ADR 0058 leaves
-TypeScript codegen off the roadmap, the same way the analysis package's
-TypeScript side reads a proof report and does not explore a net.
+into docstrings, and stamps `net_sha256`. TypeScript codegen, a TypeScript
+base class for a net, is planned in
+[#51](https://github.com/matthewryanscott/velocitron/issues/51).
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/codegen test` does that build. A git

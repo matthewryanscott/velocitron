@@ -4,8 +4,8 @@
  * `VelocitronNet` matches `velocitron_netbase.VelocitronNet`. Constructing
  * it, `Registration`, or calling `handlerSpec` raises
  * `NetbaseUnavailableError`. The class registers generated Python nets.
- * ADR 0058 leaves a TypeScript runtime off the roadmap. The Python package
- * is `velocitron_netbase`.
+ * TypeScript is supported for the digest and `HashMismatch`. The Python
+ * package is `velocitron_netbase`.
  *
  * `SYNTH_HANDLER`, `netDocument`, `canonicalNetJson`, and `netSha256` are
  * re-exported from `@velocitron/codegen`, which defines them.

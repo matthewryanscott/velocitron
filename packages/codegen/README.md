@@ -38,7 +38,8 @@ the generator back.
 still import `velocitron.netbase.VelocitronNet`, replay, and the runtime.
 `VelocitronNet` lives in `velocitron_netbase`; the umbrella re-exports it.
 Replay lives in `velocitron_replay`; `velocitron.replay` re-exports it.
-The TypeScript package does not port
-the emitter: the output is Python, and ADR 0058 leaves a TypeScript
-generator off the roadmap. Properties, explain, and equiv stay
-in the implementations. The authoring skill ships in `velocitron-skill`.
+TypeScript codegen, a TypeScript base class for a net, is planned in
+[#51](https://github.com/matthewryanscott/velocitron/issues/51).
+The TypeScript package shares the digest and does not emit a module.
+Properties, explain, and equiv stay in the implementations. The authoring
+skill ships in `velocitron-skill`.
