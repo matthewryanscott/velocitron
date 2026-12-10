@@ -380,6 +380,17 @@ export interface RuntimeOptions {
  * needs a `HandlerSpec`. `lanes` bounds how many of those handlers run at
  * once. The registry is not where async handlers are registered, and this
  * class does not call `Engine.fire`.
+ *
+ * Firing ids stay `<net>/<transition>/<attempt>` and injection ids stay
+ * `<net>/@inject/<place>/<attempt>`. The two counters start at 0 when no
+ * journal is attached or its `records` reader lists nothing. When that
+ * reader already lists rows, each counter starts one past the highest
+ * attempt those rows used. Guards and handlers see that continued number
+ * after a restart. A trace or runtime row that carries a `firingId` counts,
+ * including a firing that was reserved and never settled. Construction reads
+ * `records()` synchronously, so an `IndexedDbJournal` has to be `ready()`
+ * first. A newly constructed `JsonlJournal` lists nothing: `flush` writes a
+ * new file and does not read older ones back.
  */
 export class Runtime implements ScopeCanceller {
   readonly net: Net;
@@ -406,6 +417,7 @@ export class Runtime implements ScopeCanceller {
   readonly #ledger: ReturnType<Engine["selectionLedger"]>;
   #started = false;
   #stopping = false;
+  // Replaced from the journal at the end of construction. 0 when it lists nothing.
   #attempt = 0;
   #injectionAttempt = 0;
 
@@ -477,6 +489,9 @@ export class Runtime implements ScopeCanceller {
       );
     }
     for (const name of this.lanes.keys()) this.#laneInUse.set(name, 0);
+    const resumed = resumedAttempts(this.journal);
+    this.#attempt = resumed.firing;
+    this.#injectionAttempt = resumed.injection;
   }
 
   async start(): Promise<void> {
@@ -962,6 +977,80 @@ export class Runtime implements ScopeCanceller {
       error: error ?? null,
     });
   }
+}
+
+function wholeAttempt(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) return null;
+  return value;
+}
+
+/** The decimal segment after the last `/` of an id, when it has one. */
+function suffixAttempt(value: unknown): number | null {
+  if (typeof value !== "string") return null;
+  const slash = value.lastIndexOf("/");
+  if (slash < 0 || slash + 1 >= value.length) return null;
+  const tail = value.slice(slash + 1);
+  if (!/^[0-9]+$/.test(tail)) return null;
+  const attempt = Number(tail);
+  return Number.isSafeInteger(attempt) ? attempt : null;
+}
+
+/** Prefer a row's `attempt` integer, then the numeric suffix of its id. */
+function attemptOf(record: Record<string, unknown>, idKey: string): number | null {
+  if ("attempt" in record) {
+    const numbered = wholeAttempt(record.attempt);
+    if (numbered !== null) return numbered;
+  }
+  return suffixAttempt(record[idKey]);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Rows from `records()` or a `records` getter.
+ *
+ * A missing reader, `null`, a string, or a non-iterable is an empty listing.
+ */
+function listedRecords(journal: object): readonly unknown[] {
+  const reader = (journal as {records?: unknown}).records;
+  const listed = typeof reader === "function" ? reader.call(journal) : reader;
+  if (listed === undefined || listed === null || typeof listed === "string") return [];
+  if (Array.isArray(listed)) return listed;
+  if (typeof (listed as Iterable<unknown>)[Symbol.iterator] === "function") {
+    return [...(listed as Iterable<unknown>)];
+  }
+  return [];
+}
+
+/**
+ * Start each counter one past the highest attempt the journal already used.
+ *
+ * The firing counter reads every row with a `firingId` and no `injectionId`:
+ * firing records, deposit violations, traces, and runtime records. The
+ * injection counter reads rows with an `injectionId`. Keys decide, so a
+ * durable row whose `kind` is the channel name is read the same way as an
+ * in-memory row. No journal or an empty listing starts both counters at 0.
+ */
+function resumedAttempts(journal: object | undefined): {readonly firing: number; readonly injection: number} {
+  if (journal === undefined) return {firing: 0, injection: 0};
+  let firing = -1;
+  let injection = -1;
+  for (const item of listedRecords(journal)) {
+    if (!isPlainRecord(item)) continue;
+    if ("injectionId" in item) {
+      const attempt = attemptOf(item, "injectionId");
+      if (attempt !== null) injection = Math.max(injection, attempt);
+      continue;
+    }
+    const firingId = item.firingId;
+    if (typeof firingId === "string" && firingId.length > 0) {
+      const attempt = attemptOf(item, "firingId");
+      if (attempt !== null) firing = Math.max(firing, attempt);
+    }
+  }
+  return {firing: firing + 1, injection: injection + 1};
 }
 
 function delay(seconds: number, signal: AbortSignal): Promise<void> {

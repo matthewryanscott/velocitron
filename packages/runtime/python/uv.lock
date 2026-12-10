@@ -275,6 +275,20 @@ requires-dist = [{ name = "pyrsistent", specifier = ">=0.20.0" }]
 test = [{ name = "pytest", specifier = ">=9.0" }]
 
 [[package]]
+name = "velocitron-journal"
+version = "0.1.0"
+source = { directory = "../../journal/python" }
+dependencies = [
+    { name = "velocitron-engine" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "velocitron-engine", directory = "../../engine/python" }]
+
+[package.metadata.requires-dev]
+test = [{ name = "pytest", specifier = ">=9.0" }]
+
+[[package]]
 name = "velocitron-runtime"
 version = "0.1.0"
 source = { editable = "." }
@@ -286,6 +300,7 @@ dependencies = [
 [package.dev-dependencies]
 test = [
     { name = "pytest" },
+    { name = "velocitron-journal" },
 ]
 
 [package.metadata]
@@ -295,4 +310,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-test = [{ name = "pytest", specifier = ">=9.0" }]
+test = [
+    { name = "pytest", specifier = ">=9.0" },
+    { name = "velocitron-journal", directory = "../../journal/python" },
+]

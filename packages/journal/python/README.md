@@ -15,7 +15,9 @@ workloads.
 ## What this package does
 
 `JsonlJournal` assigns one monotonic `sequence` and buffers every record.
-`flush` writes a timestamped `.jsonl` file when a prefix was given.
+`flush` writes a timestamped `.jsonl` file when a prefix was given. A new
+`JsonlJournal` does not read that file, so reopening a prefix starts from
+an empty buffer. Reusing the same object keeps the buffer.
 `DurableJournal` appends the same records to sqlite. `open_database`,
 `read_events`, and `known_instances` are the store helpers.
 

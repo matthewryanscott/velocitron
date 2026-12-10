@@ -224,9 +224,13 @@ by the Python reference and TypeScript core.
 
 - `firingId: str` — unique id for this firing attempt. **Deterministic for replay**
   (derived from `netId` + transition + `attempt`, not a random UUID).
-- `attempt: int` — retry counter, `0` for the first attempt. Lets a handler distinguish a
-  fresh fire from a net-modeled retry (a retry re-invokes the handler with
-  `attempt + 1`).
+- `attempt: int` — the attempt number for this firing. A fresh run numbers the first
+  attempt `0`. A later fire of that run arrives with a higher number, so a handler can
+  tell a first fire from a later one. When a `Runtime` is built on a journal that
+  already lists records, the number continues after the highest attempt those records
+  already used, and a guard or handler sees that continued number after a restart. An
+  empty journal, or a journal with no `records` reader, still starts at `0`.
+  `firing-semantics.md` says which rows count.
 - `netId: str` — the net's `name`.
 - `timestamps: {fired_at: ISO8601}` — wall-clock when the fire was initiated.
 

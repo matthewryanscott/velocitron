@@ -7,7 +7,10 @@ Journal durability, in two language packages:
 
 Append a firing, injection, trace, runtime event, or net revision. Read the
 records back. Replay them to a marking without calling handlers. Store them
-in memory, in IndexedDB, in a JSONL file, or in sqlite.
+in memory, in IndexedDB, in a JSONL file, or in sqlite. A JSONL `flush`
+writes a new timestamped file and does not read older files back, so a
+new `JsonlJournal` cannot resume a previous run's records. Sqlite and
+IndexedDB load the rows they committed.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language

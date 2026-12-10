@@ -26,6 +26,17 @@ Journal storage stays in `packages/journal`. The firing engine stays in
 `packages/engine`. `Runtime` calls `reserve` / `settle` and does not call
 `Engine.fire`.
 
+Firing ids stay `<net>/<transition>/<attempt>` and injection ids stay
+`<net>/@inject/<place>/<attempt>`. A `Runtime` built on a journal that
+already lists records continues each counter after the highest attempt
+those records used, so a guard or handler sees that continued number
+after a restart. An empty listing still starts at 0. A trace or runtime
+row that carries a `firingId` counts, including a firing reserved and
+never settled. `IndexedDbJournal` must already be `ready()` — construction
+reads `records()` synchronously. A new `JsonlJournal` does not read a
+flushed file, so a Runtime on that new journal starts at 0. Reusing the
+same journal object continues the counters.
+
 `ReplayCursor`, `ReplayBase`, and `replay_run` live in `packages/replay`.
 `ReplayBase` subclasses `velocitron_netbase.VelocitronNet`, the registration
 base codegen emits, and `replay_run` drives `Engine.fire` from a tape.

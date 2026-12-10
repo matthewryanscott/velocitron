@@ -23,6 +23,7 @@ dependencies = [
 [tool.uv.sources]
 velocitron-cel = { path = "../../cel/python", editable = false }
 velocitron-engine = { path = "../../engine/python", editable = false }
+velocitron-journal = { path = "../../journal/python", editable = false }
 
 [project.urls]
 Homepage = "https://github.com/matthewryanscott/velocitron"
@@ -32,6 +33,7 @@ Issues = "https://github.com/matthewryanscott/velocitron/issues"
 [dependency-groups]
 test = [
     "pytest>=9.0",
+    "velocitron-journal",
 ]
 
 [build-system]
