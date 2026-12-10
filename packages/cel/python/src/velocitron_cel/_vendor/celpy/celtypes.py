@@ -12,6 +12,10 @@
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
+# Modified by velocitron: cross-type ordering, arithmetic that stays inside
+# one numeric kind, IEEE double division, NaN ordering is false, the int64
+# minimum modulo -1 overflows, string(bool) is true or false, and int/double
+# text conversions reject space and a 0x prefix (see VENDORED.md).
 
 """
 Provides wrappers over Python types to provide CEL semantics.
@@ -216,6 +220,9 @@ import pendulum.tz.exceptions
 
 
 logger = logging.getLogger(f"celpy.{__name__}")
+
+# int(string) is an optional sign and decimal digits. Space and 0x are errors.
+_INT_TEXT = re.compile(r"[+-]?\d+\Z")
 
 
 Value = Union[
@@ -536,14 +543,44 @@ def _mismatch(left: Any, right: Any) -> TypeError:
     )
 
 
+def _ieee_div(left: float, right: float) -> float:
+    """IEEE-754 division. Python's ``/`` raises :exc:`ZeroDivisionError` on zero."""
+    if right == 0.0:
+        if left == 0.0:
+            return float("nan")
+        sign = math.copysign(1.0, left) * math.copysign(1.0, right)
+        return math.copysign(float("inf"), sign)
+    return left / right
+
+
+def _same_numeric_kind(method: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any]:
+    """Keep ``+ - * / %`` inside one of int, uint, or double.
+
+    A different kind returns ``NotImplemented`` so the other operand can
+    answer. Two refusals are a type error. An error value on the right
+    still propagates through its reflected method.
+    """
+
+    @wraps(method)
+    def guarded(self: Any, other: Any) -> Any:
+        if not (
+            issubclass(type(other), type(self)) or issubclass(type(self), type(other))
+        ):
+            return NotImplemented
+        return method(self, other)
+
+    return guarded
+
+
 class DoubleType(float):
     """
     A CEL double.
 
     Ordering and equality with an int or a uint follow the number line
     (CEL spec, Equality and Ordering). Arithmetic with another number
-    kind still has no overload. Two NaN values are not equal, and a NaN
-    cannot be ordered.
+    kind has no overload. Division by zero follows IEEE 754.
+    Two NaN values are not equal, and an ordering comparison with a NaN
+    is false.
     """
 
     def __new__(cls: Type["DoubleType"], source: Any) -> "DoubleType":
@@ -551,6 +588,11 @@ class DoubleType(float):
             return super().__new__(cls, 0)
         elif isinstance(source, MessageType):
             return super().__new__(cls, cast(float, source.get(StringType("value"))))
+        elif isinstance(source, (str, StringType)):
+            text = str(source)
+            if text == "" or text.strip() != text:
+                raise ValueError(f"not a double: {text!r}")
+            return super().__new__(cls, text)
         else:
             return super().__new__(cls, source)
 
@@ -564,27 +606,47 @@ class DoubleType(float):
     def __neg__(self) -> "DoubleType":
         return DoubleType(super().__neg__())
 
+    @_same_numeric_kind
+    def __add__(self, other: Any) -> "DoubleType":
+        return DoubleType(super().__add__(other))
+
+    @_same_numeric_kind
+    def __radd__(self, other: Any) -> "DoubleType":
+        return DoubleType(super().__radd__(other))
+
+    @_same_numeric_kind
+    def __sub__(self, other: Any) -> "DoubleType":
+        return DoubleType(super().__sub__(other))
+
+    @_same_numeric_kind
+    def __rsub__(self, other: Any) -> "DoubleType":
+        return DoubleType(super().__rsub__(other))
+
+    @_same_numeric_kind
+    def __mul__(self, other: Any) -> "DoubleType":
+        return DoubleType(super().__mul__(other))
+
+    @_same_numeric_kind
+    def __rmul__(self, other: Any) -> "DoubleType":
+        return DoubleType(super().__rmul__(other))
+
     def __mod__(self, other: Any) -> NoReturn:
         raise TypeError(
             f"found no matching overload for '_%_' applied to '(double, {type(other)})'"
         )
 
+    @_same_numeric_kind
     def __truediv__(self, other: Any) -> "DoubleType":
-        if cast(float, other) == 0.0:
-            return DoubleType("inf")
-        else:
-            return DoubleType(super().__truediv__(other))
+        return DoubleType(_ieee_div(float(self), float(other)))
 
     def __rmod__(self, other: Any) -> NoReturn:
         raise TypeError(
             f"found no matching overload for '_%_' applied to '({type(other)}, double)'"
         )
 
+    @_same_numeric_kind
     def __rtruediv__(self, other: Any) -> "DoubleType":
-        if self == 0.0:
-            return DoubleType("inf")
-        else:
-            return DoubleType(super().__rtruediv__(other))
+        return DoubleType(_ieee_div(float(other), float(self)))
 
     def __eq__(self, other: Any) -> bool:
         return _number_eq(self, other, super().__eq__)
@@ -637,8 +699,8 @@ def _number_cmp(
 ) -> bool:
     try:
         order = _cross_number_order(left, right)
-    except _Unordered as exc:
-        raise TypeError("NaN values cannot be ordered") from exc
+    except _Unordered:
+        return False
     if order is not None:
         if op == "lt":
             return order < 0
@@ -710,10 +772,13 @@ class IntType(int):
             convert = int64(trunc)
         elif isinstance(source, TimestampType):
             convert = int64(lambda src: src.timestamp())
-        elif isinstance(source, (str, StringType)) and source[:2] in {"0x", "0X"}:
-            convert = int64(lambda src: int(src[2:], 16))
-        elif isinstance(source, (str, StringType)) and source[:3] in {"-0x", "-0X"}:
-            convert = int64(lambda src: -int(src[3:], 16))
+        elif isinstance(source, (str, StringType)):
+            # Decimal only. Hexadecimal literals are parsed before they get here.
+            text = str(source)
+            if _INT_TEXT.fullmatch(text) is None:
+                raise ValueError(f"not an int: {text!r}")
+            convert = int64(int)
+            source = text
         else:
             # Must tolerate "-" as part of the literal.
             # See https://github.com/google/cel-spec/issues/126
@@ -731,18 +796,22 @@ class IntType(int):
     def __neg__(self) -> "IntType":
         return IntType(super().__neg__())
 
+    @_same_numeric_kind
     @int64
     def __add__(self, other: Any) -> "IntType":
         return IntType(super().__add__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @int64
     def __sub__(self, other: Any) -> "IntType":
         return IntType(super().__sub__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @int64
     def __mul__(self, other: Any) -> "IntType":
         return IntType(super().__mul__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @int64
     def __truediv__(self, other: Any) -> "IntType":
         other = cast(IntType, other)
@@ -753,24 +822,32 @@ class IntType(int):
 
     __floordiv__ = __truediv__
 
+    @_same_numeric_kind
     @int64
     def __mod__(self, other: Any) -> "IntType":
+        # The quotient of the int64 minimum and -1 does not fit in int64.
+        if int(self) == -(2**63) and int(other) == -1:
+            raise ValueError("overflow")
         self_sign = -1 if self < IntType(0) else +1
         go_mod = self_sign * (abs(self) % abs(cast(IntType, other)))
         return IntType(go_mod)
 
+    @_same_numeric_kind
     @int64
     def __radd__(self, other: Any) -> "IntType":
         return IntType(super().__radd__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @int64
     def __rsub__(self, other: Any) -> "IntType":
         return IntType(super().__rsub__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @int64
     def __rmul__(self, other: Any) -> "IntType":
         return IntType(super().__rmul__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @int64
     def __rtruediv__(self, other: Any) -> "IntType":
         other = cast(IntType, other)
@@ -781,8 +858,11 @@ class IntType(int):
 
     __rfloordiv__ = __rtruediv__
 
+    @_same_numeric_kind
     @int64
     def __rmod__(self, other: Any) -> "IntType":
+        if int(other) == -(2**63) and int(self) == -1:
+            raise ValueError("overflow")
         left_sign = -1 if other < IntType(0) else +1
         go_mod = left_sign * (abs(other) % abs(self))
         return IntType(go_mod)
@@ -895,46 +975,56 @@ class UintType(int):
     def __neg__(self) -> NoReturn:
         raise TypeError("no such overload")
 
+    @_same_numeric_kind
     @uint64
     def __add__(self, other: Any) -> "UintType":
         return UintType(super().__add__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @uint64
     def __sub__(self, other: Any) -> "UintType":
         return UintType(super().__sub__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @uint64
     def __mul__(self, other: Any) -> "UintType":
         return UintType(super().__mul__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @uint64
     def __truediv__(self, other: Any) -> "UintType":
         return UintType(super().__floordiv__(cast(IntType, other)))
 
     __floordiv__ = __truediv__
 
+    @_same_numeric_kind
     @uint64
     def __mod__(self, other: Any) -> "UintType":
         return UintType(super().__mod__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @uint64
     def __radd__(self, other: Any) -> "UintType":
         return UintType(super().__radd__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @uint64
     def __rsub__(self, other: Any) -> "UintType":
         return UintType(super().__rsub__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @uint64
     def __rmul__(self, other: Any) -> "UintType":
         return UintType(super().__rmul__(cast(IntType, other)))
 
+    @_same_numeric_kind
     @uint64
     def __rtruediv__(self, other: Any) -> "UintType":
         return UintType(super().__rfloordiv__(cast(IntType, other)))
 
     __rfloordiv__ = __rtruediv__
 
+    @_same_numeric_kind
     @uint64
     def __rmod__(self, other: Any) -> "UintType":
         return UintType(super().__rmod__(cast(IntType, other)))
@@ -1201,6 +1291,8 @@ class StringType(str):
     ) -> "StringType":
         if isinstance(source, (bytes, BytesType)):
             return super().__new__(cls, source.decode("utf"))
+        elif isinstance(source, BoolType):
+            return cast(StringType, super().__new__(cls, "true" if source else "false"))
         elif isinstance(source, (str, StringType)):
             # TODO: Consider returning the original StringType object.
             return super().__new__(cls, source)

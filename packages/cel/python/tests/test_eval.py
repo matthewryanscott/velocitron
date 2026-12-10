@@ -79,7 +79,8 @@ def test_celpy_adapter_raises_cel_eval_error_on_evaluation_failure() -> None:
 def test_numeric_kinds_compare_on_one_number_line() -> None:
     # given: the bundled backend. The CEL spec orders int, uint, and double
     # across those types, and treats equal numbers as equal. Arithmetic does
-    # not mix them. A NaN is not equal to a number and cannot be ordered.
+    # not mix them. A NaN is not equal to a number, and ordering with a NaN
+    # is false.
     adapter = CelpyAdapter()
 
     def evaluate(expr: str) -> object:
@@ -96,6 +97,8 @@ def test_numeric_kinds_compare_on_one_number_line() -> None:
     assert evaluate("1u == 1") is True
     assert evaluate("1.0 >= 1") is True
     assert evaluate("double('NaN') == 1") is False
+    assert evaluate("double('NaN') < 1") is False
+    assert evaluate("double('NaN') >= 1") is False
     assert evaluate("-0.0 == 0") is True
     assert evaluate("-1 == 1u") is False
     # Conformance compares past 2**53 by converting the integer to double.
@@ -105,12 +108,29 @@ def test_numeric_kinds_compare_on_one_number_line() -> None:
     assert evaluate("{1: 'a'}[1.0]") == "a"
     assert evaluate("1.0 in {1: 'a'}") is True
     assert evaluate("{1: 'a'} == {1u: 'a'}") is True
+    assert evaluate("string(true)") == "true"
+    assert evaluate("string(false)") == "false"
     with pytest.raises(CelEvalError):
         evaluate("1 + 1.0")
     with pytest.raises(CelEvalError):
-        evaluate("double('NaN') >= 1")
+        evaluate("1.0 + 1")
+    with pytest.raises(CelEvalError):
+        evaluate("1u + 1")
+    with pytest.raises(CelEvalError):
+        evaluate("1 + 1u")
     with pytest.raises(CelEvalError):
         evaluate("1 == 'a'")
+
+
+def test_unread_huge_integer_raises_cel_eval_error() -> None:
+    # given: a context holding an integer celpy cannot store, and an
+    # expression that does not read it
+    adapter = CelpyAdapter()
+    program = adapter.compile("true")
+    # when: the context is converted
+    # then: CelpyAdapter raises CelEvalError
+    with pytest.raises(CelEvalError):
+        adapter.eval(program, {"big": 12345678901234567890})
 
 
 def test_matches_runs_on_the_bundled_backend() -> None:

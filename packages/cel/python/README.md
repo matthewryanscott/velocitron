@@ -25,11 +25,13 @@ workloads.
    conformance reference (ADR 0066). Construct `CelExprAdapter` to use it.
 
 A JSON number keeps the form it was written in: `1` is an int and `1.0` is a
-double. Arithmetic does not promote between them (`1 + 1.0` is an error).
-celpy still evaluates `1.0 + 1` and `1u + 1`; that is not the contract.
-Integers outside ±(2^53−1) are accepted when the backend can hold them.
-TypeScript rejects those values. The shared cases are
-`packages/spec/conformance/cel-numeric.json`.
+double. Arithmetic does not promote between `int`, `uint`, and `double`
+(`1 + 1.0`, `1.0 + 1`, and `1u + 1` are errors). Integers outside ±(2^53−1)
+are accepted when the backend can hold them. An integer celpy cannot store
+raises `CelEvalError` while the context is built, including a field the
+expression does not read. TypeScript rejects values outside ±(2^53−1). The
+shared cases are `packages/spec/conformance/cel-numeric.json`. Python returns
+inf and NaN. TypeScript rejects them because they are not JSON.
 
 `CelpyAdapter` is always available. Its code is the bundled celpy 0.5.0 tree.
 `matches()` uses `google-re2` where that package has a wheel, and otherwise
