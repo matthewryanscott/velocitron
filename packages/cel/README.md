@@ -18,13 +18,14 @@ Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language
 README has the install snippet.
 
-Numbers do not promote in arithmetic: `1 + 1.0` is an error. Equality does
-cross int, uint, and double (`1 == 1.0` is true). A JSON number written `1.0`
-stays a double in Python and is the int `1` in TypeScript. Use `double(x)` or
-`int(x)` when a field may be either form. The portable integer range for token
-data and CEL results is ±(2^53−1). TypeScript rejects integers outside that
-range. Python keeps them when the backend can. The cases are
-`packages/spec/conformance/cel-numeric.json`.
+Numbers do not promote in arithmetic: `1 + 1.0`, `1.0 + 1`, and `1u + 1` are
+errors. Equality does cross int, uint, and double (`1 == 1.0` is true). A JSON
+number written `1.0` stays a double in Python and is the int `1` in TypeScript.
+Use `double(x)` or `int(x)` when a field may be either form. The portable
+integer range for token data and CEL results is ±(2^53−1). TypeScript rejects
+integers outside that range. Python keeps them when the backend can. Python
+returns inf and NaN. TypeScript rejects them because they are not JSON. The
+cases are `packages/spec/conformance/cel-numeric.json`.
 
 `CachingCelAdapter` and `slow_backend_hint` live in `velocitron_cel`.
 The firing engine in `packages/engine` accepts an injected adapter and

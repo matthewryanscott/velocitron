@@ -78,7 +78,7 @@
     {
       "feature": "cel-nonfinite",
       "issue": 38,
-      "reason": "TypeScript rejects inf and NaN because they are not JSON. Python returns them. celpy's sign for -1.0/0.0 and 0.0/0.0 is unchanged in this pass.",
+      "reason": "TypeScript rejects inf and NaN because they are not JSON. Python returns them. A net that produces inf or NaN keeps working on the Python backends.",
       "rows": [
         "div-double-zero",
         "div-double-neg-zero",

@@ -132,7 +132,9 @@ UINT_LIT       : INT_LIT /[uU]/
 // FLOAT_LIT      : DIGIT* . DIGIT+ EXPONENT? | DIGIT+ EXPONENT
 
 // Expanded and signs added (see  https://github.com/google/cel-spec/issues/126)
-FLOAT_LIT      : /-?/ DIGIT+ "." DIGIT* EXPONENT? | /-?/ DIGIT* "." DIGIT+ EXPONENT? | /-?/ DIGIT+ EXPONENT
+// velocitron: a trailing dot needs a fraction digit or an exponent, so `1.` is
+// not a float. `1.0`, `1.e3`, `.5`, and `1e3` still are.
+FLOAT_LIT      : /-?/ DIGIT+ "." DIGIT+ EXPONENT? | /-?/ DIGIT+ "." EXPONENT | /-?/ DIGIT* "." DIGIT+ EXPONENT? | /-?/ DIGIT+ EXPONENT
 
 DIGIT          : /[0-9]/
 

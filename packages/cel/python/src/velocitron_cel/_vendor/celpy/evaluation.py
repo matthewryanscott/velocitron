@@ -12,8 +12,10 @@
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
-# Modified by velocitron: imports point at velocitron_cel._vendor.celpy, and re2
-# falls back to velocitron_cel._re2_standin (see VENDORED.md).
+# Modified by velocitron: imports point at velocitron_cel._vendor.celpy, re2
+# falls back to velocitron_cel._re2_standin, int literals are parsed before
+# the strict int conversion, and an overflowing double literal is an error
+# (see VENDORED.md).
 
 """
 Evaluates CEL expressions given an AST.
@@ -54,6 +56,7 @@ during evaluation. It's a union of the :py:class:`celpy.celtypes.CELTypes` type 
 
 import collections
 import logging
+import math
 import operator
 import os
 import re
@@ -514,6 +517,25 @@ def bool_eq(a: Result, b: Result) -> Result:
 
 def bool_ne(a: Result, b: Result) -> Result:
     return boolean(operator.ne)(a, b)
+
+
+def _cel_int_literal(text: str) -> int:
+    """Parse an int literal, including hexadecimal. ``010`` stays decimal.
+
+    The ``int`` conversion rejects ``0x`` text. Literals are parsed here so
+    ``0xFF`` still works and ``type(x) == int`` still names :class:`IntType`.
+    """
+    if text[:2] in {"0x", "0X"} or text[:3] in {"-0x", "-0X"}:
+        return int(text, 16)
+    return int(text, 10)
+
+
+def double_literal(text: str) -> celpy.celtypes.DoubleType:
+    """A double literal that overflows is an error, not infinity."""
+    value = celpy.celtypes.DoubleType(text)
+    if math.isinf(float(value)):
+        raise ValueError("double literal out of range")
+    return value
 
 
 # User-defined functions can override items in this mapping.
@@ -2695,9 +2717,11 @@ class Evaluator(lark.visitors.Interpreter[Result]):
         try:
             result_value: Result
             if value_token.type == "FLOAT_LIT":
-                result_value = celpy.celtypes.DoubleType(value_token.value)
+                result_value = double_literal(value_token.value)
             elif value_token.type == "INT_LIT":
-                result_value = celpy.celtypes.IntType(value_token.value)
+                result_value = celpy.celtypes.IntType(
+                    _cel_int_literal(value_token.value)
+                )
             elif value_token.type == "UINT_LIT":
                 if not value_token.value[-1].lower() == "u":
                     raise CELSyntaxError(

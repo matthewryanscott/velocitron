@@ -146,10 +146,17 @@ class CelpyAdapter(CelAdapter):
         # backends handle plain nested dicts natively. Top-level scalars are
         # unaffected (json_to_cel is identity-equivalent there). Conversion is
         # per-key so the activation itself stays a plain str-keyed dict.
-        activation = {
-            k: celpy.json_to_cel(v)  # pyright: ignore[reportUnknownMemberType, reportPrivateImportUsage]
-            for k, v in data.items()
-        }
+        # json_to_cel runs on every field before the expression, including
+        # one the expression does not read. ValueError and TypeError from
+        # that conversion, such as an integer outside int64 or bytes in
+        # the context, are CelEvalError here.
+        try:
+            activation = {
+                k: celpy.json_to_cel(v)  # pyright: ignore[reportUnknownMemberType, reportPrivateImportUsage]
+                for k, v in data.items()
+            }
+        except (TypeError, ValueError) as exc:
+            raise CelEvalError(str(exc)) from exc
         try:
             result = compiled.evaluate(activation)  # pyright: ignore[reportUnknownMemberType]
         except celpy.CELEvalError as exc:  # pyright: ignore[reportUnknownMemberType, reportPrivateImportUsage]

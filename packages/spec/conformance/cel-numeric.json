@@ -951,13 +951,6 @@
       "expr": "x + 1",
       "id": "json-plus-one",
       "waive": {
-        "celpy": {
-          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
-          "result": {
-            "kind": "double",
-            "value": 2
-          }
-        },
         "typescript": {
           "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
           "result": {
@@ -1009,13 +1002,6 @@
       "expr": "l[1] + 1",
       "id": "json-list-plus",
       "waive": {
-        "celpy": {
-          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
-          "result": {
-            "kind": "double",
-            "value": 3
-          }
-        },
         "typescript": {
           "reason": "JSON.parse drops the decimal, and the adapter then reads every safe integral number as an int.",
           "result": {
@@ -1057,16 +1043,7 @@
         "kind": "error"
       },
       "expr": "x + 1",
-      "id": "json-plus-fraction",
-      "waive": {
-        "celpy": {
-          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
-          "result": {
-            "kind": "double",
-            "value": 2.5
-          }
-        }
-      }
+      "id": "json-plus-fraction"
     },
     {
       "data": "{\"x\": 1}",
@@ -1141,48 +1118,105 @@
         "kind": "error"
       },
       "expr": "1.0 + 1",
-      "id": "add-double-int",
-      "waive": {
-        "celpy": {
-          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
-          "result": {
-            "kind": "double",
-            "value": 2
-          }
-        }
-      }
+      "id": "add-double-int"
     },
     {
       "expect": {
         "kind": "error"
       },
       "expr": "1u + 1",
-      "id": "add-uint-int",
-      "waive": {
-        "celpy": {
-          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
-          "result": {
-            "kind": "int",
-            "value": 2
-          }
-        }
-      }
+      "id": "add-uint-int"
     },
     {
       "expect": {
         "kind": "error"
       },
       "expr": "1 + 1u",
-      "id": "add-int-uint",
-      "waive": {
-        "celpy": {
-          "reason": "celpy adds when the double or the uint is on the left. The contract stays strict; this leniency is a later change.",
-          "result": {
-            "kind": "int",
-            "value": 2
-          }
-        }
-      }
+      "id": "add-int-uint"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1.0 - 1",
+      "id": "sub-double-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1.0 * 1",
+      "id": "mul-double-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1u - 1",
+      "id": "sub-uint-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "1u * 1",
+      "id": "mul-uint-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "'ab' * 2",
+      "id": "mul-string-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * 'ab'",
+      "id": "mul-int-string"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "'ab' * 2u",
+      "id": "mul-string-uint"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "[1, 2] * 2",
+      "id": "mul-list-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * [1, 2]",
+      "id": "mul-int-list"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "b'ab' * 2",
+      "id": "mul-bytes-int"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * b'ab'",
+      "id": "mul-int-bytes"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "2 * duration('1h')",
+      "id": "mul-int-duration"
     },
     {
       "expect": {
@@ -1266,6 +1300,13 @@
       "expect": {
         "kind": "error"
       },
+      "expr": "1 + (1/0)",
+      "id": "add-after-div-zero"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
       "expr": "1 % 0",
       "id": "mod-int-zero"
     },
@@ -1307,13 +1348,6 @@
       "expr": "-1.0 / 0.0",
       "id": "div-double-neg-zero",
       "waive": {
-        "celpy": {
-          "reason": "celpy returns +inf for -1.0 / 0.0.",
-          "result": {
-            "kind": "double",
-            "value": "inf"
-          }
-        },
         "typescript": {
           "reason": "Infinity and NaN are not JSON, so the adapter rejects them.",
           "result": {
@@ -1330,13 +1364,6 @@
       "expr": "0.0 / 0.0",
       "id": "div-double-nan",
       "waive": {
-        "celpy": {
-          "reason": "celpy returns +inf for 0.0 / 0.0.",
-          "result": {
-            "kind": "double",
-            "value": "inf"
-          }
-        },
         "typescript": {
           "reason": "Infinity and NaN are not JSON, so the adapter rejects them.",
           "result": {
@@ -1353,12 +1380,6 @@
       "expr": "double('NaN') < 1",
       "id": "order-nan",
       "waive": {
-        "celpy": {
-          "reason": "celpy errors when a NaN is ordered. The conformance result is false.",
-          "result": {
-            "kind": "error"
-          }
-        },
         "rust": {
           "reason": "The Rust backend errors when a NaN is ordered. The conformance result is false.",
           "result": {
@@ -1418,13 +1439,6 @@
       "expr": "-9223372036854775808 % -1",
       "id": "mod-int64-min",
       "waive": {
-        "celpy": {
-          "reason": "celpy returns 0 for the minimum int64 modulo -1.",
-          "result": {
-            "kind": "int",
-            "value": 0
-          }
-        },
         "typescript": {
           "reason": "cel-js returns 0 for the minimum int64 modulo -1.",
           "result": {
@@ -1594,10 +1608,9 @@
       "id": "json-unread-huge",
       "waive": {
         "celpy": {
-          "reason": "celpy's json_to_cel raises ValueError for an integer it cannot hold, including one the expression does not read.",
+          "reason": "celpy converts every field before the expression runs. An integer it cannot hold raises CelEvalError, including one the expression does not read. The contract result is true.",
           "result": {
-            "kind": "raised",
-            "value": "ValueError"
+            "kind": "error"
           }
         },
         "typescript": {
@@ -1685,16 +1698,7 @@
         "kind": "error"
       },
       "expr": "1.",
-      "id": "literal-trailing-dot",
-      "waive": {
-        "celpy": {
-          "reason": "celpy accepts a trailing dot on a number. The literal is invalid.",
-          "result": {
-            "kind": "double",
-            "value": 1
-          }
-        }
-      }
+      "id": "literal-trailing-dot"
     },
     {
       "expect": {
@@ -1703,13 +1707,6 @@
       "expr": "1e400",
       "id": "literal-overflow-double",
       "waive": {
-        "celpy": {
-          "reason": "celpy turns an out-of-range double literal into inf.",
-          "result": {
-            "kind": "double",
-            "value": "inf"
-          }
-        },
         "cpp": {
           "reason": "The C++ backend turns an out-of-range double literal into inf.",
           "result": {
@@ -1836,13 +1833,6 @@
       "expr": "int(' 12')",
       "id": "int-space",
       "waive": {
-        "celpy": {
-          "reason": "celpy accepts a leading space in int().",
-          "result": {
-            "kind": "int",
-            "value": 12
-          }
-        },
         "cpp": {
           "reason": "The C++ backend accepts a leading space in int().",
           "result": {
@@ -1857,16 +1847,14 @@
         "kind": "error"
       },
       "expr": "int('0x10')",
-      "id": "int-hex",
-      "waive": {
-        "celpy": {
-          "reason": "celpy accepts a 0x prefix in int().",
-          "result": {
-            "kind": "int",
-            "value": 16
-          }
-        }
-      }
+      "id": "int-hex"
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "int('1_000')",
+      "id": "int-underscore"
     },
     {
       "expect": {
@@ -1957,13 +1945,6 @@
       "expr": "double(' 1.5')",
       "id": "double-space",
       "waive": {
-        "celpy": {
-          "reason": "celpy accepts a leading space in double().",
-          "result": {
-            "kind": "double",
-            "value": 1.5
-          }
-        },
         "cpp": {
           "reason": "The C++ backend accepts a leading space in double().",
           "result": {
@@ -1972,6 +1953,13 @@
           }
         }
       }
+    },
+    {
+      "expect": {
+        "kind": "error"
+      },
+      "expr": "double('1_0')",
+      "id": "double-underscore"
     },
     {
       "expect": {
@@ -2035,13 +2023,22 @@
       "expr": "string(true)",
       "id": "string-bool",
       "waive": {
-        "celpy": {
-          "reason": "celpy string(true) is True.",
+        "rust": {
+          "reason": "The Rust backend has no string conversion for bool.",
           "result": {
-            "kind": "string",
-            "value": "True"
+            "kind": "error"
           }
-        },
+        }
+      }
+    },
+    {
+      "expect": {
+        "kind": "string",
+        "value": "false"
+      },
+      "expr": "string(false)",
+      "id": "string-bool-false",
+      "waive": {
         "rust": {
           "reason": "The Rust backend has no string conversion for bool.",
           "result": {
