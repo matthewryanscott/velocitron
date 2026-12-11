@@ -19,8 +19,11 @@ README has the install snippet.
 Callers import `velocitron_journal` or `@velocitron/journal`. The TypeScript
 browser entry is `InMemoryJournal` and `IndexedDbJournal`. `IndexedDbJournal`
 keeps the engine hooks synchronous: `record*` updates `records()` immediately,
-and `flush()` resolves once IndexedDB has committed those rows. `close()`
-flushes, then closes the connection. A later `openIndexedDbJournal` on the
+and `flush()` resolves once IndexedDB has committed those rows. `records()`
+and `record*` throw until `ready()` has loaded the committed rows.
+`isReady` is false until that load and stays true after it, including after `close()`.
+`close()` waits for the load, flushes, then closes the connection, and
+`records()` still returns those rows. A later `openIndexedDbJournal` on the
 same database name and instance loads the committed rows and continues the
 sequence. `readIndexedDbEvents` is the replay input, the same role as
 `readEvents`. Unflushed rows are dropped if the page goes away before

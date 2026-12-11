@@ -18,6 +18,7 @@ import {HandlerRegistry} from "@velocitron/engine";
 import {
   DurableJournal,
   InMemoryJournal,
+  IndexedDbJournal,
   JsonlJournal,
   openDatabase,
   openIndexedDbJournal,
@@ -323,6 +324,58 @@ test("same in-memory journal continues ids", async () => {
 
   // then: the continued ids match the sqlite restart
   assertContinued(listed(journal), handlerAttempts, guardAttempts, guardBefore);
+});
+
+test("an unready indexeddb journal throws instead of restarting at zero", async () => {
+  // given: committed firing and injection attempts, then a journal that has not opened
+  const options = idbOptions();
+  const planted = await openIndexedDbJournal(options);
+  planted.recordTrace(trace("runtime/work/3"));
+  planted.recordInjection({
+    injectionId: "runtime/@inject/inbox/2",
+    netId: "runtime",
+    place: "inbox",
+    attempt: 2,
+    kind: "inject",
+    tokens: [{type: "job", data: {n: 1}}],
+    replaced: [],
+    timestamps: {firedAt: "2026-01-01T00:00:00.000Z"},
+  });
+  await planted.close();
+  const journal = new IndexedDbJournal(options);
+  assert.equal(journal.isReady, false);
+
+  // then: construction throws and does not treat the unloaded journal as empty
+  assert.throws(() => runtimeFor(journal, [], []), /not ready/);
+
+  // when: the same journal is ready and a Runtime fires
+  await journal.ready();
+  const seen = [];
+  await fireJobs(runtimeFor(journal, seen, []), [1]);
+
+  // then: both counters continue, so attempt 0 is not issued again
+  assert.equal(journal.isReady, true);
+  assert.deepEqual(seen, [4]);
+  assert.deepEqual(firingRecordIds(journal.records()), ["runtime/work/4"]);
+  assert.deepEqual(injectionIds(journal.records()), [
+    "runtime/@inject/inbox/2",
+    "runtime/@inject/inbox/3",
+  ]);
+  await journal.close();
+
+  // and: openIndexedDbJournal is ready before the next Runtime reads it
+  const reopened = await openIndexedDbJournal(options);
+  const continued = [];
+  await fireJobs(runtimeFor(reopened, continued, []), [1]);
+  assert.equal(reopened.isReady, true);
+  assert.deepEqual(continued, [5]);
+  assert.deepEqual(firingRecordIds(reopened.records()), ["runtime/work/4", "runtime/work/5"]);
+  assert.deepEqual(injectionIds(reopened.records()), [
+    "runtime/@inject/inbox/2",
+    "runtime/@inject/inbox/3",
+    "runtime/@inject/inbox/4",
+  ]);
+  await reopened.close();
 });
 
 test("indexeddb restart continues firing and injection ids", async () => {

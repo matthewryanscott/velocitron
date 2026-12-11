@@ -32,10 +32,12 @@ already lists records continues each counter after the highest attempt
 those records used, so a guard or handler sees that continued number
 after a restart. An empty listing still starts at 0. A trace or runtime
 row that carries a `firingId` counts, including a firing reserved and
-never settled. `IndexedDbJournal` must already be `ready()` — construction
-reads `records()` synchronously. A new `JsonlJournal` does not read a
-flushed file, so a Runtime on that new journal starts at 0. Reusing the
-same journal object continues the counters.
+never settled. Constructing a `Runtime` on an `IndexedDbJournal` that is
+not ready throws: construction reads `records()` synchronously, and that
+read throws until `ready()` or `openIndexedDbJournal()` has loaded the
+committed rows. A new `JsonlJournal` does not read a flushed file, so a
+Runtime on that new journal starts at 0. Reusing the same journal object
+continues the counters.
 
 `ReplayCursor`, `ReplayBase`, and `replay_run` live in `packages/replay`.
 `ReplayBase` subclasses `velocitron_netbase.VelocitronNet`, the registration

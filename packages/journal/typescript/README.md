@@ -40,10 +40,18 @@ committed. `records()` returns fresh copies: the payload plus the channel
 `kind`, `sequence`, and `recorded_at`. That `kind` overwrites an injection's
 own `inject` / `update`, matching `DurableJournal.records()`.
 
+`records()` and `record*` throw until that load finishes. A newly
+constructed `IndexedDbJournal` reports `isReady === false`, and reading
+its records before `ready()` or `openIndexedDbJournal()` throws. `isReady`
+stays true after the load, including after `close()`. `close()` waits for
+the load, flushes, then closes the connection, and `records()` still
+returns the loaded rows. `ready()` rejects once the journal is closed, and
+`record*` throws `closed`.
+
 `flush()` resolves when every record accepted before that call has committed
 (the IndexedDB transaction's `oncomplete`). Records accepted while a flush
 is in flight stay buffered. A rejected flush leaves the failed batch buffered
-so the caller can retry. `close()` flushes, then closes the connection.
+so the caller can retry.
 
 Unflushed rows are dropped if the page goes away before `flush()` resolves.
 Open the same `databaseName` and `instance` to read what did commit.

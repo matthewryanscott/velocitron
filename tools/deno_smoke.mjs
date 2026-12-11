@@ -16,7 +16,7 @@ import {AtMostN, MarkingInvariant, capacityProperties, checkMarking, checkReplay
 import {canonicalNetJson, netSha256} from "@velocitron/codegen";
 import {HandlerRegistry as EngineRegistry} from "@velocitron/engine";
 import {netSha256 as netbaseSha256} from "@velocitron/netbase";
-import {InMemoryJournal, replayRecords} from "@velocitron/journal";
+import {IndexedDbJournal, InMemoryJournal, replayRecords} from "@velocitron/journal";
 import {DurableJournal, openDatabase, readEvents} from "../packages/journal/typescript/dist/node.js";
 import {compilePetrinetText, parseNet} from "@velocitron/petrinet";
 import {ReplayBase, ReplayCursor, replayRun} from "@velocitron/replay";
@@ -143,4 +143,13 @@ const memory = new InMemoryJournal();
 memory.recordFiring(record);
 const marking = replayRecords(net, memory.records);
 if (marking.dst[0].data.done !== true) throw new Error("replay");
+
+const unready = new IndexedDbJournal({databaseName: "lane", instance: "lane-1"});
+if (unready.isReady !== false) throw new Error("indexeddb ready");
+try {
+  unready.records();
+  throw new Error("indexeddb records");
+} catch (error) {
+  if (!(error instanceof Error) || !/not ready/.test(error.message)) throw error;
+}
 console.log("deno-ok");

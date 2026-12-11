@@ -6,6 +6,7 @@
   "description": "Replays a recorded engine run from a journal tape for a standalone net.",
   "devDependencies": {
     "@types/node": "24.10.1",
+    "fake-indexeddb": "6.2.9",
     "typescript": "7.0.2"
   },
   "engines": {

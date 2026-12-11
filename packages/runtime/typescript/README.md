@@ -33,10 +33,12 @@ start one past the highest attempt those rows used. Guards and handlers
 see that continued number after a restart. A trace or runtime row with a
 `firingId` counts, so a reserved firing that never settled is not issued
 again. No journal, or a reader that lists nothing, still starts at 0.
-Construction reads `records()` synchronously, so `IndexedDbJournal` has
-to be `ready()` first. `JsonlJournal.flush` writes a new timestamped file
-and does not read older files, so a newly constructed `JsonlJournal`
-starts at 0. Reusing the same journal object continues the counters.
+Construction reads `records()` synchronously. An `IndexedDbJournal` that
+is not ready throws from `records()`, so constructing a `Runtime` on it
+throws until `ready()` or `openIndexedDbJournal()` has loaded the committed
+rows. `JsonlJournal.flush` writes a new timestamped file and does not read
+older files, so a newly constructed `JsonlJournal` starts at 0. Reusing
+the same journal object continues the counters.
 
 Build before import. `pnpm --filter @velocitron/runtime test` does that
 build. A git install runs the `prepare` script, which is the same build.
