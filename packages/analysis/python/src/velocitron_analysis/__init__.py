@@ -22,7 +22,7 @@ References: spec/proofs.md; ADR 0036; ADR 0037; ADR 0050; ADR 0052.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -79,7 +79,7 @@ from .refinement import (
 )
 from .report import Finding, Move, Proof, ProofReport
 from .fast import FastPathError, KernelCases
-from .soundness import Environment, soundness_proofs
+from .soundness import Environment, Explorer, soundness_proofs
 from .tables import Untabled
 
 FACTS = ("choice", "invariants", "soundness", "refinement")
@@ -246,6 +246,67 @@ def _document(
             raise ValueError(f"{path.name}: a net document is a JSON object")
         return cast(dict[str, Any], document)
     raise ValueError(f"unsupported net file type {suffix or path.name!r}")
+
+
+def co_enabled_pairs(
+    net: Net,
+    pairs: Collection[tuple[str, str]],
+    *,
+    composition: Composed | None = None,
+    max_states: int = DEFAULT_MAX_STATES,
+) -> tuple[set[tuple[str, str]], str | None]:
+    """Find pairs enabled together in the one-instance proof model.
+
+    Follow all enabled firings, regardless of priority or final markings.
+    Return the witnessed pairs in their input orientation. A reason means
+    the search could not rule out the remaining pairs.
+    """
+    pending = set(pairs)
+    witnessed: set[tuple[str, str]] = set()
+    if not pending:
+        return witnessed, None
+
+    def observe(enabled: Collection[str]) -> bool:
+        found = {
+            (a, b)
+            for a, b in pending
+            if a in enabled
+            and b in enabled
+            and a not in model.unsupported
+            and b not in model.unsupported
+        }
+        pending.difference_update(found)
+        witnessed.update(found)
+        return not pending
+
+    try:
+        _check_kept(net, composition)
+        declared = net.proofs
+        model = NetModel(
+            net,
+            final=(declared.final or None) if declared is not None else None,
+            closed=composition.fused() if composition is not None else (),
+        )
+        model.kept_marking()
+        explorer = Explorer(
+            net,
+            model,
+            Firing(net, model, all_output_fields=True),
+            environment=Environment(),
+            max_states=max_states,
+            postpone=False,
+            group_tokens=False,
+            saturate=False,
+            observe_enabled=observe,
+        )
+    except (MergeNetValidationError, ValueError, RecursionError) as error:
+        return witnessed, f"the reachability model cannot apply: {error}"
+
+    try:
+        explorer.explore()
+    except RecursionError:
+        return witnessed, "the reachability model could not build a nested token"
+    return witnessed, explorer.reachability_limit() if pending else None
 
 
 def prove(
@@ -558,6 +619,7 @@ __all__ = [
     "ProofSettings",
     "binding_keys",
     "build_start",
+    "co_enabled_pairs",
     "kept_problems",
     "kept_records",
     "lint_net",

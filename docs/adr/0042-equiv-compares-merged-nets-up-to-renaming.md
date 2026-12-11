@@ -1,6 +1,6 @@
-# `velocitron equiv` compares merged nets up to renaming
+# `velocitron equiv` checks merged structure and transition order up to renaming
 
-**Status:** Accepted (2026-10-17).
+**Status:** Accepted. Amended 2026-12-11 (Decision 3).
 
 When we split a net into smaller nets and compose them back, we want to
 know that the composition is the same net. Plays show that some paths
@@ -49,15 +49,34 @@ the composition. `equiv` prints port differences apart and does not count
 them. Descriptions, annotations other than `fusion`, actors, decorations and
 views are documentation and are not compared.
 
+## Decision 3: check reordered transition pairs after a structural match
+
+The default `first-found` policy picks the first enabled transition in
+compiled order. A reversal can matter even if the transitions consume from
+different places or declare different priorities. The default ignores priorities.
+
+After a structural match, `equiv` finds pairs whose relative order changed
+in the compiled nets, including changes from `order N`. It uses the prover's
+modeled arrivals, net-derived and declared domains, and default 50,000-state
+cap. The `prove` CLI overrides do not apply.
+
+`equiv` reports a difference if it finds both transitions enabled at once.
+It also reports a difference if it cannot rule out co-enablement, for
+example because it reaches the state cap or lacks a named guard handler.
+
+This check does not interpret custom policies. It can report a conservative
+difference for a run that opts into `priority` and picks the same transition
+in both nets. It does not check arc order or the order of prover output.
+
 **Considered options:**
 
 - *Graph isomorphism without names.* Rejected for now: names are what the
   author keeps when splitting a net, and matching by name gives a clear
   renaming and clear differences. Two nets that rename every place are not
   matched.
-- *Behavioral equivalence (the same reachable markings).* Deferred, as in
-  [ADR 0037](0037-declared-domains-are-a-runtime-contract-and-proofs-check-refinements.md):
-  a split that does not change the net does not need it.
+- *General behavioral equivalence (the same reachable markings).* Out of
+  scope. The bounded check looks for co-enabled reordered pairs, not equality
+  of the two nets' reachable marking sets.
 
 ## Consequences
 

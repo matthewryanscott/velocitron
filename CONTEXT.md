@@ -350,7 +350,9 @@ Claims in a net that only the prover checks: its final markings (`final (loaned)
 _Avoid_: assertions, annotations, properties (that is the property pass)
 
 **Equivalence up to renaming**:
-What `velocitron equiv A B` checks: after both sides are merged, a renaming by local names (a merged name without its aliases; a fused place by its members' names) maps every place, transition and arc of one onto the other with the same behavior facts (colors, capacities, environment supply, final places and markings, initial marking, guards, priorities, handlers, timers, arc inscriptions, CEL binding names, domains, declared invariants). Ports are interface, not behavior, and are reported apart. A structural check: it does not compare reachable markings. (ADR 0042.)
+What `velocitron equiv A B` checks. After the merge, it matches places, transitions and arcs by local name and compares their behavior facts. A local name omits aliases. A fused place matches by its members' names. Behavior facts include colors, capacities, environment supply, final places and markings, initial marking, guards, priorities, handlers, timers, arc inscriptions, CEL binding names, domains and declared invariants. Ports are interface and are reported apart.
+
+After a structural match, it checks reordered compiled transition pairs for the default `first-found` policy. It reports a difference if bounded prover exploration finds both transitions enabled at once or cannot rule that out. This is not a comparison of reachable marking sets. (ADR 0042.)
 _Avoid_: bisimulation, behavioral equivalence, isomorphism (it matches by name)
 
 **Refinement check**:

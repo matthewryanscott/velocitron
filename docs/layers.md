@@ -132,7 +132,8 @@ These three are siblings of `analysis`. Each allow list is that module's
 imports. `analysis` stays the prover (`cel`, `engine`, `petrinet`, `merge`,
 `runtime`). `properties` imports `journal` for record types. `explain`
 imports `cel` and `engine` for enablement prose. `equiv` imports `analysis`
-because it calls `load`. The DOT library stays a drawing package: explain
+to load nets and explore whether reordered transition pairs can be enabled
+at once. The DOT library stays a drawing package: explain
 calls `Engine.explain_enablement`, and its TypeScript surface is an
 unavailable marker.
 

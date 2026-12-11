@@ -5,12 +5,16 @@ a composition of sub-nets and a composition that uses another composition
 can all be compared. A place or transition is known by its local name: its
 merged name without the alias of the net that declares it (``gate.pending``
 is ``pending``), and a fused place by the local names of its members. Two
-sides are equivalent when this renaming maps every place, transition and arc
-of one onto the other with the same behavior facts: colors, capacities,
-environment supply, kept records, final places and markings, initial marking, guards,
-priorities, handlers, timers, arc inscriptions, CEL binding names, domains
-and declared invariants. Ports are the interface of a net, not its behavior: they are
-reported apart and do not make two nets different.
+sides must match every place, transition, and arc under this renaming. The
+comparison checks colors, capacities, environment supply, kept records, final
+places and markings, initial marking, guards, priorities, handlers, timers,
+arc inscriptions, CEL binding names, domains, and declared invariants.
+The comparison reports port differences separately.
+
+For the default first-found policy, the comparison also checks pairs whose
+compiled transition order reverses. It reports a difference if either net's
+analysis finds the pair enabled together or cannot rule that out. It does not
+analyze custom policies.
 
 References: ADR 0042; spec/composition.md.
 
@@ -25,18 +29,20 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 from typing import Any, cast
 
-from velocitron_analysis import Composed, load
+from velocitron_analysis import DEFAULT_MAX_STATES, Composed, co_enabled_pairs, load
 from velocitron_dsl import PetrinetDslError
 from velocitron_engine import Arc, Marking, Net, Place, Timer
 from velocitron_merge import port_fusion_map
 from velocitron_petrinet import NetValidationError
 
 MAX_DIFFERENCES = 20
+_ORDER_MAX_STATES = DEFAULT_MAX_STATES
 _BINDING_KEY = re.compile(r"\bbinding\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
@@ -270,6 +276,17 @@ def compare(
         value_a, value_b = facts_a.get(key), facts_b.get(key)
         if value_a != value_b:
             differences.append(_describe(key, value_a, value_b))
+    if not differences:
+        differences.extend(
+            _order_differences(
+                first,
+                second,
+                first_composition,
+                second_composition,
+                transitions,
+                canon_a.transitions,
+            )
+        )
 
     interface: list[str] = []
     ports_a = {canon_a.places[p.name]: _port(p) for p in first.places}
@@ -294,6 +311,68 @@ def compare(
         interface=tuple(interface),
         counts=(len(first.places), len(first.transitions), len(first.arcs)),
     )
+
+
+def _order_differences(
+    first: Net,
+    second: Net,
+    first_composition: Composed | None,
+    second_composition: Composed | None,
+    matches: Mapping[str, str],
+    canonical: Mapping[str, str],
+) -> Iterator[str]:
+    if len(matches) < 2 or all(
+        matches[a.name] == b.name
+        for a, b in zip(first.transitions, second.transitions, strict=True)
+    ):
+        return
+
+    second_index = {tr.name: i for i, tr in enumerate(second.transitions)}
+    pairs = [
+        (a.name, b.name)
+        for a, b in combinations(first.transitions, 2)
+        if second_index[matches[a.name]] > second_index[matches[b.name]]
+    ]
+    witnessed_a, reason_a = co_enabled_pairs(
+        first, pairs, composition=first_composition, max_states=_ORDER_MAX_STATES
+    )
+    # Ports can change which places receive arrivals without changing structural facts.
+    remaining_b = [
+        (matches[a], matches[b]) for a, b in pairs if (a, b) not in witnessed_a
+    ]
+    witnessed_b, reason_b = (
+        co_enabled_pairs(
+            second,
+            remaining_b,
+            composition=second_composition,
+            max_states=_ORDER_MAX_STATES,
+        )
+        if remaining_b
+        else (set[tuple[str, str]](), None)
+    )
+    unknown = ", ".join(
+        f"{side} net: {reason}"
+        for side, reason in (("first", reason_a), ("second", reason_b))
+        if reason is not None
+    )
+    policy = "The default first-found policy uses transition order."
+    for a, b in pairs:
+        order = (
+            f"transition order: [{canonical[a]}] precedes [{canonical[b]}] in "
+            "the first net and follows it in the second"
+        )
+        if (a, b) in witnessed_a:
+            witness = "first"
+        elif (matches[a], matches[b]) in witnessed_b:
+            witness = "second"
+        else:
+            if unknown:
+                yield (
+                    f"{order}, and co-enablement could not be ruled out ({unknown}). "
+                    f"{policy}"
+                )
+            continue
+        yield f"{order}. The transitions can be enabled together in the {witness} net. {policy}"
 
 
 @dataclass(frozen=True)
@@ -546,10 +625,14 @@ def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
             "and transitions: a node is known by its name without its net's "
             "alias, and a fused place by its members' names. Compares colors, "
             "capacities, environment supply, kept records, final places and "
-            "markings, initial marking, guards, priorities, handlers, timers, arc inscriptions, CEL "
-            "binding names, domains and declared invariants. Port differences are "
-            "printed apart as interface differences. Exits 0 when the nets are "
-            "equivalent, 1 when they differ, 2 when a net cannot be loaded."
+            "markings, initial marking, guards, priorities, handlers, timers, "
+            "arc inscriptions, CEL binding names, domains and declared invariants. "
+            "Checks reversed transition order under the default first-found policy. "
+            "Reports a difference if either net can enable the pair together or "
+            "the analysis cannot rule that out. Does not analyze custom policies. "
+            "Prints port differences apart as interface differences. "
+            "Exits 0 when the nets are equivalent, 1 when they differ, "
+            "2 when a net cannot be loaded."
         ),
     )
     parser.add_argument(

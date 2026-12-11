@@ -44,7 +44,7 @@ current normative contracts live in `packages/spec/`.
 - [0039 — Sequence diagrams draw lived places as columns](0039-sequence-diagrams-draw-lived-places-as-columns.md)
 - [0040 — A share fuses places without a direction](0040-a-share-fuses-places-without-a-direction.md)
 - [0041 — A composition can use a composition](0041-a-composition-can-use-a-composition.md)
-- [0042 — `velocitron equiv` compares merged nets up to renaming](0042-equiv-compares-merged-nets-up-to-renaming.md)
+- [0042 — `velocitron equiv` checks merged structure and transition order up to renaming](0042-equiv-compares-merged-nets-up-to-renaming.md)
 - [0043 — A merged net has a `.petrinet` form](0043-a-merged-net-has-a-petrinet-form.md)
 - [0047 — A place that lives in a record is an outside record for the prover](0047-a-place-that-lives-in-a-record-is-an-outside-record-for-the-prover.md)
 - [0049 — A final marking can need several places, and a composition can say where it finishes](0049-a-final-marking-can-need-several-places.md)
