@@ -19,6 +19,18 @@ workloads.
 count. `main` loads both paths with `velocitron_analysis.load` and exits
 0, 1, or 2.
 
+After a structural match, `compare` checks pairs with reversed compiled
+transition order, including changes from `order N`. It uses the prover's
+modeled arrivals, net-derived and declared domains, and default 50,000-state
+cap. It does not use `prove` CLI overrides. A pair counts as a difference if
+the search finds both transitions enabled at once or cannot rule that out.
+
+The default `first-found` policy can pick a different transition even when
+the two are independent or have different priorities. The comparison can
+report a difference even if the opt-in `priority` policy would pick the
+same transition in both nets. It does not interpret custom policies or check
+arc order, prover output order, or equality of reachable marking sets.
+
 ```python
 from velocitron_analysis import load
 from velocitron_equiv import compare

@@ -37,7 +37,7 @@ from velocitron_engine import (
     TransitionHandlerOutput,
 )
 
-from .analysis import INSTANCE, NetModel
+from .analysis import ENVIRONMENT, INSTANCE, NetModel
 
 
 class _CachingCelAdapter(CelAdapter):
@@ -84,7 +84,7 @@ def token_key(token: Token) -> str:
 
 
 class MarkingKeys:
-    """Order-free keys of markings (a multiset per place).
+    """Keys of markings, optionally preserving each place's token order.
 
     A fired marking shares the token lists of the places the firing did not
     touch with the marking it came from, so the key of each list is kept by
@@ -95,10 +95,15 @@ class MarkingKeys:
     """
 
     def __init__(
-        self, places: Sequence[str], text: Callable[[Token], str] = token_key
+        self,
+        places: Sequence[str],
+        text: Callable[[Token], str] = token_key,
+        *,
+        ordered: bool = False,
     ) -> None:
         self._order = {place: i for i, place in enumerate(places)}
         self._text = text
+        self._ordered = ordered
         self._place_keys: dict[int, tuple[Sequence[Token], tuple[str, ...]]] = {}
         self._pending: list[tuple[Sequence[Token], tuple[str, ...]]] = []
 
@@ -126,7 +131,8 @@ class MarkingKeys:
         found = self._place_keys.get(id(tokens))
         if found is not None and found[0] is tokens:
             return found[1]
-        key = tuple(sorted(self._text(token) for token in tokens))
+        texts = (self._text(token) for token in tokens)
+        key = tuple(texts) if self._ordered else tuple(sorted(texts))
         self._pending.append((tokens, key))
         return key
 
@@ -143,9 +149,12 @@ class Fired:
 
 
 class Firing:
-    def __init__(self, net: Net, model: NetModel) -> None:
+    def __init__(
+        self, net: Net, model: NetModel, *, all_output_fields: bool = False
+    ) -> None:
         self.net = net
         self.model = model
+        self._all_output_fields = all_output_fields
         # Most evaluations in a search repeat an earlier one: the same
         # expression on the same token values in another marking.
         self._cel = _CachingCelAdapter(get_default_adapter())
@@ -238,8 +247,12 @@ class Firing:
             base = _base(self.model, template.type, tokens)
             variants = self.model.token_variants(
                 template.type,
-                vary=self.model.tested(template.destination, template.type),
-                own=INSTANCE,
+                vary=(
+                    None
+                    if self._all_output_fields
+                    else self.model.tested(template.destination, template.type)
+                ),
+                own=ENVIRONMENT if self._all_output_fields else INSTANCE,
                 full=full,
                 base=base,
                 bound=by_color,

@@ -54,7 +54,7 @@ import json
 import random
 from array import array
 from collections import Counter, deque
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
@@ -141,6 +141,7 @@ class Explorer:
         group_tokens: bool = True,
         saturate: bool = True,
         progress: Progress | None = None,
+        observe_enabled: Callable[[Collection[str]], bool] | None = None,
     ) -> None:
         self.net = net
         self.model = model
@@ -152,12 +153,18 @@ class Explorer:
         self.postpone = postpone
         self.wait_arrivals = wait_arrivals
         self.group_tokens = group_tokens
+        self._observe_enabled = observe_enabled
+        self._side_outputs = self.roles.side_outputs
         views = _views(net, model) if group_tokens or saturate else {}
         self._views = views if group_tokens else {}
         self._counted = self._counted_places(views) if saturate else {}
         self.place_names = [place.name for place in net.places]
-        self._marking_keys = MarkingKeys(self.place_names, self._token_text)
-        self.priority_mode = any(tr.priority is not None for tr in net.transitions)
+        self._marking_keys = MarkingKeys(
+            self.place_names, self._token_text, ordered=observe_enabled is not None
+        )
+        self.priority_mode = observe_enabled is None and any(
+            tr.priority is not None for tr in net.transitions
+        )
         self.priority = {tr.name: tr.priority or 0 for tr in net.transitions}
         self.moves: list[Move] = []
         self._move_ids: dict[Any, int] = {}
@@ -203,6 +210,11 @@ class Explorer:
                 a.produce.destination
                 for a in model.outputs.get(tr.name, ())
                 if a.produce
+            }
+        if observe_enabled is not None:
+            # Inhibit-only places still matter, but an unread final place does not.
+            self._side_outputs = self.roles.sinks - {
+                place for inputs in self._inputs.values() for place in inputs
             }
         records = self.roles.records
         self._record_moves = {
@@ -309,7 +321,7 @@ class Explorer:
                 # later is set, and the instance's keys are its own.
                 own = INSTANCE if name in roles.start else ENVIRONMENT
                 for data in self.model.token_variants(
-                    color, vary=None, own=own, full=False
+                    color, vary=None, own=own, full=self._observe_enabled is not None
                 ):
                     tokens.append(Token(color, data))
             # One token per class its readers cannot tell apart, the first
@@ -328,6 +340,11 @@ class Explorer:
             domain = self.model.domain(color, (field_name,))
             self._clock_field[name] = field_name
             self._clock_values[name] = tuple(domain.values) if domain else (0,)
+            if self._observe_enabled is not None and any(
+                not isinstance(value, (int, float))
+                for value in self._clock_values[name]
+            ):
+                raise ValueError(f"the clock ({name}) needs numeric time values")
 
     def _class_of(self, place: str, token: Token) -> Any:
         """What the steps that read ``place`` can see of ``token``: its
@@ -391,19 +408,29 @@ class Explorer:
         )
         if start_marked:
             used["start"] = 1
-        self._add(self._saturated(initial), tuple(sorted(used.items())), None)
-        queue = deque([0])
-        queued = {0}
+        root = self._add(self._saturated(initial), tuple(sorted(used.items())), None)
+        if root is None:
+            return
+        queue = deque([root])
+        queued = {root}
         progress = self.progress
+        observe = self._observe_enabled
         while queue:
             index = queue.popleft()
             state = self.states[index]
             if state.final:
                 continue
-            if len(self.states) >= self.max_states:
+            firings = None
+            if observe is not None:
+                firings = self.firing.reservations(state.marking)
+                if observe(firings):
+                    return
+                if self.capped:
+                    continue
+            elif len(self.states) >= self.max_states:
                 self.capped = True
                 break
-            self._expand(index)
+            self._expand(index, firings)
             state.expanded = True
             for _, target, _ in state.edges:
                 if target not in queued:
@@ -417,16 +444,21 @@ class Explorer:
         marking: Marking,
         used: tuple[tuple[str, int], ...],
         via: tuple[int, int] | None,
-    ) -> int:
+    ) -> int | None:
         marked = frozenset(place for place, tokens in marking.items() if tokens)
         _, live, used_key = self._relevance(marked, used)
         key = (self._marking_keys.key(marking, live, marked), used_key)
         existing = self._ids.get(key)
         if existing is not None:
             return existing
+        if self._observe_enabled is not None and len(self.states) >= self.max_states:
+            self.capped = True
+            return None
         self._marking_keys.keep()
         index = len(self.states)
-        final = self.roles.finished(marking, self.environment.starts)
+        final = self._observe_enabled is None and self.roles.finished(
+            marking, self.environment.starts
+        )
         self.states.append(_State(marking, used, final=final))
         self._ids[key] = index
         if via is not None:
@@ -505,7 +537,7 @@ class Explorer:
             relevant |= self._inputs[name] & roles.open
         # A side output (a sink that is not final, like a signal place) is
         # never read, so its tokens never change what happens next.
-        live = (set(self.place_names) - roles.open - roles.side_outputs) | relevant
+        live = (set(self.place_names) - roles.open - self._side_outputs) | relevant
         return relevant, live
 
     def _used_up(self, transition: str, used: Mapping[str, int]) -> bool:
@@ -522,7 +554,9 @@ class Explorer:
             place, 1
         )
 
-    def _expand(self, index: int) -> None:
+    def _expand(
+        self, index: int, firings: dict[str, list[FiringReservation]] | None
+    ) -> None:
         state = self.states[index]
         marking = state.marking
         used = dict(state.used)
@@ -532,7 +566,15 @@ class Explorer:
         # the net's own moves only. It ranks a transition its firing cap
         # stops too, so the cap only removes behavior and never lets a
         # lower-priority transition fire where it could not.
-        firings = self.firing.reservations(marking)
+        if firings is None:
+            firings = self.firing.reservations(marking)
+        elif self.model.unsupported:
+            # A missing named predicate may spuriously pass an inhibit arc.
+            firings = {
+                name: bindings
+                for name, bindings in firings.items()
+                if name not in self.model.unsupported
+            }
         all_enabled = list(firings)
         enabled = [name for name in all_enabled if name not in self._record_moves]
         if self.priority_mode and enabled:
@@ -580,7 +622,9 @@ class Explorer:
         # just after the start with the same effect, since nothing reads the
         # place before.
         writable = relevant - self.roles.clocks
-        if not self._started(marking, used, bool(enabled)):
+        if self._observe_enabled is None and not self._started(
+            marking, used, bool(enabled)
+        ):
             writable &= self.roles.start | self._read_before_start(marking, state.used)
         for place in sorted(writable):
             if place not in held and self._can_arrive(place, used):
@@ -603,11 +647,13 @@ class Explorer:
                     # A record changes without limit, so its count is not kept.
                     if not record:
                         after[key] = after.get(key, 0) + 1
-                    # A token of the class the place holds changes nothing a
-                    # step can see.
-                    current = {
-                        self._class_of(place, token) for token in marking.get(place, ())
-                    }
+                    tokens = marking[place]
+                    # A replacement can reduce the count even if the data matches.
+                    current = (
+                        {self._class_of(place, token) for token in tokens}
+                        if self._observe_enabled is None or len(tokens) == 1
+                        else None
+                    )
                     for token in self._env_tokens.get(place, ()):
                         if {self._class_of(place, token)} == current:
                             continue
@@ -636,7 +682,9 @@ class Explorer:
             fired_used = tuple(sorted(after.items()))
         for reservation in reservations:
             consumed = dict(reservation.consumed_tokens)
-            for outputs in self.firing.outputs(name, consumed, full=False):
+            for outputs in self.firing.outputs(
+                name, consumed, full=self._observe_enabled is not None
+            ):
                 fired = self.firing.settle(marking, reservation, outputs)
                 if fired.error is not None:
                     self.deposit_errors.append(f"[{name}]: {fired.error}")
@@ -755,7 +803,10 @@ class Explorer:
         each with its transition."""
         ticks: list[tuple[str, Token]] = []
         withheld: list[tuple[str, int | float]] = []
-        for clock in sorted(self.roles.clocks & relevant & self._timers_ready(marking)):
+        clocks = self.roles.clocks & relevant
+        if self._observe_enabled is None:
+            clocks &= self._timers_ready(marking)
+        for clock in sorted(clocks):
             tokens = marking.get(clock)
             if not tokens:
                 continue
@@ -879,7 +930,8 @@ class Explorer:
     ) -> None:
         move_id = self._move(move)
         target = self._add(self._saturated(marking), used, (index, move_id))
-        self.states[index].edges.append((move_id, target, kind))
+        if target is not None:
+            self.states[index].edges.append((move_id, target, kind))
 
     # ── What made the markings ─────────────────────────────────────────
 
@@ -1171,6 +1223,26 @@ class Explorer:
             f"time was not moved to {self._withheld_text()}, dated from a time "
             "copied from the clock that the clock's values do not list"
         )
+
+    def reachability_limit(self) -> str | None:
+        """Explain why the search cannot rule out an unwitnessed pair."""
+        if self.capped:
+            return f"the state cap ({self.max_states}) was hit"
+        for issues in (self.model.unsupported, self.model.unplaced_timers):
+            if issues:
+                return "; ".join(
+                    f"[{name}]: " + ", ".join(why)
+                    for name, why in sorted(issues.items())
+                )
+        if self.model.opaque:
+            fields = ", ".join(field.text() for field in sorted(self.model.opaque))
+            return f"the derived domains do not cover all operations on {fields}"
+        if self.withheld:
+            return self._withheld_reason()
+        if self.deposit_errors:
+            errors = sorted(set(self.deposit_errors))
+            return "a deposit failed on a built token: " + "; ".join(errors[:3])
+        return None
 
     def _option_to_complete(self, verdict: Verdict) -> Proof:
         statement = (

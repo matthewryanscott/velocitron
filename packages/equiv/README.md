@@ -1,13 +1,14 @@
 # `packages/equiv`
 
-Structural equivalence of two merged nets (ADR 0042), in two language
-packages:
+Comparison of two merged nets up to renaming ([ADR 0042](../../docs/adr/0042-equiv-compares-merged-nets-up-to-renaming.md)):
 
 - [`python/`](python/) — distribution `velocitron-equiv`, import `velocitron_equiv`
 - [`typescript/`](typescript/) — package `@velocitron/equiv` (`"private": true`)
 
 `compare` maps places, transitions, and arcs by local name and compares
-behavior facts. Ports are interface and do not count against equivalence.
+behavior facts. After a structural match, it checks reordered compiled
+transition pairs under the default `first-found` policy. Ports are interface
+and do not count against equivalence.
 `main` loads both sides with `velocitron_analysis.load`.
 
 The TypeScript package raises `EquivUnavailableError` from `compare` and
@@ -25,8 +26,8 @@ fails if the umbrella grows the check back.
 ## Why this is its own package
 
 `compare` and `main` import `analysis`, `dsl`, `engine`, `merge`, and
-`petrinet`. The dependency on `velocitron_analysis.load` points at the
-prover. `velocitron_analysis` keeps its existing allow list.
+`petrinet`. The `analysis` package loads the nets and checks whether both
+transitions in a reordered pair can be enabled at once.
 
 ## What this package owns
 
@@ -41,5 +42,5 @@ Loading and merging a composition stay in `packages/analysis`,
 
 ## Non-goals
 
-This package does not compare reachable markings, and it does not port the
-check to TypeScript.
+This package does not compare reachable marking sets, arc order, or prover
+output order. The comparison runs only in Python.

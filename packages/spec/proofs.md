@@ -502,6 +502,13 @@ use `velocitron equiv`
 It compares whether the environment supplies each place, so it reports a
 wired lock that was a supplied one before.
 
+After a structural match, `equiv` checks pairs with reversed compiled
+transition order, including changes from `order N`. It explores only the
+prover's modeled arrivals and domains. It reports a difference if both
+transitions can be enabled at once or if it cannot rule that out. The check
+covers default `first-found` selection. It does not compare reachable
+marking sets or prover output order.
+
 ## Refinement check
 
 For each refinement `refine X.[t] by Y`, the prover checks `Y` alone, with

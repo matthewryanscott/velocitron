@@ -44,7 +44,7 @@ This package does not install a console script. `velocitron prove` lives in
 `velocitron_cli` and calls `load` and `prove`. Produced-marking properties live in
 `velocitron-properties`. Enablement explanations live in
 `velocitron-explain`. `velocitron equiv` lives in `velocitron-equiv` and
-calls `load`. Codegen ships in `velocitron-codegen`.
+calls `load` and `co_enabled_pairs`. Codegen ships in `velocitron-codegen`.
 Replay lives in `velocitron-replay`. The firing engine, CEL adapter, composition merge, and
 intended waits are injected from their packages. `CachingCelAdapter` lives
 in `velocitron-cel`.
