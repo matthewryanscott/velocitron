@@ -20,7 +20,7 @@ References: spec/proofs.md; ADR 0036.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from math import gcd
 from typing import Any
@@ -60,7 +60,7 @@ def incidence(net: Net) -> dict[str, dict[str, int]]:
 
 def semiflows(net: Net) -> list[dict[str, int]]:
     """The minimal P-semiflows of the skeleton, in a stable order."""
-    places = [place.name for place in net.places]
+    places = sorted(place.name for place in net.places)
     transitions = [tr.name for tr in net.transitions]
     matrix = incidence(net)
     n = len(places)
@@ -84,7 +84,7 @@ def semiflows(net: Net) -> list[dict[str, int]]:
     result: list[dict[str, int]] = []
     for _, y in rows:
         result.append({places[i]: y[i] for i in range(n) if y[i]})
-    result.sort(key=lambda flow: [places.index(p) for p in flow])
+    result.sort(key=lambda flow: (tuple(flow), tuple(flow.values())))
     return result
 
 
@@ -126,7 +126,7 @@ def _count(weights: Mapping[str, int], marking: Marking | None) -> int:
     return sum(k * len(marking.get(p, ())) for p, k in weights.items())
 
 
-def _shared_key(model: NetModel, places: Sequence[str]) -> str | None:
+def _shared_key(model: NetModel, places: Iterable[str]) -> str | None:
     """A key the colors of these places all carry, in fields a correlate
     names; a key that only a `data cel` copy joins is no per-key reading."""
     common: set[str] | None = None
@@ -145,7 +145,7 @@ def _shared_key(model: NetModel, places: Sequence[str]) -> str | None:
             common = keys if common is None else common & keys
     if not common:
         return None
-    return sorted(common)[0].removeprefix("own-")
+    return min(common).removeprefix("own-")
 
 
 def place_invariant_proofs(net: Net, model: NetModel) -> list[Proof]:
@@ -172,17 +172,18 @@ def place_invariant_proofs(net: Net, model: NetModel) -> list[Proof]:
         for place in flow:
             for color in model.places[place].accepts:
                 colors.setdefault(color, []).append(place)
+        colors = dict(sorted(colors.items()))
         reading = "; ".join(
             f"{color} tokens in " + ", ".join(f"({p})" for p in places)
             for color, places in colors.items()
         )
         details: dict[str, Any] = {
-            "weights": dict(flow),
+            "weights": flow,
             "initial": constant,
             "open": opened,
             "colors": colors,
         }
-        key = _shared_key(model, list(flow))
+        key = _shared_key(model, flow)
         sentence = f"Counts {reading}."
         if key is not None:
             details["sharedKey"] = key
@@ -252,6 +253,7 @@ def declared_invariant_proofs(
     arrivals its model allows."""
     environment = environment or Environment()
     matrix = incidence(net)
+    transitions = sorted(tr.name for tr in net.transitions)
     proofs: list[Proof] = []
     for index, invariant in enumerate(invariants, start=1):
         name = invariant.name or f"declared invariant {index}"
@@ -273,19 +275,19 @@ def declared_invariant_proofs(
             )
             continue
         findings: list[Finding] = []
-        for tr in net.transitions:
-            delta = sum(k * matrix[p][tr.name] for p, k in invariant.weights.items())
+        for transition in transitions:
+            delta = sum(k * matrix[p][transition] for p, k in invariant.weights.items())
             if delta:
                 findings.append(
                     Finding(
                         kind="changes",
-                        summary=f"[{tr.name}] changes the sum by {delta:+d}.",
-                        transition=tr.name,
+                        summary=f"[{transition}] changes the sum by {delta:+d}.",
+                        transition=transition,
                     )
                 )
         initial = _count(invariant.weights, model.initial_marking())
         added, ambiguous = _arrivals(invariant.weights, model, environment)
-        opened = [p for p in invariant.weights if p in model.roles.open]
+        opened = sorted(p for p in invariant.weights if p in model.roles.open)
         if (
             invariant.constant is not None
             and ambiguous is None

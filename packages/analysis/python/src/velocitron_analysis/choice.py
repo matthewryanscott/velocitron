@@ -50,7 +50,7 @@ from .analysis import (
     set_path,
 )
 from .firing import Firing
-from .report import Finding, Proof
+from .report import Finding, Proof, marking_json
 
 RULE_GAP = "choice-gap"
 RULE_OVERLAP = "choice-overlap"
@@ -80,7 +80,7 @@ def _value_text(value: Any) -> str:
         )
     if isinstance(value, str):
         return value if value == OTHER else json.dumps(value, ensure_ascii=False)
-    return json.dumps(value, ensure_ascii=False)
+    return json.dumps(value, sort_keys=True, ensure_ascii=False)
 
 
 class Cases(Protocol):
@@ -134,10 +134,10 @@ def choice_proofs(net: Net, model: NetModel, cases: Cases) -> list[Proof]:
         if place.port is not None and place.port.direction == "input"
     }
     shared = (model.roles.open - arrivals) | model.roles.kept
-    for place in net.places:
+    for place in sorted(net.places, key=lambda p: p.name):
         if place.name in shared:
             continue
-        for color in place.accepts:
+        for color in sorted(place.accepts):
             arcs = [
                 arc
                 for arc in net.arcs
@@ -146,14 +146,15 @@ def choice_proofs(net: Net, model: NetModel, cases: Cases) -> list[Proof]:
                 and arc.consume.mode == "consume"
                 and arc.consume.type == color
             ]
-            names: list[str] = []
+            transitions: set[str] = set()
             for arc in arcs:
                 assert arc.to_transition is not None
-                if arc.to_transition not in names:
-                    names.append(arc.to_transition)
-            if len(names) < 2:
+                transitions.add(arc.to_transition)
+            if len(transitions) < 2:
                 continue
-            proofs.append(_choice(net, model, cases, place.name, color, names, arcs))
+            proofs.append(
+                _choice(net, model, cases, place.name, color, sorted(transitions), arcs)
+            )
     return proofs
 
 
@@ -188,15 +189,15 @@ def _choice(
         return Proof("choice", subject, "unknown", statement, reason=reasons)
 
     token_dims, base = _token_dims(model, place, color)
-    context: list[str] = []
+    context: set[str] = set()
     for name in names:
         for arc in model.inputs.get(name, ()):
             source = arc.from_place
-            if source is not None and source != place and source not in context:
-                context.append(source)
+            if source is not None and source != place:
+                context.add(source)
         timer = model.transitions[name].timer
-        if timer is not None and timer.clock not in context:
-            context.append(timer.clock)
+        if timer is not None:
+            context.add(timer.clock)
     positive = {
         arc.from_place
         for name in names
@@ -211,7 +212,7 @@ def _choice(
     }
     full_dims = list(token_dims)
     gap_dims = list(token_dims)
-    for other in context:
+    for other in sorted(context):
         full_dims.append(_context_dim(model, other, settled=False))
         if other in model.roles.clocks:
             gap_dims.append(_context_dim(model, other, settled=True))
@@ -292,8 +293,11 @@ def _choice(
                     "wait", box, gap_dims, place, color, base, (), len(points), wait
                 )
             )
-    for (kind, on), points in sorted(
-        overlaps.items(), key=lambda item: (_KIND_ORDER[item[0][0]], item[0][1])
+    ordered_overlaps = (
+        (kind, tuple(sorted(on)), points) for (kind, on), points in overlaps.items()
+    )
+    for kind, on, points in sorted(
+        ordered_overlaps, key=lambda item: (_KIND_ORDER[item[0]], item[1])
     ):
         boxes = _cover(points, full_dims)
         for box in boxes:
@@ -363,7 +367,9 @@ def _token_dims(
     model: NetModel, place: str, color: str
 ) -> tuple[list[Dim], dict[str, Any]]:
     """One dimension per tested field of the choice token; the rest is fixed."""
-    bases = model.token_variants(color, vary=(), own=INSTANCE, full=True)
+    bases = model.token_variants(
+        color, vary=(), own=INSTANCE, full=True, choice_order=True
+    )
     base = bases[0] if bases else {}
     dims: list[Dim] = []
     for path in sorted(model.tested(place, color)):
@@ -376,7 +382,7 @@ def _token_dims(
             dims.append(
                 Dim(
                     ".".join(path),
-                    tuple(domain.values),
+                    domain.report_values,
                     path=path,
                     bounds=domain.bounds,
                     size=domain.kind == "list",
@@ -403,9 +409,11 @@ def _context_dim(model: NetModel, place: str, *, settled: bool) -> Dim:
             place=place,
         )
     tokens: list[Token | None] = [] if settled else [None]
-    for color in model.places[place].accepts:
-        own = OWN_KEY if settled else ENVIRONMENT
-        for data in model.token_variants(color, vary=None, own=own, full=True):
+    own = OWN_KEY if settled else ENVIRONMENT
+    for color in sorted(model.places[place].accepts):
+        for data in model.token_variants(
+            color, vary=None, own=own, full=True, choice_order=True
+        ):
             tokens.append(Token(color, data))
     return Dim(f"({place})", tuple(tokens), place=place)
 
@@ -526,10 +534,6 @@ def _finding(
     when = " and ".join(parts) if parts else "always"
     point = tuple(min(values) for values in box)
     marking = _marking(place, color, base, dims, point)
-    witness = {
-        p: [{"type": t.type, "data": t.data} for t in tokens]
-        for p, tokens in marking.items()
-    }
     names = " and ".join(f"[{n}]" for n in on)
     both = "both" if len(on) == 2 else "all"
     if wait is not None:
@@ -548,7 +552,7 @@ def _finding(
     return Finding(
         kind=kind,
         summary=summary,
-        witness=witness,
+        witness=marking_json(marking),
         cases=cases or {"all": "any"},
         enabled=tuple(on),
         count=count,

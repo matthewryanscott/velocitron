@@ -696,12 +696,58 @@ The rest reads `everything else (N kinds of step)`; the other labels are
 `update of (place)`, `record change of (place)`, `record change by
 [transition]` and `clock advance of (clock)`.
 
+## Report order
+
+The prover puts unordered names in canonical order when it builds the
+report. It uses Python's default string order, without locale rules or
+case folding. Text and JSON use the same report order.
+
+- Choice facts sort by place name, then by color name. Their transition
+  lists, including the enabled transitions in a finding, sort by name.
+  Choice cases use name order within token fields and within context
+  places, with fields first.
+- Literal, declared and overridden values use this order in reports
+  and choice cases: null, booleans (false first), numbers, strings,
+  composite values, then `⟨other⟩`. Numbers use numeric order. Strings
+  use name order. Composite values sort by JSON text with object keys
+  in name order. Other derived domains and clock contexts keep model
+  order.
+  A field that does not vary still uses the first value in its declared
+  or overridden domain, as written.
+- Computed invariants sort by their support, the list of place names with
+  nonzero weights in name order. For equal supports, they sort by the
+  corresponding weight vector. The prover numbers them in that order.
+- Refinements sort by net alias, transition name, then refining net alias.
+  Their input and output lists sort by port name.
+- Other unordered name lists and maps use name order. In particular,
+  `composition.nets` lists the constituent files in alias order.
+- Token text uses the color followed by JSON data with object keys in
+  name order, including nested object keys. JSON token data uses the same
+  key order. Arrays inside token data keep their order. Finding markings
+  sort each place's tokens by token text.
+- Generated `.play` files sort transition names in expectations by name.
+  They sort `with` and output clauses by place, preserving order within a
+  place. Choice witnesses write the choice place last. Livelock snapshots
+  sort each place's tokens by token text.
+
+Order with meaning stays as it is. Counterexample paths and cycles keep
+their moves in time order. Declared invariants and the terms in their
+statements keep author order.
+
+The prover picks each choice box's witness from its canonical case order.
+Report order does not change exploration or its selection of a soundness
+counterexample. Reordering declarations can still change which equally
+valid soundness counterexample the exploration finds. On a tie for the
+instance color, the prover still picks the first declared color. Changing
+that color can change a proof's verdict.
+
 ## The JSON report
 
-The report is stable and deterministic: the same net, domains file,
-options and tool version give the same bytes. `tool` names the program and
-its version (`velocitron --version` prints the same text), so a saved
-report says which prover wrote it. Version 1:
+The same input, source path, domains file, options and tool version give
+the same report bytes. A different source path can change the report even
+for the same net: `source` records the file path as given. `tool` names the
+program and its version (`velocitron --version` prints the same text).
+Version 1:
 
 ```text
 {

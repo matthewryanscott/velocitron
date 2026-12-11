@@ -39,22 +39,35 @@ TOOL = _tool()
 
 
 def _token_json(token: Token) -> dict[str, Any]:
-    return {"type": token.type, "data": _sorted(token.data)}
+    return {"type": token.type, "data": ordered_json(token.data)}
 
 
-def _sorted(value: Any) -> Any:
+def ordered_json(value: Any) -> Any:
     """``value`` with every object's keys in order, so the JSON is byte-stable:
     the prover builds token data and markings from sets."""
     if isinstance(value, Mapping):
         items = cast(Mapping[str, Any], value).items()
-        return {key: _sorted(item) for key, item in sorted(items)}
+        return {key: ordered_json(item) for key, item in sorted(items)}
     if isinstance(value, (list, tuple)):
-        return [_sorted(item) for item in cast(Sequence[Any], value)]
+        return [ordered_json(item) for item in cast(Sequence[Any], value)]
     return value
 
 
 def token_text(token: Token) -> str:
     return f"{token.type} {json.dumps(token.data, sort_keys=True, ensure_ascii=False)}"
+
+
+def marking_json(
+    marking: Mapping[str, Sequence[Token]],
+) -> dict[str, list[dict[str, Any]]]:
+    return {
+        place: [
+            {"type": token.type, "data": token.data}
+            for token in sorted(tokens, key=token_text)
+        ]
+        for place, tokens in sorted(marking.items())
+        if tokens
+    }
 
 
 @dataclass(frozen=True)
@@ -104,14 +117,16 @@ class Move:
     def text(self) -> str:
         if self.kind == "fire":
             parts = [f"fire [{self.transition}]"]
-            for place, tokens in self.outputs:
+            for place, tokens in sorted(self.outputs, key=lambda entry: entry[0]):
                 parts.append(
                     f"-> ({place}) " + ", ".join(token_text(t) for t in tokens)
                 )
             return " ".join(parts)
         assert self.token is not None
         if self.kind == "advance":
-            return f"advance ({self.place}) {json.dumps(self.token.data, sort_keys=True)}"
+            return (
+                f"advance ({self.place}) {json.dumps(self.token.data, sort_keys=True)}"
+            )
         arrow = "inject" if self.kind == "inject" else "update"
         return f"{arrow} ({self.place}) <- {token_text(self.token)}"
 
@@ -135,9 +150,11 @@ class Finding:
     def as_json(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"kind": self.kind, "summary": self.summary}
         if self.witness is not None:
-            payload["witness"] = _sorted(self.witness)
+            payload["witness"] = ordered_json(self.witness)
         if self.cases is not None:
-            payload["cases"] = _sorted(self.cases)
+            payload["cases"] = {
+                label: ordered_json(value) for label, value in self.cases.items()
+            }
         if self.count is not None:
             payload["count"] = self.count
         if self.enabled:
@@ -149,7 +166,7 @@ class Finding:
         if self.cycle:
             payload["cycle"] = [move.as_json() for move in self.cycle]
         if self.marking is not None:
-            payload["marking"] = _sorted(self.marking)
+            payload["marking"] = ordered_json(self.marking)
         if self.play is not None:
             payload["play"] = self.play
         return payload

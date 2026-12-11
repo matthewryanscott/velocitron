@@ -72,7 +72,7 @@ from .analysis import ENVIRONMENT, INSTANCE, NetModel
 from .celscan import Opaque
 from .firing import Firing, MarkingKeys, token_key
 from .progress import Progress
-from .report import Finding, Move, Proof, token_text
+from .report import Finding, Move, Proof, marking_json, token_text
 
 NET, ARRIVAL, UPDATE, RECORD = "net", "arrival", "update", "record"
 
@@ -1311,11 +1311,13 @@ class Explorer:
                 )
         else:
             kind = "livelock"
-            names: list[str] = []
-            for move_id in cycle:
-                move = self.moves[move_id]
-                if move.transition is not None and move.transition not in names:
-                    names.append(move.transition)
+            names = sorted(
+                {
+                    name
+                    for move_id in cycle
+                    if (name := self.moves[move_id].transition) is not None
+                }
+            )
             if names:
                 summary = (
                     "The net can keep firing ("
@@ -1344,7 +1346,7 @@ class Explorer:
             summary=summary,
             path=tuple(self.moves[m] for m in path),
             cycle=tuple(self.moves[m] for m in cycle),
-            marking=_marking_json(self.marking(end)),
+            marking=marking_json(self.marking(end)),
         )
         return Proof(
             "soundness",
@@ -1481,7 +1483,7 @@ class Explorer:
                     + " still hold tokens of the instance."
                 ),
                 path=tuple(self.moves[m] for m in self.path_to(verdict.improper)),
-                marking=_marking_json(marking),
+                marking=marking_json(marking),
             )
             return Proof(
                 "soundness",
@@ -1505,7 +1507,7 @@ class Explorer:
         fired = {self.moves[m].transition for m in verdict.fired}
         # A record move held back where it was enabled can fire there.
         fired |= self.held_moves
-        dead = [tr.name for tr in self.net.transitions if tr.name not in fired]
+        dead = sorted(tr.name for tr in self.net.transitions if tr.name not in fired)
         if not dead:
             return Proof("soundness", "no dead transitions", "proved", statement)
         if self.stopped:
@@ -1586,16 +1588,6 @@ def _frozen(
     binding: Mapping[str, Sequence[Token]],
 ) -> tuple[tuple[str, tuple[Token, ...]], ...]:
     return tuple((place, tuple(tokens)) for place, tokens in binding.items())
-
-
-def _marking_json(
-    marking: Mapping[str, Sequence[Token]],
-) -> dict[str, list[dict[str, Any]]]:
-    return {
-        place: [{"type": t.type, "data": t.data} for t in tokens]
-        for place, tokens in sorted(marking.items())
-        if tokens
-    }
 
 
 _Path = tuple[str | int, ...]

@@ -32,7 +32,7 @@ from velocitron_merge import port_fusion_map
 from velocitron_engine import Net, Refinement, Share, Wire
 
 from .analysis import NetModel
-from .report import Finding, Proof, Status
+from .report import Finding, Proof, Status, marking_json
 from .soundness import Environment, Explorer, soundness_proofs
 
 
@@ -170,16 +170,17 @@ def check_refinement(
         and place.port.direction == "output"
         and place.name not in outputs
     )
+    reported_inputs, reported_outputs = sorted(inputs), sorted(outputs)
     details: dict[str, Any] = {
         "net": refinement.net,
         "transition": refinement.transition,
         "by": refinement.by,
         "file": str(file),
-        "inputs": inputs,
-        "outputs": outputs,
+        "inputs": reported_inputs,
+        "outputs": reported_outputs,
         "sideOutputs": side_outputs,
     }
-    statement = _statement(color, refinement.by, inputs, outputs)
+    statement = _statement(color, refinement.by, reported_inputs, reported_outputs)
     if len(consumes) != 1:
         return RefinementCheck(
             _unknown(
@@ -236,7 +237,7 @@ def check_refinement(
         progress=progress,
     )
     findings: list[Finding] = [f for proof in found for f in proof.findings]
-    findings += _second_tokens(explorer, outputs)
+    findings += _second_tokens(explorer, reported_outputs)
     statuses: list[Status] = [proof.status for proof in found]
     if any(f.kind == "improper" for f in findings):
         statuses.append("refuted")
@@ -284,14 +285,9 @@ def _second_tokens(explorer: Explorer, outputs: Sequence[str]) -> list[Finding]:
                         + " for one token that entered."
                     ),
                     path=tuple(explorer.moves[m] for m in explorer.path_to(index)),
-                    marking={
-                        place: [
-                            {"type": t.type, "data": t.data}
-                            for t in state.marking.get(place, ())
-                        ]
-                        for place in outputs
-                        if state.marking.get(place)
-                    },
+                    marking=marking_json(
+                        {place: state.marking.get(place, ()) for place in outputs}
+                    ),
                 )
             ]
     return []
