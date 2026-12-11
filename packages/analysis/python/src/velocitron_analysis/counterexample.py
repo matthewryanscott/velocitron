@@ -25,15 +25,11 @@ from typing import Any
 from velocitron_engine import Marking, Net, Token
 
 from .firing import Firing
-from .report import Finding, Move, Proof, ProofReport
+from .report import Finding, Move, Proof, ProofReport, token_text
 
 
 def _json(data: Any) -> str:
     return json.dumps(data, sort_keys=True, ensure_ascii=False)
-
-
-def _token(token: Token) -> str:
-    return f"{token.type} {_json(token.data)}"
 
 
 def _ident(text: str) -> str:
@@ -61,9 +57,9 @@ def _expect_places(
 ) -> list[str]:
     conditions: list[str] = []
     for place in places:
-        tokens = list(marking.get(place, ()))
+        tokens = sorted(map(token_text, marking.get(place, ())))
         if tokens:
-            conditions.append(f"({place}) == " + ", ".join(_token(t) for t in tokens))
+            conditions.append(f"({place}) == " + ", ".join(tokens))
         else:
             conditions.append(f"({place}) empty")
     return conditions
@@ -91,13 +87,13 @@ class PlayWriter:
         if not any(record.reads_instance for record in model.kept.values()):
             return []
         token = Token(model.roles.instance_color, model.instance_data())
-        return [f"instance {_token(token)}"]
+        return [f"instance {token_text(token)}"]
 
     def _step(self, move: Move, marking: Marking) -> tuple[str, Marking]:
         if move.kind == "fire":
             assert move.transition is not None
             parts = [f"fire [{move.transition}]"]
-            for place, tokens in move.binding:
+            for place, tokens in sorted(move.binding, key=lambda entry: entry[0]):
                 if len(marking.get(place, ())) > len(tokens):
                     for token in tokens:
                         parts.append(f"with ({place}) {_json(token.data)}")
@@ -109,31 +105,26 @@ class PlayWriter:
                 ).values()
                 for token in tokens
             ]
-            for place, tokens in move.outputs:
+            for place, tokens in sorted(move.outputs, key=lambda entry: entry[0]):
                 carried = [t for t in consumed if t.type == tokens[0].type]
                 if len(tokens) == 1 and len(carried) == 1 and carried[0] == tokens[0]:
                     continue  # the play's carry rule gives this output
-                parts.append(f"-> ({place}) " + ", ".join(_token(t) for t in tokens))
-            fired = self.firing.fire(
-                marking,
-                move.transition,
-                {place: list(tokens) for place, tokens in move.binding},
-                move.outputs,
-            )
+                parts.append(f"-> ({place}) " + ", ".join(map(token_text, tokens)))
+            fired = self.firing.fire(marking, move.transition, binding, move.outputs)
             return " ".join(parts), fired.marking
         assert move.place is not None and move.token is not None
         token = move.token
         if move.kind == "inject":
             after = marking.set(move.place, [*marking.get(move.place, ()), token])
-            return f"inject ({move.place}) <- {_token(token)}", after
+            return f"inject ({move.place}) <- {token_text(token)}", after
         # Machine artifacts only: clock moves are written as ``update``
         # statements (replace semantics) rather than ``advance`` so the
         # written play is immune to the advance statement's maturation and
         # replays the walk's move order exactly.
         after = marking.set(move.place, [token])
         if move.kind == "advance" and not marking.get(move.place):
-            return f"inject ({move.place}) <- {_token(token)}", after
-        return f"update ({move.place}) <- {_token(token)}", after
+            return f"inject ({move.place}) <- {token_text(token)}", after
+        return f"update ({move.place}) <- {token_text(token)}", after
 
     def soundness(
         self,
@@ -181,17 +172,17 @@ class PlayWriter:
             lines += _prose(
                 "A final marking is reached, and the instance still holds tokens elsewhere."
             )
-            marked = [p for p in final if marking.get(p)]
-            left = [p for p in instance if marking.get(p)]
             conditions = [
-                f"({p}) count {len(marking.get(p, ()))}" for p in marked + left
+                f"({p}) count {len(marking.get(p, ()))}"
+                for p in sorted((*final, *instance))
+                if marking.get(p)
             ]
             lines.append("expect " + ", ".join(conditions))
         return "\n".join(lines) + "\n"
 
     def choice(self, proof: Proof, finding: Finding) -> str:
         place = proof.details["place"]
-        names: list[str] = list(proof.details["transitions"])
+        names: Sequence[str] = proof.details["transitions"]
         name = f"{self.net.name}_choice_{place}_{finding.kind}"
         lines = self._header(name, f"{proof.subject}: {finding.kind}")
         lines += ["marking none", ""]
@@ -210,9 +201,7 @@ class PlayWriter:
                 and len(tokens) == 1
                 else "inject"
             )
-            lines.append(
-                f"{verb} ({target}) <- " + ", ".join(_token(t) for t in tokens)
-            )
+            lines.append(f"{verb} ({target}) <- " + ", ".join(map(token_text, tokens)))
         if finding.kind in ("gap", "waived-gap"):
             lines.append("expect not enabled " + " ".join(f"[{n}]" for n in names))
         else:

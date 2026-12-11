@@ -430,11 +430,11 @@ def prove(
             exploration["starts"] = settings.starts
         if explorer.capped:
             exploration["madeBy"] = explorer.made_by()
-            producers = [
+            producers = sorted(
                 finding.transition
                 for finding in lint_net(net)
                 if finding.rule == RULE_READ_ONLY_PRODUCER
-            ]
+            )
             if producers:
                 exploration["readOnlyProducers"] = producers
     checks: list[RefinementCheck] = []
@@ -452,7 +452,14 @@ def prove(
                     progress=progress,
                 )
             )
-        proofs += [check.proof for check in checks]
+        proofs += sorted(
+            (check.proof for check in checks),
+            key=lambda proof: (
+                proof.details["net"],
+                proof.details["transition"],
+                proof.details["by"],
+            ),
+        )
     report = ProofReport(
         net=net.name,
         source=source,
@@ -464,7 +471,9 @@ def prove(
         },
         exploration=exploration,
         composition={
-            "nets": {alias: str(file) for alias, file in composition.files.items()}
+            "nets": {
+                alias: str(file) for alias, file in sorted(composition.files.items())
+            }
         }
         if composition is not None
         else None,

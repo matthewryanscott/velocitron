@@ -168,9 +168,7 @@ def test_a_start_that_does_not_fit_the_record_is_an_error(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], start: str, message: str
 ):
     # given:
-    path = _variant(
-        tmp_path, "{'isbn': instance.isbn, 'damaged': false}", start
-    )
+    path = _variant(tmp_path, "{'isbn': instance.isbn, 'damaged': false}", start)
     # when:
     code, err = _validate(path, capsys)
     # then:
@@ -191,7 +189,9 @@ def test_prove_starts_the_record_from_the_checks_instance():
     assert model.initial_marking().get("condition") == [
         Token("condition", {"isbn": "own-isbn", "damaged": False})
     ]
-    assert "condition" not in model.roles.open | model.roles.instance | model.roles.final
+    assert (
+        "condition" not in model.roles.open | model.roles.instance | model.roles.final
+    )
 
 
 def test_a_kept_record_correlated_on_the_instance_is_sound():
@@ -258,7 +258,7 @@ def test_a_kept_record_is_not_a_choice():
     not_kept = prove(plain, facts=["choice"])
     # then: both steps take the record and give it back; that is no decision.
     # The return's input port is one: the steps decide what a return does
-    assert [p.details["place"] for p in not_kept.proofs] == ["returns", "condition"]
+    assert [p.details["place"] for p in not_kept.proofs] == ["condition", "returns"]
     assert [p.details["place"] for p in kept.proofs] == ["returns"]
 
 
@@ -368,9 +368,7 @@ def test_a_story_without_an_instance_injects_the_record_itself(tmp_path: Path):
 
 def test_a_start_that_needs_no_instance_is_always_there(tmp_path: Path):
     # given: one record for every isbn
-    net = _variant(
-        tmp_path, "'isbn': instance.isbn", "'isbn': 'any'"
-    )
+    net = _variant(tmp_path, "'isbn': instance.isbn", "'isbn': 'any'")
     path = _story(
         tmp_path,
         'expect (condition) == condition {"isbn": "any", "damaged": false}\n',
@@ -395,7 +393,8 @@ def test_injecting_a_record_the_story_already_keeps_is_an_error(tmp_path: Path):
     (diagnostic,) = result.diagnostics()
     assert diagnostic.code == "SC305"
     assert (
-        "(condition) is a kept record and already holds its record" in diagnostic.message
+        "(condition) is a kept record and already holds its record"
+        in diagnostic.message
     )
     assert "`update`" in diagnostic.message
 
@@ -410,9 +409,7 @@ def test_an_instance_the_start_cannot_use_is_an_error(tmp_path: Path):
 
 def test_the_instance_setting_parses_a_template_or_a_token():
     # when:
-    play = parse_play(
-        'play s\nnet "n.petrinet"\n$u: copy {"isbn": "d"}\ninstance $u\n'
-    )
+    play = parse_play('play s\nnet "n.petrinet"\n$u: copy {"isbn": "d"}\ninstance $u\n')
     # then:
     assert play.instance is not None
 

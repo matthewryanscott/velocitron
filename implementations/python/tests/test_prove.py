@@ -76,7 +76,7 @@ def test_a_sound_workflow_net_proves_every_soundness_fact():
         {"i": 1, "p2": 1, "p4": 1, "o": 1},
     ]
     assert _proof(report, "place invariant 1").statement.startswith(
-        "i + p1 + p3 + o = 1"
+        "i + o + p1 + p3 = 1"
     )
 
 
@@ -534,7 +534,7 @@ def test_a_domain_fact_closes_the_gap_and_a_domains_file_still_wins(tmp_path: Pa
     ]
     assert declared.model["domains"]["purchase.status"] == {
         "kind": "declared",
-        "values": ["paid", "cancelled"],
+        "values": ["cancelled", "paid"],
         "source": "declared",
     }
     # and: the file's value set wins and opens a gap again
@@ -551,7 +551,7 @@ def test_a_declared_field_the_cel_never_reads_is_set_on_built_tokens(tmp_path: P
     report = prove(load_net(path), facts=["soundness"])
     # then: no built token breaks the domain, so no fact is unknown for it
     assert all("deposit failed" not in (proof.reason or "") for proof in report.proofs)
-    assert report.model["domains"]["request.channel"]["values"] == ["web", "mail"]
+    assert report.model["domains"]["request.channel"]["values"] == ["mail", "web"]
 
 
 def test_final_and_invariant_facts_are_proved_from_the_net(tmp_path: Path):
@@ -634,7 +634,7 @@ def test_the_cli_prints_each_fact_and_exits_1_on_a_refutation(
     # then:
     out = capsys.readouterr().out
     assert code == 1
-    assert "REFUTED  choice at (orders): [ship] | [cancel] | [refund]" in out
+    assert "REFUTED  choice at (orders): [cancel] | [refund] | [ship]" in out
     assert "result: REFUTED" in out
 
 

@@ -85,6 +85,45 @@ def test_another_gap_at_the_same_choice_still_refutes():
     assert all('"kiosk"' in case for case in gap.cases["(home)"])
 
 
+@pytest.mark.parametrize("overridden", [False, True], ids=["declared", "overridden"])
+@pytest.mark.parametrize(
+    ("modes", "status", "kind"),
+    [
+        (["wait", "active"], "proved", "wait"),
+        (["active", "wait"], "refuted", "gap"),
+    ],
+    ids=["wait-first", "active-first"],
+)
+def test_a_wait_uses_the_first_authored_value_of_an_untested_field(
+    tmp_path: Path, overridden: bool, modes: list[str], status: str, kind: str
+):
+    # given: neither transition takes the job, and only wait mode excuses the gap
+    path = tmp_path / "net.petrinet"
+    domain = f'domain job.mode "{modes[0]}" "{modes[1]}"\n'
+    path.write_text(
+        "net mode_wait\n"
+        "@ready: (start) -job-> [ready] -job-> (done)\n"
+        "@cancel: (start) -job-> [cancel] -job-> (done)\n"
+        '@ready predicate cel "false"\n'
+        '@cancel predicate cel "false"\n'
+        "[ready] annotation wait "
+        '{"when": "binding.start[0].mode == \'wait\'", "for": "activation"}\n'
+        "(start) port input job\n" + ("" if overridden else domain),
+        encoding="utf-8",
+    )
+    settings = ProofSettings(domains={"job.mode": modes}) if overridden else None
+
+    # when: choice coverage tests the wait without varying mode for either predicate
+    proof = _choice(_prove(path, settings))
+
+    # then: the first mode decides whether the finding is a wait or a gap
+    assert proof.status == status
+    (finding,) = proof.findings
+    assert finding.kind == kind
+    if kind == "wait":
+        assert "waits for activation" in finding.summary
+
+
 def test_a_condition_that_fails_to_evaluate_waits_for_nothing(tmp_path: Path):
     # given: a condition that reads a key the binding does not have
     path = _variant(tmp_path, "binding.home.exists", "binding.lock.exists")
@@ -134,8 +173,11 @@ _INHIBITED_WAIT = (
 
 
 def _closed(report: ProofReport) -> Proof:
-    return next(p for p in report.proofs if p.subject.startswith("choice at (")
-                and "closed)" in p.subject)
+    return next(
+        p
+        for p in report.proofs
+        if p.subject.startswith("choice at (") and "closed)" in p.subject
+    )
 
 
 @pytest.mark.parametrize("composed", [False, True])

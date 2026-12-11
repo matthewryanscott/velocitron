@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from itertools import product
 from typing import Any, Callable, cast
 
@@ -34,11 +35,14 @@ from velocitron_engine import Arc, Marking, Net, Token, Transition
 
 from . import celscan
 from .celscan import Call, Cmp, Lit, MapLit, Node, Opaque, Ref, Seq
+from .report import ordered_json
 
 OTHER = "⟨other⟩"
 """The value that stands for every string a field's literals do not name."""
 
 LIST_ITEM = "⟨item⟩"
+
+_LITERAL_DOMAINS = frozenset({"literal", "declared", "override"})
 
 INSTANCE = frozenset({"key", "ordered", "free"})
 """Domain kinds an instance's own token fixes at its own value."""
@@ -101,14 +105,30 @@ class Domain:
     source: str = "derived"
     bounds: tuple[float | int, ...] = ()
 
+    @cached_property
+    def report_values(self) -> tuple[Any, ...]:
+        return self._in_report_order(self.values)
+
+    def _in_report_order(self, values: tuple[Any, ...]) -> tuple[Any, ...]:
+        if self.kind in _LITERAL_DOMAINS and len(values) > 1:
+            return tuple(sorted(values, key=_literal_order))
+        return values
+
+    def _report_json(self, values: tuple[Any, ...]) -> list[Any]:
+        if self.kind in _LITERAL_DOMAINS:
+            return [ordered_json(value) for value in values]
+        return list(values)
+
     def as_json(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "kind": self.kind,
-            "values": list(self.values),
+            "values": self._report_json(self.report_values),
             "source": self.source,
         }
         if self.named != self.values:
-            payload["soundnessValues"] = list(self.named)
+            payload["soundnessValues"] = self._report_json(
+                self._in_report_order(self.named)
+            )
         if self.own is not None:
             payload["own"] = self.own
         return payload
@@ -338,15 +358,13 @@ class NetModel:
                 self.unsupported.setdefault(tr.name, []).append(
                     f"the named guard {tr.guard!r} has no handler here"
                 )
+            predicates: list[tuple[str, str]] = []
             for arc in self.inputs.get(tr.name, ()):
                 consume = arc.consume
                 assert consume is not None and arc.from_place is not None
                 predicate = consume.predicate
                 if predicate is not None and predicate.handler:
-                    self.unsupported.setdefault(tr.name, []).append(
-                        f"the named predicate {predicate.handler!r} on the arc "
-                        f"from ({arc.from_place}) has no handler here"
-                    )
+                    predicates.append((arc.from_place, predicate.handler))
                 if predicate is not None and predicate.cel:
                     self._scan(
                         celscan.parse(predicate.cel),
@@ -361,6 +379,12 @@ class NetModel:
                             self._correlate_ref(tr, arc, ref)
                         ),
                     )
+            if predicates:
+                self.unsupported.setdefault(tr.name, []).extend(
+                    f"the named predicate {handler!r} on the arc from ({place}) "
+                    "has no handler here"
+                    for place, handler in sorted(predicates)
+                )
             if tr.timer is not None:
                 self._scan(
                     celscan.parse(tr.timer.cel),
@@ -446,9 +470,7 @@ class NetModel:
                     return None
                 ref = term
                 continue
-            if not isinstance(term.value, (int, float)) or isinstance(
-                term.value, bool
-            ):
+            if not isinstance(term.value, (int, float)) or isinstance(term.value, bool):
                 return None
             offset += sign * term.value
         if ref is None:
@@ -1192,6 +1214,7 @@ class NetModel:
         full: bool,
         base: Mapping[str, Any] | None = None,
         bound: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
+        choice_order: bool = False,
     ) -> list[dict[str, Any]]:
         """Every token data of ``color`` that the domains allow.
 
@@ -1203,6 +1226,8 @@ class NetModel:
         path changes them. A path holding a whole token of another color
         copies the one bound token of that color (``bound``, keyed by color),
         or else is built the same way.
+        Only choice coverage uses ``choice_order``. Exploration keeps the
+        original representative order.
         """
         paths = sorted(self.known.get(color, set()))
         varied = set(paths) if vary is None else set(vary)
@@ -1228,8 +1253,10 @@ class NetModel:
                 continue
             if domain.own is not None and domain.kind in own:
                 values: tuple[Any, ...] = (domain.own,)
+            elif not full:
+                values = domain.named
             else:
-                values = domain.values if full else domain.named
+                values = domain.report_values if choice_order else domain.values
             choices.append((path, values))
         nested: dict[str, list[dict[str, Any]]] = {}
         for top, inner in sorted(embedded.items()):
@@ -1242,7 +1269,12 @@ class NetModel:
                 continue
             sub_vary = {path[1:] for path in varied if path[0] == top and len(path) > 1}
             nested[top] = self.token_variants(
-                inner, vary=sub_vary, own=own, full=full, bound=bound
+                inner,
+                vary=sub_vary,
+                own=own,
+                full=full,
+                bound=bound,
+                choice_order=choice_order,
             )
         nested_keys = sorted(nested)
         result: list[dict[str, Any]] = []
@@ -1332,6 +1364,18 @@ def _time_domain(facts: _Facts, data_fields: int, *, clock: bool) -> Domain:
     if clock:
         return Domain("clock", (0, *slots), (0, *slots))
     return Domain("time", slots, slots)
+
+
+def _literal_order(value: Any) -> tuple[int, Any]:
+    if value is None:
+        return (0, 0)
+    if isinstance(value, bool):
+        return (1, value)
+    if _is_number(value):
+        return (2, (value, type(value) is float))
+    if isinstance(value, str):
+        return (5 if value == OTHER else 3, value)
+    return (4, json.dumps(value, sort_keys=True, ensure_ascii=False))
 
 
 def _unique_values(values: Iterable[Any]) -> list[Any]:
