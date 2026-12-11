@@ -17,7 +17,10 @@ workloads.
 ## What this package does
 
 `ReplayCursor` snapshots journal records and tells trace, injection, firing,
-and net revision apart by their keys. `ReplayBase` answers transition
+and net revision apart by their keys. `fromJournal` reads `records()`
+synchronously. An `IndexedDbJournal` that is not ready throws from that
+read, so await `ready()` or `openIndexedDbJournal()` first. After `close()`,
+the loaded rows are still readable. `ReplayBase` answers transition
 handlers, guards, and predicates from that tape. `replayRun` re-injects the
 recorded arrivals and fires through `@velocitron/engine`. Strict mode is the
 default: an order break raises `ReplayOrderError`, and a recorded net

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import {describe, it} from "node:test";
+import {indexedDB} from "fake-indexeddb";
 
 import {Engine, HandlerRegistry} from "@velocitron/engine";
 import {netDocument, SYNTH_HANDLER} from "@velocitron/netbase";
+import {IndexedDbJournal} from "../../../journal/typescript/dist/index.js";
 import {
   Divergence,
   ReplayBase,
@@ -693,6 +695,19 @@ describe("cursor and journal identity", () => {
     // then: the replay finishes
     assert.equal(result.steps, 1);
     assert.equal(result.netMatches, null);
+  });
+
+  it("throws when an IndexedDbJournal is not ready", () => {
+    // given: a journal whose committed rows have not been loaded
+    const journal = new IndexedDbJournal({
+      databaseName: "replay-unready",
+      instance: "lane",
+      indexedDB,
+    });
+
+    // then: fromJournal reads records() and fails before snapshotting an empty tape
+    assert.equal(journal.isReady, false);
+    assert.throws(() => ReplayCursor.fromJournal(journal), /not ready/);
   });
 });
 

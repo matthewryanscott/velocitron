@@ -147,6 +147,64 @@ test("indexeddb records are fresh copies and recording waits until ready", async
   assert.throws(() => closed.recordTrace({event: "handler_started"}), /closed/);
 });
 
+test("indexeddb records throw until ready and stay readable after close", async () => {
+  // given: a journal that has not opened, and a database that already holds one firing
+  const {IndexedDbJournal} = await import("../dist/index.js");
+  const empty = new IndexedDbJournal(options("empty-ready"));
+  const stored = options("stored-ready");
+  const writer = await openIndexedDbJournal(stored);
+  writer.recordFiring(firing());
+  await writer.close();
+  const journal = new IndexedDbJournal(stored);
+
+  // then: records() throws before the load, and isReady is false
+  assert.equal(empty.isReady, false);
+  assert.throws(
+    () => empty.records(),
+    /IndexedDbJournal is not ready; await ready\(\) or openIndexedDbJournal\(\) before reading records/,
+  );
+  assert.equal(journal.isReady, false);
+  assert.throws(() => journal.records(), /before reading records/);
+
+  // when: ready() loads the committed firing
+  await empty.ready();
+  await journal.ready();
+
+  // then: an empty store lists nothing, and the stored firing is visible
+  assert.equal(empty.isReady, true);
+  assert.deepEqual(empty.records(), []);
+  assert.equal(journal.isReady, true);
+  assert.equal(journal.records()[0].transition, "move");
+  assert.equal(journal.records()[0].sequence, 0);
+
+  // when: close flushes one more firing and drops the connection
+  journal.recordFiring(firing("drop"));
+  await journal.close();
+  await empty.close();
+
+  // then: the loaded rows stay readable, and isReady stays true
+  assert.equal(journal.isReady, true);
+  assert.deepEqual(journal.records().map((record) => record.transition), ["move", "drop"]);
+  assert.equal(empty.isReady, true);
+  assert.deepEqual(empty.records(), []);
+  assert.throws(() => journal.recordTrace({event: "handler_started"}), /closed/);
+
+  // and: close() itself loads a journal that never called ready()
+  const closing = new IndexedDbJournal(stored);
+  assert.equal(closing.isReady, false);
+  await closing.close();
+  assert.equal(closing.isReady, true);
+  assert.deepEqual(closing.records().map((record) => record.sequence), [0, 1]);
+
+  // and: openIndexedDbJournal returns a journal that is already ready
+  const reopened = await openIndexedDbJournal(stored);
+  assert.equal(reopened.isReady, true);
+  assert.deepEqual(reopened.records().map((record) => record.sequence), [0, 1]);
+  await reopened.close();
+  assert.equal(reopened.isReady, true);
+  assert.equal(reopened.records()[1].transition, "drop");
+});
+
 test("indexeddb instances keep separate sequences in one database", async () => {
   // given: two instances of one database
   const databaseName = `journal-shared-${databases}`;

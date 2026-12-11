@@ -607,9 +607,11 @@ see the continued number after a restart, including a guard that branches on
 `attempt`. The id text stays
 `<netId>/<transition>/<attempt>` and `<netId>/@inject/<place>/<attempt>`.
 Construction reads `records()` synchronously. A TypeScript `IndexedDbJournal`
-therefore has to be `ready()` before the `Runtime` is built. A newly constructed
-`JsonlJournal` lists nothing, as the default journal below describes, so its
-counters still start at `0`.
+that is not ready throws from `records()`, so constructing the `Runtime`
+throws until `ready()` or `openIndexedDbJournal()` has loaded the committed
+rows. `records()` and `ReplayCursor.fromJournal` throw the same way on that
+journal. A newly constructed `JsonlJournal` lists nothing, as the default
+journal below describes, so its counters still start at `0`.
 
 The policy is **engine-level**, defaulting to `first-found`
 (`handler-contract.md`; ADR 0005). It returns one transition id or `None`; concurrent

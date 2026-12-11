@@ -388,9 +388,11 @@ export interface RuntimeOptions {
  * attempt those rows used. Guards and handlers see that continued number
  * after a restart. A trace or runtime row that carries a `firingId` counts,
  * including a firing that was reserved and never settled. Construction reads
- * `records()` synchronously, so an `IndexedDbJournal` has to be `ready()`
- * first. A newly constructed `JsonlJournal` lists nothing: `flush` writes a
- * new file and does not read older ones back.
+ * `records()` synchronously. An `IndexedDbJournal` that is not ready throws
+ * from `records()`, so `new Runtime({journal})` throws until `ready()` or
+ * `openIndexedDbJournal()` has loaded the committed rows. A newly constructed
+ * `JsonlJournal` lists nothing: `flush` writes a new file and does not read
+ * older ones back.
  */
 export class Runtime implements ScopeCanceller {
   readonly net: Net;
@@ -1012,6 +1014,8 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  * Rows from `records()` or a `records` getter.
  *
  * A missing reader, `null`, a string, or a non-iterable is an empty listing.
+ * A reader that throws is left to throw, so an unready `IndexedDbJournal`
+ * fails construction instead of looking empty.
  */
 function listedRecords(journal: object): readonly unknown[] {
   const reader = (journal as {records?: unknown}).records;

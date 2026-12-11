@@ -42,6 +42,13 @@ export class ReplayCursor {
     this.divergence = null;
   }
 
+  /**
+   * Snapshot `journal.records()` now.
+   *
+   * An `IndexedDbJournal` that is not ready throws from `records()`, so this
+   * throws too. Await `ready()` or `openIndexedDbJournal()` first. After
+   * `close()`, the loaded rows are still readable.
+   */
   static fromJournal(journal: JournalSnapshot, options?: {readonly owner?: string}): ReplayCursor {
     return new ReplayCursor(journal.records(), {
       sourceJournal: journal,

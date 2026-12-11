@@ -22,11 +22,17 @@ import {stringifyRecord} from "./serialize.js";
  *
  * `record*` returns after the record is in `records()`. That record is
  * durable when the `flush()` that observed it resolves: the IndexedDB
- * transaction has completed. `close()` flushes, then closes the connection.
- * Unflushed rows are dropped if the page goes away before that. Open the
- * same database name and instance again with `openIndexedDbJournal` to load
- * the committed rows and continue the sequence. `readIndexedDbEvents`
- * returns those rows for `replayEvents`.
+ * transaction has completed. `close()` waits until the committed rows are
+ * loaded, flushes, then closes the connection. Unflushed rows are dropped
+ * if the page goes away before that. Open the same database name and
+ * instance again with `openIndexedDbJournal` to load the committed rows
+ * and continue the sequence. `readIndexedDbEvents` returns those rows for
+ * `replayEvents`.
+ *
+ * `records()` and `record*` throw until `ready()` has loaded the committed
+ * rows. `isReady` is false until that load finishes and stays true after
+ * `close()`. A read after `close()` still returns the loaded rows,
+ * including any row the close flushed.
  *
  * One writer per instance. A second opener does not see rows the first
  * writer has not flushed.
@@ -144,7 +150,7 @@ function nextSequence(rows: readonly EventRow[]): number {
   return rows.reduce((max, row) => Math.max(max, row.seq), -1) + 1;
 }
 
-/** Open a ready journal. `record*` is legal after this promise resolves. */
+/** Open a ready journal. `record*` and `records()` are legal after this promise resolves. */
 export async function openIndexedDbJournal(
   options: IndexedDbJournalOptions,
 ): Promise<IndexedDbJournal> {
@@ -259,7 +265,7 @@ export class IndexedDbJournal implements Journal {
     }
   }
 
-  /** Flush, then close the connection. A second call does nothing. */
+  /** Load committed rows if needed, flush, then close the connection. A second call does nothing. */
   async close(): Promise<void> {
     if (this.#closed) return;
     this.#closing = true;
@@ -270,14 +276,35 @@ export class IndexedDbJournal implements Journal {
   }
 
   /**
+   * Whether the committed rows have been loaded into memory.
+   *
+   * False until `ready()` finishes. True after that load, including after
+   * `close()`. `close()` waits for the load, and `records()` still returns
+   * those rows once the connection is closed. `ready()` rejects after
+   * `close()`, and `record*` throws because the journal is closed, so this
+   * flag is the read-side check.
+   */
+  get isReady(): boolean {
+    return this.#ready;
+  }
+
+  /**
    * Accepted records, including rows `flush()` has not committed.
    *
    * Each object is a fresh copy: the payload plus `kind`, `sequence`, and
    * `recorded_at`. `kind` is the channel name, so an injection's own
    * `inject` / `update` is overwritten the same way `DurableJournal.records`
    * overwrites it. Replay from `readIndexedDbEvents` keeps that field.
+   *
+   * Throws until `ready()` has loaded the committed rows. `close()` waits
+   * for that load, so a read after `close()` still returns the stored rows.
    */
   records(): ReadonlyArray<Record<string, unknown>> {
+    if (!this.#ready) {
+      throw new Error(
+        "IndexedDbJournal is not ready; await ready() or openIndexedDbJournal() before reading records",
+      );
+    }
     return this.#rows.map((row) => decode(row));
   }
 
