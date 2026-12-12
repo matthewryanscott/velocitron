@@ -140,8 +140,8 @@ Keep terminology consistent with `CONTEXT.md`.
   `engine`, `merge`, `petrinet`, and `viz`, and
   revalidates a merged net with `validate_net`. The `velocitron codegen`
   command lives in `packages/cli`. TypeScript `generateModule` emits a typed
-  handler-map contract for a synchronous leaf net. Both ports share the digest
-  format. Python generated modules import `velocitron_replay`
+  handler-map contract for a leaf net. Both ports share the digest format.
+  Python generated modules import `velocitron_replay`
   from `packages/replay`
 - `packages/netbase/` — `@velocitron/netbase` / `velocitron-netbase`:
   the registration base. Python `VelocitronNet`, `Registration`,
@@ -150,8 +150,9 @@ Keep terminology consistent with `CONTEXT.md`.
   `SYNTH_HANDLER` stay in `velocitron_codegen`; this package re-exports
   them. It calls `cel`, `codegen`, `engine`, and `runtime`.
   Generated Python modules import `velocitron_netbase`. TypeScript
-  `bindEngine` checks the digest and binds the handler map to a copy of the
-  net. `ReplayCursor`, `ReplayBase`, and `replay_run` live in `packages/replay`
+  `bindEngine` and `bindRuntime` check the digest and bind the handler map
+  to a copy of the net. `ReplayCursor`, `ReplayBase`, and `replay_run` live
+  in `packages/replay`
 - `packages/replay/` — `@velocitron/replay` / `velocitron-replay`:
   tape replay. Python `ReplayCursor`, `ReplayBase`, and `replay_run` read
   a journal snapshot and drive `Engine.fire`. Python `ReplayBase` subclasses

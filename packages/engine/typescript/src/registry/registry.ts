@@ -104,3 +104,5 @@ export class HandlerRegistry {
     return this.#resolve("firing-policy", this.#policies, name);
   }
 }
+
+export type HandlerRegistryLike = Pick<HandlerRegistry, keyof HandlerRegistry>;

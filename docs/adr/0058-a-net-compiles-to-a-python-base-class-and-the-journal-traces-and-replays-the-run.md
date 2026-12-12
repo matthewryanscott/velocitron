@@ -98,28 +98,45 @@ planned in
 [#51](https://github.com/matthewryanscott/velocitron/issues/51). This
 amends the TypeScript codegen option above.
 
-### Amendment (2026-12-12): TypeScript uses a handler map
+### Amendment (2026-12-12): TypeScript uses one handler contract
 
-TypeScript codegen emits a `.net.ts` module for a synchronous leaf net.
-Unlike the Python module, it has no base class, `this` binding, or runtime
-imports. Its static `Contract<Handlers>` records the canonical net digest,
-the ref mappings, and which transitions have no declared handler.
-`defineHandlers` checks the `fire`, `guard`, and `predicate` sections.
-Fire and guard keys use the transition name. Predicate keys use the exact
-predicate ref.
+TypeScript codegen emits one `.net.ts` module per leaf net. The bytes are
+identical whether the caller uses `bindEngine` or `bindRuntime`. TypeScript
+codegen has no `--async` flag or alias. Unlike the Python module, the
+TypeScript module has no base class, `this` binding, or runtime imports.
+Its `Contract<Handlers>` records the canonical net digest, the ref mappings,
+and which transitions have no declared handler.
 
-`bindEngine` checks the digest and handler keys, stamps a copy of the net
-with synthesized refs, and calls `Engine.validate`. The binding fires and
-checks enablement against that copy. The generated source and the binding
-are separate so an external adapter can use the same contract with an
-effect-returning handler map. Core packages do not depend on an effect
-system, and the generator does not need a `--style` flag.
+Both binders check the digest and handler keys and stamp a copy of the net
+with synthesized refs. Fire and guard keys are transition names. Predicate
+keys are exact refs. `bindEngine` validates the copy and exposes synchronous
+firing and enablement. `defineHandlers` checks a synchronous handler map.
+
+`bindRuntime(contract, net, {handlers?, defaultLane, specs?, celAdapter?})`
+returns `{net, registry, handlers, celAdapter}` for `Runtime`. The binder
+selects the default CEL adapter if the caller omits `celAdapter`. Pass the
+returned fields to `Runtime` so synthesized handlers and the Runtime use
+the same CEL backend.
+
+The caller supplies the required `defaultLane` string and configures lanes
+on the Runtime. Each optional `specs` entry uses a declared fire
+transition key and can override `lane`, `scope` (`ScopeResolver`), or
+`blocking`. The binder rejects invalid spec fields and values. The
+default lane is `defaultLane`. With no scope resolver, the firing has no
+scope. `blocking` defaults to `false`. Nonblocking fire handlers may
+return outputs directly or via a promise. Blocking fire handlers use
+the Runtime blocking path and must return outputs synchronously. Guards
+and predicates stay synchronous.
+
+The TypeScript `RuntimeContext` exposes a readonly `signal: AbortSignal`.
+Scope cancellation and Runtime stop abort the signals of affected firings.
+Python uses `asyncio` task cancellation instead of `AbortSignal`.
 
 `velocitron-ts codegen` runs under Node and Deno. It writes
 `<net-name>.net.ts` beside the input by default and escapes characters that
 cannot appear in a portable file name. `--check` compares exact bytes and
-does not write. Async and actor-specific generation, composition modules,
-and generated replay remain outside this slice.
+does not write. TypeScript actor-specific generation, composition modules,
+generated `Replay<Net>`, and an external Effect package are out of scope.
 
 ## Decision 2: the net says which transitions are work; the rest get generated handlers
 

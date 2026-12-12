@@ -17,6 +17,13 @@ workloads.
 `Runtime` reserves a firing (`Engine.reserve`), runs the handler, and
 settles it (`Engine.settle`). It does not call `Engine.fire`.
 
+Each handler receives a `RuntimeContext` with a readonly `signal` for its
+firing. `ctx.cancel(scope)` aborts the signals of other active firings in
+that scope. `runtime.stop()` aborts all active firing signals. Pass
+`ctx.signal` to work that accepts an `AbortSignal` so it can stop and clean
+up. The runtime settles a cancelled firing as `Cancelled` without waiting
+for the handler to finish.
+
 `Engine` is `@velocitron/engine`'s `Engine` with `celAdapter` defaulting to
 `createDefaultCelAdapter()`. Pass `celAdapter` to select a backend. The
 firing core stays in `@velocitron/engine` and still requires one.

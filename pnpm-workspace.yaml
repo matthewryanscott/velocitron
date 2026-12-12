@@ -23,6 +23,7 @@ packageExtensions:
       "@velocitron/cel": "workspace:*"
       "@velocitron/codegen": "workspace:*"
       "@velocitron/engine": "workspace:*"
+      "@velocitron/runtime": "workspace:*"
   "@velocitron/petrinet":
     dependencies:
       "@velocitron/cel": "workspace:*"

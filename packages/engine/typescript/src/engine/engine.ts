@@ -16,6 +16,7 @@ import {
   HandlerNotFoundError,
   PRIORITY_FIRING_POLICY,
   type FiringContext,
+  type HandlerRegistryLike,
   type HandlerError,
   type GuardHandler,
   type OutputTokens,
@@ -23,7 +24,6 @@ import {
   type TokenBinding,
   type TransitionHandler,
   type TransitionHandlerOutput,
-  HandlerRegistry,
 } from "../registry/index.js";
 import type {
   Arc,
@@ -326,7 +326,7 @@ function *numberLeaves(value: unknown, path: string): Generator<[string, number]
 }
 
 export class Engine {
-  readonly registry: HandlerRegistry;
+  readonly registry: HandlerRegistryLike;
   readonly policy: string;
   #journal: Journal | undefined;
   readonly depositViolation: EngineOptions["depositViolation"];
@@ -345,7 +345,7 @@ export class Engine {
     return this.#journal;
   }
 
-  constructor(registry: HandlerRegistry, options: EngineOptions) {
+  constructor(registry: HandlerRegistryLike, options: EngineOptions) {
     const depositViolation = options.depositViolation ?? (
       options.journal === undefined ? "raise" : "record_then_raise"
     );

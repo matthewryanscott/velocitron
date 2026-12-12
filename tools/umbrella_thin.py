@@ -194,7 +194,6 @@ _FORBIDDEN_SNIPPETS: dict[str, tuple[tuple[Path, str], ...]] = {
     ),
     "netbase": (
         (TS / "netbase" / "index.ts", "class VelocitronNet"),
-        (TS / "netbase" / "index.ts", "function handlerSpec"),
         (PY / "netbase.py", "class VelocitronNet"),
         (PY / "netbase.py", "def handler_spec"),
     ),

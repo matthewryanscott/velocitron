@@ -2,6 +2,7 @@ import {
   Runtime,
   TokenArrival,
   intendedWaits,
+  type RuntimeContext,
   type RuntimeOptions,
 } from "./dist/index.js";
 
@@ -24,3 +25,11 @@ export function open(net: RuntimeOptions["net"], handlers: RuntimeOptions["handl
 export function arrival(place: string): TokenArrival {
   return new TokenArrival(place, {type: "job", data: {}});
 }
+
+export function cancellationSignal(ctx: RuntimeContext): AbortSignal {
+  return ctx.signal;
+}
+
+declare const context: RuntimeContext;
+// @ts-expect-error the handler cannot replace its firing's signal
+context.signal = new AbortController().signal;

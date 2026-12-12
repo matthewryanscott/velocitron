@@ -1,16 +1,19 @@
+import {Runtime} from "@velocitron/runtime";
+
 import {
   HashMismatch,
   SYNTH_HANDLER,
   VelocitronNet,
   canonicalNetJson,
   bindEngine,
-  handlerSpec,
+  bindRuntime,
   netDocument,
   netSha256,
   type Contract,
   type ExactHandlers,
   type NetbaseUnavailableError,
   type Registration,
+  type RuntimeHandlers,
 } from "./dist/index.js";
 
 export function prefix(): string {
@@ -29,14 +32,6 @@ export function mismatch(message: string): HashMismatch {
 export function unavailable(): NetbaseUnavailableError {
   try {
     return new VelocitronNet() as never;
-  } catch (error) {
-    return error as NetbaseUnavailableError;
-  }
-}
-
-export function specUnavailable(): NetbaseUnavailableError {
-  try {
-    handlerSpec();
   } catch (error) {
     return error as NetbaseUnavailableError;
   }
@@ -97,3 +92,69 @@ type EffectHandlers<C> = C extends Contract<infer H> ? {
 export const effectHandlers: EffectHandlers<typeof contract> = {
   fire: {go: ({input}) => async () => ({output: input})},
 };
+
+const runtimeHandlers: RuntimeHandlers<Handlers> = {
+  fire: {go: async ({input}, ctx) => {
+    const signal: AbortSignal = ctx.signal;
+    signal.throwIfAborted();
+    // @ts-expect-error the signal belongs to the runtime
+    ctx.signal = new AbortController().signal;
+    return {output: input};
+  }},
+};
+bindRuntime(contract, net, {defaultLane: "main", handlers: runtimeHandlers});
+bindRuntime(contract, net, {defaultLane: "main", handlers: {
+  fire: {go: ({input}, ctx) => {
+    ctx.signal.throwIfAborted();
+    return {output: input};
+  }},
+}});
+bindRuntime(contract, net, {
+  defaultLane: "main",
+  handlers,
+  specs: {go: {blocking: true, scope: ({transitionId}) => transitionId}},
+});
+const wiring = bindRuntime(structural, net, {
+  defaultLane: "main",
+  celAdapter: {compile: (source) => source, evaluate: () => true},
+});
+new Runtime({...wiring, lanes: {main: 1}});
+
+type GuardedHandlers = {
+  readonly fire: Handlers["fire"];
+  readonly guard: {readonly go: (input: GoIn) => boolean};
+  readonly predicate: {readonly ready: (token: Job) => boolean};
+};
+declare const guarded: Contract<GuardedHandlers>;
+const guardedHandlers: RuntimeHandlers<GuardedHandlers> = {
+  fire: runtimeHandlers.fire,
+  guard: {go: ({input}) => input.length === 1},
+  predicate: {ready: ({data}) => data.id > 0},
+};
+bindRuntime(guarded, net, {defaultLane: "main", handlers: guardedHandlers});
+
+// @ts-expect-error declared fire handlers require a handler map
+bindRuntime(contract, net, {defaultLane: "main"});
+// @ts-expect-error the fire handler is missing
+bindRuntime(contract, net, {defaultLane: "main", handlers: {fire: {}}});
+// @ts-expect-error the declared guard section is missing
+bindRuntime(guarded, net, {defaultLane: "main", handlers: {fire: guardedHandlers.fire, predicate: guardedHandlers.predicate}});
+// @ts-expect-error the declared predicate section is missing
+bindRuntime(guarded, net, {defaultLane: "main", handlers: {fire: guardedHandlers.fire, guard: guardedHandlers.guard}});
+// @ts-expect-error a variable cannot add a fire key
+bindRuntime(contract, net, {defaultLane: "main", handlers: extra});
+// @ts-expect-error a variable variant cannot add a fire key
+bindRuntime(contract, net, {defaultLane: "main", handlers: outerNestedUnion});
+const extraSection = {...handlers, guards: {}};
+// @ts-expect-error a variable cannot add a handler section
+bindRuntime(contract, net, {defaultLane: "main", handlers: extraSection});
+// @ts-expect-error a fire handler must return the declared output tokens
+bindRuntime(contract, net, {defaultLane: "main", handlers: {fire: {go: () => ({other: []})}}});
+// @ts-expect-error a fire spec key must name a declared fire transition
+bindRuntime(contract, net, {defaultLane: "main", handlers, specs: {other: {lane: "main"}}});
+// @ts-expect-error a fire spec cannot replace the bound handler
+bindRuntime(contract, net, {defaultLane: "main", handlers, specs: {go: {handler: handlers.fire.go}}});
+// @ts-expect-error a guard must return a boolean synchronously
+bindRuntime(guarded, net, {defaultLane: "main", handlers: {...guardedHandlers, guard: {go: async () => true}}});
+// @ts-expect-error a predicate must return a boolean synchronously
+bindRuntime(guarded, net, {defaultLane: "main", handlers: {...guardedHandlers, predicate: {ready: async () => true}}});

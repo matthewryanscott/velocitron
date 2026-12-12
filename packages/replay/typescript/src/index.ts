@@ -9,8 +9,8 @@
  *
  * Python `ReplayBase` subclasses `VelocitronNet`. This package does not.
  * Callers pass the `HandlerRegistry` the engine should use. `replayRun`
- * registers the tape handlers on it. `VelocitronNet`, `Registration`, and
- * `handlerSpec` stay in `@velocitron/netbase` and still throw.
+ * registers the tape handlers on it. The TypeScript `VelocitronNet` and
+ * `Registration` stubs in `@velocitron/netbase` still throw.
  *
  * This package does not import a retired umbrella.
  */
