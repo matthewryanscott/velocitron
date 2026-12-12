@@ -3,10 +3,7 @@
  *
  * `netDocument`, `canonicalNetJson`, and `netSha256` match Python
  * `net_document`, `canonical_net_json`, and `net_sha256`.
- * `@velocitron/netbase` re-exports them. `generateModule` and
- * `generateComposition` raise `CodegenUnavailableError`. TypeScript
- * codegen is planned in #51
- * (https://github.com/matthewryanscott/velocitron/issues/51).
+ * `@velocitron/netbase` re-exports them.
  *
  * `renderCanonicalJson` is the viz package's RFC 8785 renderer. This
  * module does not import `@velocitron/core`.
@@ -27,6 +24,8 @@ import type {
 import {renderCanonicalJson} from "@velocitron/viz";
 
 import {sha256Hex} from "./sha256.js";
+
+export const SYNTH_HANDLER = "velocitron:synth:";
 
 type JsonDocument = {[key: string]: unknown};
 

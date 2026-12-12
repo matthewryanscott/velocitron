@@ -120,17 +120,17 @@ high-consequence workloads. Support is best-effort only.
 - `packages/codegen/` (`@velocitron/codegen`, Python `velocitron-codegen`)
   generates one Python base class per net and the sha256 registration
   checks. The `velocitron codegen` command lives in `packages/cli`.
-  The TypeScript package hashes a parsed net and does not generate Python. Install snippets for the
-  this repository are in `packages/codegen/python/README.md` and
-  `packages/codegen/typescript/README.md`.
+  TypeScript emits a typed handler-map contract for a synchronous leaf net.
+  See the [Python](packages/codegen/python/README.md) and
+  [TypeScript](packages/codegen/typescript/README.md) package guides.
 - `packages/netbase/` (`@velocitron/netbase`, Python `velocitron-netbase`)
   is the registration base a generated Python net extends. `VelocitronNet`
   checks `net_sha256` and adapts methods onto the engine. The digest and
   `SYNTH_HANDLER` stay in `packages/codegen` and are re-exported here.
-  Generated modules import `velocitron_netbase`. 
-  The TypeScript package re-exports the digest, defines `HashMismatch`, and does not register a net. Install snippets for the
-  this repository are in `packages/netbase/python/README.md` and
-  `packages/netbase/typescript/README.md`.
+  Generated Python modules import `velocitron_netbase`. In TypeScript,
+  `bindEngine` checks the digest and binds a handler map to a copy of the net.
+  See the [Python](packages/netbase/python/README.md) and
+  [TypeScript](packages/netbase/typescript/README.md) package guides.
 - `packages/replay/` (`@velocitron/replay`, Python `velocitron-replay`)
   replays a recorded run. `ReplayCursor` reads a journal snapshot.
   Python `ReplayBase` subclasses `VelocitronNet`, and `replay_run` drives
@@ -147,10 +147,10 @@ high-consequence workloads. Support is best-effort only.
   `velocitron` and `velocitron-viz`. `main` installs canonical emission from `velocitron_dsl`, the CEL hint
   from `velocitron_cel`, `explain_net` from `velocitron_explain`, and equiv
   from `velocitron_equiv`. The console scripts are `velocitron` and
-  `velocitron-viz`. `skill` reads `velocitron_skill.skill_root`. The
-  TypeScript package names the subcommands and does not dispatch. Install snippets for this repository are in
-  `packages/cli/python/README.md` and
-  `packages/cli/typescript/README.md`.
+  `velocitron-viz`. `skill` reads `velocitron_skill.skill_root`.
+  `velocitron-ts codegen` runs under Node and Deno. See the
+  [Python](packages/cli/python/README.md) and
+  [TypeScript](packages/cli/typescript/README.md) package guides.
 - `packages/skill/` (Python `velocitron-skill`) exposes `skill_root()`,
   the bundled authoring skill. The files stay at `skills/velocitron/`.
   There is no TypeScript package. `skills/README.md` maps how an agent

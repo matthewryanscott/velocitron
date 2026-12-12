@@ -3,7 +3,10 @@
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "description": "Names the VelocitronNet registration seam. Does not register a net. The base class is the Python package.",
+  "dependencies": {
+    "@marcbachmann/cel-js": "8.0.0"
+  },
+  "description": "Binds generated Velocitron leaf-net contracts to the synchronous engine.",
   "devDependencies": {
     "@types/node": "24.10.1",
     "typescript": "7.0.2"
@@ -42,7 +45,9 @@
   "sideEffects": false,
   "type": "module",
   "velocitronGitDependencies": {
-    "@velocitron/codegen": "../../codegen/typescript"
+    "@velocitron/cel": "../../cel/typescript",
+    "@velocitron/codegen": "../../codegen/typescript",
+    "@velocitron/engine": "../../engine/typescript"
   },
   "version": "0.1.0"
 }

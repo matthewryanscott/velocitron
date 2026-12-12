@@ -7,8 +7,8 @@ The console commands, in two language packages:
 
 `main` is the `velocitron` dispatcher: validate, to-json, to-petrinet,
 explain, skill, check, prove, codegen, equiv, and play. `viz_main` is
-`velocitron-viz`. The TypeScript package names those commands. It does not
-parse argv.
+`velocitron-viz`. The TypeScript `velocitron-ts codegen` command emits
+typed handler-map contracts for synchronous leaf nets under Node and Deno.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language
@@ -19,14 +19,14 @@ Console scripts are `velocitron = velocitron_cli:main` and
 emission from `velocitron_dsl`, explain from `velocitron_explain`, equiv
 from `velocitron_equiv`, and the CEL backend hint from `velocitron_cel`
 when those hooks are unset. `skill` reads `velocitron_skill.skill_root`
-unless `configure(skill_source=...)` overrides it. The TypeScript package
-names the subcommands and does not dispatch. `python3 tools/cli_package.py
-check` fails if the retired facade trees return.
+unless `configure(skill_source=...)` overrides it.
+`python3 tools/cli_package.py check` fails if the retired facade trees return.
 
 ## What this package runs
 
 - `velocitron validate`, `to-json`, `check`, `play`, `prove`, and `codegen`
 - `velocitron-viz`, including document loading
+- `velocitron-ts codegen` for synchronous TypeScript leaf nets
 - `to-petrinet`, `explain`, and `equiv`, with the default hooks `main`
   installs
 - `skill`, from `velocitron_skill.skill_root`, or from a `skill_source`
@@ -41,5 +41,3 @@ those. The skill files stay at
 `skills/velocitron/` and ship in `velocitron-skill`. Replay lives in
 `velocitron-replay`. Properties live in `velocitron-properties`.
 `VelocitronNet` lives in `velocitron_netbase`.
-The TypeScript package does not
-port argparse.

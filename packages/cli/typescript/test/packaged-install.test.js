@@ -1,62 +1,77 @@
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {mkdtempSync, readdirSync, writeFileSync} from "node:fs";
+import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname, join, resolve} from "node:path";
+import {dirname, join, relative, resolve} from "node:path";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(packageRoot, "../../..");
 
-const checkSource = `
-import {createRequire} from "node:module";
-import {COMMANDS, VIZ_PROGRAM, main} from "@velocitron/cli";
-
-const require = createRequire(import.meta.url);
-for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/petrinet"]) {
-  try {
-    require.resolve(name);
-    throw new Error("unexpected dependency " + name);
-  } catch (error) {
-    if (String(error && error.message).startsWith("unexpected dependency")) throw error;
+function stagePackage(directory, stageRoot) {
+  const stage = join(stageRoot, relative(repoRoot, directory));
+  if (existsSync(stage)) return stage;
+  mkdirSync(stage, {recursive: true});
+  for (const name of ["src", "package.json", "tsconfig.build.json"]) {
+    cpSync(join(directory, name), join(stage, name), {recursive: true});
   }
+  const manifest = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
+  for (const dependency of Object.values(manifest.velocitronGitDependencies ?? {})) {
+    stagePackage(resolve(directory, dependency), stageRoot);
+  }
+  return stage;
 }
-if (COMMANDS[0] !== "validate") throw new Error("commands");
-if (VIZ_PROGRAM !== "velocitron-viz") throw new Error("viz");
-try {
-  main();
-  throw new Error("ran");
-} catch (error) {
-  if (error && error.name !== "CliUnavailableError") throw error;
-}
-console.log("ok");
-`;
 
-function pack(directory, destination) {
-  const before = new Set(readdirSync(destination));
-  execFileSync("npm", ["pack", "--pack-destination", destination], {
-    cwd: directory,
-    stdio: "pipe",
+function pack(destination) {
+  const stageRoot = join(destination, "stage");
+  const stage = stagePackage(packageRoot, stageRoot);
+  mkdirSync(join(stageRoot, "tools"));
+  cpSync(join(repoRoot, "tools", "prepare-git-package.mjs"), join(stageRoot, "tools", "prepare-git-package.mjs"));
+  cpSync(join(repoRoot, "tsconfig.base.json"), join(stageRoot, "tsconfig.base.json"));
+  for (const name of ["LICENSE", "prepare.mjs", "README.md"]) {
+    cpSync(join(packageRoot, name), join(stage, name));
+  }
+  const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
+  for (const name of [...Object.keys(manifest.dependencies), ...Object.keys(manifest.devDependencies)]) {
+    const link = join(stage, "node_modules", name);
+    mkdirSync(dirname(link), {recursive: true});
+    symlinkSync(join(packageRoot, "node_modules", name), link, "junction");
+  }
+  const output = execFileSync("npm", ["pack", "--json", "--pack-destination", destination], {
+    cwd: stage,
+    env: {...process.env, VELOCITRON_GIT_INSTALL: "1"},
+    encoding: "utf8",
   });
-  const tarball = readdirSync(destination).find((name) => name.endsWith(".tgz") && !before.has(name));
-  if (tarball === undefined) throw new Error(`npm pack produced no tarball in ${directory}`);
-  return join(destination, tarball);
+  return join(destination, JSON.parse(output)[0].filename);
 }
 
-test("an npm pack install names the gap without the implementation", () => {
-  // given: a packed tarball of this package
+test("an installed tarball runs velocitron-ts without the workspace", (t) => {
+  // given: a tarball with the CLI and its vendored dependencies
   const dir = mkdtempSync(join(tmpdir(), "velocitron-cli-"));
-  const packed = pack(packageRoot, dir);
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const packed = pack(dir);
   writeFileSync(join(dir, "package.json"), JSON.stringify({
     name: "velocitron-cli-consumer",
     private: true,
-    type: "module",
     dependencies: {"@velocitron/cli": `file:${packed}`},
   }));
-  execFileSync("npm", ["install", "--ignore-scripts"], {cwd: dir, stdio: "pipe"});
-  writeFileSync(join(dir, "check.js"), checkSource);
-  // when: a fresh process imports the installed package
-  const output = execFileSync("node", ["check.js"], {cwd: dir, encoding: "utf8"});
-  // then: the gap marker runs and does not see the umbrella
-  assert.equal(output.trim(), "ok");
+  execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund"], {
+    cwd: dir,
+    stdio: "pipe",
+  });
+  writeFileSync(
+    join(dir, "input.petrinet"),
+    "net shop\n\n(orders) -purchase-> [accept] -purchase-> (accepted)\n",
+  );
+
+  // when: the installed executable generates a module
+  execFileSync(join(dir, "node_modules", ".bin", "velocitron-ts"), ["codegen", "input.petrinet"], {cwd: dir});
+
+  // then: the module exists and the installed host entry accepts its exact bytes
+  assert.match(readFileSync(join(dir, "shop.net.ts"), "utf8"), /\bNET_NAME\s*=\s*"shop"/);
+  execFileSync(process.execPath, ["--input-type=module", "--eval", `
+    import {main} from "@velocitron/cli/node";
+    process.exitCode = main(["codegen", "input.petrinet", "--check"]);
+  `], {cwd: dir});
 });

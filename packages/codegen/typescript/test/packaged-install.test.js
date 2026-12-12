@@ -28,7 +28,7 @@ for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/petri
   }
 }
 if (SYNTH_HANDLER !== "velocitron:synth:") throw new Error("prefix");
-const digest = netSha256({
+const net = {
   name: "move",
   places: [{name: "src", accepts: ["job"]}, {name: "dst", accepts: ["job"]}],
   transitions: [{name: "move", handler: "move"}],
@@ -36,13 +36,17 @@ const digest = netSha256({
     {from: {place: "src"}, to: {transition: "move"}, consume: {type: "job", mode: "consume", weight: 1}},
     {from: {transition: "move"}, to: {place: "dst"}, produce: {type: "job", destination: "dst"}},
   ],
-});
-if (!/^[0-9a-f]{64}$/.test(digest)) throw new Error("digest");
-try {
-  generateModule();
-  throw new Error("generated");
-} catch (error) {
-  if (error && error.name !== "CodegenUnavailableError") throw error;
+};
+const digest = netSha256(net);
+const generated = generateModule(net, {source: "move.petrinet"});
+if (generated.fileName !== "move.net.ts") throw new Error("file name");
+if (!/^[0-9a-f]{64}$/.test(digest) || generated.sha256 !== digest) throw new Error("digest");
+if (!generated.text.includes('export const SOURCE = "move.petrinet";')) {
+  throw new Error("source");
+}
+if (!generated.text.includes('from "@velocitron/engine";')
+    || !generated.text.includes('from "@velocitron/netbase";')) {
+  throw new Error("generated imports must use public package names");
 }
 console.log("ok");
 `;
@@ -58,7 +62,7 @@ function pack(directory, destination) {
   return join(destination, tarball);
 }
 
-test("an npm pack install hashes a net and does not emit a module", () => {
+test("an npm pack install emits a module without the parser or engine at runtime", () => {
   // given: packed tarballs of this package and the renderer the digest calls
   const dir = mkdtempSync(join(tmpdir(), "velocitron-codegen-"));
   const packed = Object.fromEntries(siblings.map(([name, directory]) => [name, pack(directory, dir)]));
@@ -74,6 +78,6 @@ test("an npm pack install hashes a net and does not emit a module", () => {
   writeFileSync(join(dir, "check.js"), checkSource);
   // when: a fresh process imports the installed package
   const output = execFileSync("node", ["check.js"], {cwd: dir, encoding: "utf8"});
-  // then: the gap marker runs and does not see the umbrella
+  // then: module generation works without the umbrella, parser, or engine
   assert.equal(output.trim(), "ok");
 });

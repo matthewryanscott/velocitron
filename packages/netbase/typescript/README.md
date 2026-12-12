@@ -1,7 +1,7 @@
 # `@velocitron/netbase`
 
-Name the Velocitron registration seam. The Python distribution name is
-`velocitron-netbase` (import `velocitron_netbase`).
+Bind a generated TypeScript contract to a synchronous leaf net. The Python
+distribution name is `velocitron-netbase` (import `velocitron_netbase`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -10,22 +10,26 @@ installs still resolve it. Downstream projects depend on a git revision of
 `matthewryanscott/velocitron` and the
 `packages/netbase/typescript` subdirectory.
 
-Version 0.1.0 is alpha software. The marker may change without notice.
+Version 0.1.0 is alpha software. The API may change without notice.
 Support is best-effort. Do not use Velocitron for production or sensitive
 workloads.
 
 ## What this package does
 
-`SYNTH_HANDLER` is the prefix `velocitron:synth:`, re-exported from
-`@velocitron/codegen`. `netDocument`, `canonicalNetJson`, and `netSha256`
-are re-exported from that same package, which defines them. `HashMismatch`
-is the digest gate. `VelocitronNet`, `Registration`, and `handlerSpec`
-raise `NetbaseUnavailableError`.
+`bindEngine(contract, net, {handlers, engineOptions})` checks the canonical
+net digest before it checks or registers any handlers. A digest mismatch
+raises `HashMismatch`. Handler sections must have exactly the keys declared
+by the generated contract. Use `engineOptions.celAdapter` to override the
+default CEL adapter. Omit `handlers` if the contract requires none.
 
-TypeScript is supported for that digest and for `HashMismatch`. This
-package does not register a net or run a handler. The Python class adapts
-methods onto `velocitron_engine` and builds `HandlerSpec` values with
-`velocitron_runtime`.
+The bound engine exposes `enabledTransitions(marking, options?)` and
+`fire(marking, transition, options)`. It stamps synthesized refs on a
+private copy and leaves the input net unchanged. It does not run async
+handlers or compose nets.
+
+This package re-exports `SYNTH_HANDLER`, `netDocument`, `canonicalNetJson`,
+and `netSha256` from `@velocitron/codegen`. `VelocitronNet`, `Registration`,
+and `handlerSpec` raise `NetbaseUnavailableError` in TypeScript.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/netbase test` does that build. A git
@@ -34,19 +38,12 @@ install runs the `prepare` script, which is the same build.
 `python3 tools/netbase_package.py check` fails if the umbrella grows a
 `VelocitronNet` class back.
 
-## What stays in the language implementations
-
-`velocitron.netbase` re-exports the Python package. Generated modules
-still import that name. `@velocitron/core` re-exports this marker and does
-not register a net. `ReplayBase` lives in `velocitron_replay`.
-
 ## Install from a git subdirectory
 
 Replace `<ref>` with a commit, tag, or branch. These snippets describe the
 intended consumer shape. They are not a claim that a particular ref is
-published. They point at this repository. `prepare` compiles
-`@velocitron/codegen` and the packages that digest imports, from this same
-commit, into `dist/vendor`. This package re-exports the prefix and the digest.
+published. They point at this repository. `prepare` compiles the package
+and the Velocitron dependencies it needs from the same commit.
 
 pnpm:
 
@@ -82,24 +79,15 @@ npm, with a full 40-character commit:
 too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
-import {HashMismatch, SYNTH_HANDLER, VelocitronNet, netSha256} from "@velocitron/netbase";
-import type {Net} from "@velocitron/engine";
+import {bindEngine} from "@velocitron/netbase";
+import {contract, defineHandlers} from "./move.net.js";
 
-export function prefix(): string {
-  return SYNTH_HANDLER;
-}
-
-export function digest(net: Net): string {
-  return netSha256(net);
-}
-
-export function mismatch(message: string): HashMismatch {
-  return new HashMismatch(message);
-}
-
-export function base(): never {
-  return new VelocitronNet() as never;
-}
+const handlers = defineHandlers({
+  fire: {move: ({source}) => ({destination: source})},
+});
+// net is the parsed leaf Net used to generate move.net.ts.
+const engine = bindEngine(contract, net, {handlers});
+const result = engine.fire(marking, "move", {attempt: 0});
 ```
 
 ## License

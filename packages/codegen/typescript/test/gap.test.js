@@ -6,7 +6,6 @@ import {
   SYNTH_HANDLER,
   CodegenUnavailableError,
   generateComposition,
-  generateModule,
 } from "../dist/index.js";
 
 test("SYNTH_HANDLER matches the Python synthesized-handler prefix", () => {
@@ -15,8 +14,7 @@ test("SYNTH_HANDLER matches the Python synthesized-handler prefix", () => {
   assert.equal(REFINED_AWAY, "RefinedAway");
 });
 
-test("generateModule and generateComposition stay on the Python package", () => {
-  // when / then: the TypeScript names fail closed
-  assert.throws(() => generateModule(), CodegenUnavailableError);
+test("composition generation remains in the Python package", () => {
+  // when / then: TypeScript rejects composition generation
   assert.throws(() => generateComposition(), CodegenUnavailableError);
 });

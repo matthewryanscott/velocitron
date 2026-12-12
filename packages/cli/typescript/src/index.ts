@@ -1,14 +1,4 @@
-/**
- * The TypeScript name of the Python CLI seam.
- *
- * `main` matches `velocitron_cli.main` (`velocitron`). `vizMain` matches
- * `velocitron_cli.viz_main` (`velocitron-viz`). Calling either one raises
- * `CliUnavailableError`. The dispatcher is argparse in the Python package.
- * This package does not parse arguments or import `@velocitron/core`.
- *
- * `COMMANDS` is the `velocitron` subcommand list. `VIZ_PROGRAM` is the
- * drawing program name.
- */
+/** Browser-safe names for the Python commands. The TypeScript CLI lives in `@velocitron/cli/node`. */
 
 /** Subcommands of the `velocitron` console script, in dispatcher order. */
 export const COMMANDS = [
@@ -32,15 +22,10 @@ export const VIZ_PROGRAM = "velocitron-viz";
 export class CliUnavailableError extends Error {
   constructor() {
     super(
-      "The Velocitron CLI is the Python package velocitron_cli. TypeScript does not dispatch console commands.",
+      "Use the Python package velocitron_cli to run velocitron-viz.",
     );
     this.name = "CliUnavailableError";
   }
-}
-
-/** Python `main`. This package does not parse argv. */
-export function main(): never {
-  throw new CliUnavailableError();
 }
 
 /** Python `viz_main`. This package does not draw. */

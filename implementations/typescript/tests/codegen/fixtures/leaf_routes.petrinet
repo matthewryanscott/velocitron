@@ -1,0 +1,18 @@
+net leaf_routes
+
+// The read token has the same color as the consumed token. It must not carry.
+(flag) -task->? [carry]
+(wanted) -task-> [carry] -task-> (carried)
+
+(carried) -task-> [stamp]
+(flag) -task->? [stamp]
+(paused) -task->0 [stamp]
+[stamp] guard "can-stamp@desk"
+@stamped: [stamp] -task-> (stamped)
+@stamped data cel "{'id': binding.carried[0].id, 'allowed': binding.flag[0].allow}"
+@audit: [stamp] -note-> (audit)
+@audit data {"stamped": true}
+
+(stamped) -task-> [route] -task-> (fast)
+[route] -task-> (slow)
+[route] handler "pick-route@desk"

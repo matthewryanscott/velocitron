@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "description": "Hashes a parsed Velocitron net and names the codegen seam. Does not emit Python modules. The generator is the Python package.",
+  "description": "Generates TypeScript handler contracts for Velocitron leaf nets and computes their canonical digests.",
   "devDependencies": {
     "@types/node": "24.10.1",
     "typescript": "7.0.2"

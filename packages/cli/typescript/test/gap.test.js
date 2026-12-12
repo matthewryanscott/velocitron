@@ -5,7 +5,6 @@ import {
   COMMANDS,
   VIZ_PROGRAM,
   CliUnavailableError,
-  main,
   vizMain,
 } from "../dist/index.js";
 
@@ -26,8 +25,7 @@ test("COMMANDS names the Python velocitron subcommands", () => {
   assert.equal(VIZ_PROGRAM, "velocitron-viz");
 });
 
-test("main and vizMain stay on the Python package", () => {
-  // when / then: the TypeScript names fail closed
-  assert.throws(() => main(), CliUnavailableError);
+test("vizMain stays on the Python package", () => {
+  // when / then: the browser-safe entry does not run the drawing command
   assert.throws(() => vizMain(), CliUnavailableError);
 });

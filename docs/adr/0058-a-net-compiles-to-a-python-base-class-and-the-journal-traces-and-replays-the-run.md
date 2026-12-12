@@ -1,11 +1,11 @@
 # A net compiles to a Python base class, and the journal traces and replays the run
 
-**Status:** Accepted (2026-10-21); amended 2026-12-09. Builds on ADR 0003
-(the handler contract), ADR 0009 (`Engine.validate`), ADR 0022 (the sqlite
-journal and tape replay), ADR 0023 (a host may synthesize handlers), ADR
-0026 (generate, then `--check`), ADR 0032 (`binding_names`), ADR 0034 and
-ADR 0041 (refinement and nested compositions). Code facts are read from the
-tree.
+**Status:** Accepted (2026-10-21); amended 2026-12-09 and 2026-12-12.
+Builds on ADR 0003 (the handler contract), ADR 0009 (`Engine.validate`),
+ADR 0022 (the sqlite journal and tape replay), ADR 0023 (a host may
+synthesize handlers), ADR 0026 (generate, then `--check`), ADR 0032
+(`binding_names`), ADR 0034 and ADR 0041 (refinement and nested
+compositions). Code facts are read from the tree.
 
 A `.petrinet` net names its code by opaque strings: `[start] handler
 "start@speaks"`, `[start] guard "g"`, and `predicate handler "p"` on an arc.
@@ -97,6 +97,29 @@ are ported. TypeScript codegen, a TypeScript base class for a net, is
 planned in
 [#51](https://github.com/matthewryanscott/velocitron/issues/51). This
 amends the TypeScript codegen option above.
+
+### Amendment (2026-12-12): TypeScript uses a handler map
+
+TypeScript codegen emits a `.net.ts` module for a synchronous leaf net.
+Unlike the Python module, it has no base class, `this` binding, or runtime
+imports. Its static `Contract<Handlers>` records the canonical net digest,
+the ref mappings, and which transitions have no declared handler.
+`defineHandlers` checks the `fire`, `guard`, and `predicate` sections.
+Fire and guard keys use the transition name. Predicate keys use the exact
+predicate ref.
+
+`bindEngine` checks the digest and handler keys, stamps a copy of the net
+with synthesized refs, and calls `Engine.validate`. The binding fires and
+checks enablement against that copy. The generated source and the binding
+are separate so an external adapter can use the same contract with an
+effect-returning handler map. Core packages do not depend on an effect
+system, and the generator does not need a `--style` flag.
+
+`velocitron-ts codegen` runs under Node and Deno. It writes
+`<net-name>.net.ts` beside the input by default and escapes characters that
+cannot appear in a portable file name. `--check` compares exact bytes and
+does not write. Async and actor-specific generation, composition modules,
+and generated replay remain outside this slice.
 
 ## Decision 2: the net says which transitions are work; the rest get generated handlers
 
@@ -593,10 +616,10 @@ end
   methods, 32 generated handlers, 8 transitions with no code, 0 generation
   failures. Outputs no rule fills belong to another actor and are never
   generated.
-- Not in this record: new lifecycle hooks (on-enable, timeout, compensation;
-  none exists in the Engine), read accessors or supplied places, a DSL
-  change of any kind, TypeScript codegen, and the rename of `play`,
-  `binding`, `Engine.run`, and the other words the books spell differently.
+- Outside the original Python decision: new lifecycle hooks (on-enable,
+  timeout, compensation), read accessors or supplied places, DSL changes,
+  TypeScript codegen, and the rename of `play`, `binding`, `Engine.run`,
+  and the other words the books spell differently.
 
 ## Open decisions
 

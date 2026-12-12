@@ -7,15 +7,16 @@
  *   deno run --no-lock -A tools/deno_smoke.mjs
  */
 
-import {mkdtempSync} from "node:fs";
+import {mkdtempSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {fileURLToPath, pathToFileURL} from "node:url";
 
 import {createDefaultCelAdapter} from "@velocitron/cel";
 import {AtMostN, MarkingInvariant, capacityProperties, checkMarking, checkReplay} from "@velocitron/properties";
 import {canonicalNetJson, netSha256} from "@velocitron/codegen";
 import {HandlerRegistry as EngineRegistry} from "@velocitron/engine";
-import {netSha256 as netbaseSha256} from "@velocitron/netbase";
+import {bindEngine, netSha256 as netbaseSha256} from "@velocitron/netbase";
 import {IndexedDbJournal, InMemoryJournal, replayRecords} from "@velocitron/journal";
 import {DurableJournal, openDatabase, readEvents} from "../packages/journal/typescript/dist/node.js";
 import {compilePetrinetText, parseNet} from "@velocitron/petrinet";
@@ -40,6 +41,35 @@ const canonical = canonicalNetJson(net);
 if (!canonical.endsWith("\n") || parseNet(JSON.parse(canonical)).name !== "move") {
   throw new Error("canonical");
 }
+
+const codegenDirectory = mkdtempSync(join(tmpdir(), "velocitron-deno-codegen-"));
+try {
+  writeFileSync(join(codegenDirectory, "move.petrinet"),
+    'net move "Move"\n\n(src) -job-> [move] -job-> (dst)\n');
+  const cli = new URL("../packages/cli/typescript/dist/bin.js", import.meta.url);
+  const config = fileURLToPath(new URL("../deno.json", import.meta.url));
+  for (const flags of [[], ["--check"]]) {
+    const result = new Deno.Command(Deno.execPath(), {
+      args: ["run", "--config", config, "--no-lock", "-A",
+        cli.href, "codegen", "move.petrinet", ...flags],
+      cwd: codegenDirectory,
+    }).outputSync();
+    if (!result.success) throw new Error(new TextDecoder().decode(result.stderr));
+  }
+  const {contract, SOURCE_SHA256} = await import(
+    pathToFileURL(join(codegenDirectory, "move.net.ts")).href
+  );
+  const binding = bindEngine(contract, net, {engineOptions: {celAdapter: adapter}});
+  const initial = {src: [{type: "job", data: {id: 1}}]};
+  const fired = binding.fire(initial, "move", {attempt: 0});
+  if (SOURCE_SHA256 !== digest || fired.record.status !== "completed" ||
+      fired.marking.dst?.[0]?.data.id !== 1) {
+    throw new Error("codegen binding");
+  }
+} finally {
+  rmSync(codegenDirectory, {recursive: true, force: true});
+}
+
 const tapeCursor = new ReplayCursor([{
   firingId: "move/move/0",
   status: "completed",

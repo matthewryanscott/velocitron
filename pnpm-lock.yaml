@@ -4,7 +4,7 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-packageExtensionsChecksum: sha256-RTFSuih7VPNGCws4NzJIqSWFpkpp6ehxONq/nPLQHYU=
+packageExtensionsChecksum: sha256-eVXSMz51Kj9UwFJK//HTPRXeb7D/PyCIblBx9ZVD07o=
 
 importers:
 
@@ -88,6 +88,19 @@ importers:
         version: 7.0.2
 
   packages/cli/typescript:
+    dependencies:
+      '@marcbachmann/cel-js':
+        specifier: 8.0.0
+        version: 8.0.0
+      '@velocitron/codegen':
+        specifier: workspace:*
+        version: link:../../codegen/typescript
+      '@velocitron/petrinet':
+        specifier: workspace:*
+        version: link:../../petrinet/typescript
+      antlr4:
+        specifier: 4.13.2
+        version: 4.13.2
     devDependencies:
       '@types/node':
         specifier: 24.10.1
@@ -190,9 +203,18 @@ importers:
 
   packages/netbase/typescript:
     dependencies:
+      '@marcbachmann/cel-js':
+        specifier: 8.0.0
+        version: 8.0.0
+      '@velocitron/cel':
+        specifier: workspace:*
+        version: link:../../cel/typescript
       '@velocitron/codegen':
         specifier: workspace:*
         version: link:../../codegen/typescript
+      '@velocitron/engine':
+        specifier: workspace:*
+        version: link:../../engine/typescript
     devDependencies:
       '@types/node':
         specifier: 24.10.1

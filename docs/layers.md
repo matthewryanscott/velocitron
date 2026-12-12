@@ -61,19 +61,17 @@ layer: it is a compiled module that explores a net from the tables
 no TypeScript package. `codegen` may import `dsl`, `engine`,
 `merge`, `petrinet`, and `viz`: it lowers a `.petrinet` document, parses
 the net, merges a composition, revalidates that net, and stamps
-`net_sha256` with the viz canonical-JSON renderer. Nothing `codegen`
-depends on imports `codegen`. The
-TypeScript package names the synthesized-handler prefix, hashes a parsed
-net with `netDocument`, `canonicalNetJson`, and `netSha256`, and does not emit
-a Python module. `netbase` may import `cel`, `codegen`, `engine`, and
+`net_sha256` with the viz canonical JSON renderer. TypeScript codegen
+takes a parsed net and emits a class-free handler-map contract. The
+generator and digest both stay on the browser-safe package root.
+`netbase` may import `cel`, `codegen`, `engine`, and
 `runtime`: `VelocitronNet.register_into` checks `net_sha256`, adapts
 methods onto the engine registry, and builds `HandlerSpec` values for
 async methods. Validation passes `get_default_adapter()` into
 `velocitron_engine.Engine`, because that package requires an injected CEL
-adapter. Nothing `netbase` depends on imports `netbase`. The TypeScript package re-exports `SYNTH_HANDLER`,
-`netDocument`, `canonicalNetJson`, and `netSha256`, defines `HashMismatch`,
-and does not register a net. Generated modules still import
-`velocitron_netbase`. `skill`
+adapter. TypeScript `bindEngine` checks the digest, copies the net, and
+registers the handler map on the Engine. Generated TypeScript modules
+import netbase and engine types only. `skill`
 imports no other Velocitron layer. It exposes
 `skill_root()`, the bundled authoring skill. That tree stays at
 `skills/velocitron/` in this repository. There is no TypeScript package:
@@ -84,7 +82,8 @@ imports `skill`. `cli` may import `analysis`, `cel`, `codegen`, `dsl`, `engine`,
 the console commands validate, check, prove, generate, and draw through
 those packages, revalidate a merged net with `validate_net`, and read the
 skill through `skill_root` unless `configure(skill_source=...)` overrides
-it. Nothing `cli` depends on imports `cli`. The TypeScript package names the subcommands and does not dispatch.
+it. The TypeScript CLI calls `petrinet` and `codegen` through
+`velocitron-ts`. The filesystem stays on the `@velocitron/cli/node` entry.
 Canonical emission lives in `velocitron_dsl`. The CEL backend hint lives
 in `velocitron_cel`. `explain_net` lives in `velocitron_explain`.
 `compare`, `add_parser`, and `main` live in `velocitron_equiv`.
