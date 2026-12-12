@@ -8,8 +8,11 @@ The registration layer for generated Velocitron nets:
 `VelocitronNet.register_into` checks `net_sha256`, copies the net, stamps
 `velocitron:synth:` refs, and adapts methods onto a `HandlerRegistry`.
 `handler_spec` declares an async method's lane. `HashMismatch` is the digest
-gate. TypeScript uses `bindEngine` to check the same digest, stamp a copy,
-and bind a generated leaf net to the synchronous engine.
+gate. TypeScript uses `bindEngine` or `bindRuntime` to check the same digest
+and bind a generated leaf net to the synchronous Engine or the async Runtime.
+`bindRuntime` accepts an optional `celAdapter` and returns the selected
+adapter with `net`, `registry`, and `handlers`. Pass these fields to
+`Runtime` so all CEL uses the same backend.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language
@@ -26,7 +29,7 @@ retired facade grows the base class back.
 - `VelocitronNet`, `Registration`, `HashMismatch`, and `handler_spec`
 - The sync adapter and the async `HandlerSpec` table
 - The `NotThisActor` synthesized handler
-- `Contract`, `ExactHandlers`, and `bindEngine` for TypeScript
+- `Contract`, `ExactHandlers`, `bindEngine`, and `bindRuntime` for TypeScript
 
 ## What stays outside
 
@@ -34,5 +37,5 @@ retired facade grows the base class back.
 (`ReplayCursor`, `ReplayBase`, `replay_run`) lives in `packages/replay`
 and imports this package. Properties, explain, and equiv stay in the
 implementations. The TypeScript package does not expose the Python class
-API or register async handlers.
+API.
 The authoring skill ships in `velocitron-skill`.

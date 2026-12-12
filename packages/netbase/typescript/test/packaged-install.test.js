@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import test from "node:test";
@@ -8,49 +8,72 @@ import { fileURLToPath } from "node:url";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../../..");
-const celRoot = resolve(packageRoot, "../../cel/typescript");
-const codegenRoot = resolve(packageRoot, "../../codegen/typescript");
-const engineRoot = resolve(packageRoot, "../../engine/typescript");
-const vizRoot = resolve(packageRoot, "../../viz/typescript");
 
 const checkSource = `
-import { createRequire } from "node:module";
-import {bindEngine, HashMismatch, SYNTH_HANDLER, VelocitronNet, netSha256} from "@velocitron/netbase";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {
+  bindEngine, bindRuntime, HashMismatch, SYNTH_HANDLER, VelocitronNet, netSha256, type Contract,
+} from "@velocitron/netbase";
+import {Runtime, type Net, type RuntimeContext} from "@velocitron/runtime";
 
 const require = createRequire(import.meta.url);
-for (const name of ["@velocitron/core", "@velocitron/runtime"]) {
-  try {
-    require.resolve(name);
-    throw new Error("unexpected dependency " + name);
-  } catch (error) {
-    if (String(error && error.message).startsWith("unexpected dependency")) throw error;
-  }
-}
-if (SYNTH_HANDLER !== "velocitron:synth:") throw new Error("prefix");
-const source = {
+assert.throws(() => require.resolve("@velocitron/core"), {code: "MODULE_NOT_FOUND"});
+assert.equal(SYNTH_HANDLER, "velocitron:synth:");
+
+const source: Net = {
   name: "move",
-  places: [{name: "src", accepts: ["job"]}],
-  transitions: [{name: "move"}],
+  places: ["src", "mid", "out"].map((name) => ({name, accepts: ["job"]})),
+  transitions: [{name: "move"}, {name: "finish", handler: "finish"}],
   arcs: [
     {from: {place: "src"}, to: {transition: "move"}, consume: {type: "job", mode: "consume", weight: 1}},
-    {from: {transition: "move"}, to: {place: "src"}, produce: {type: "job", destination: "src", cel: '{"id": binding.src[0].id + 1}'}},
+    {from: {transition: "move"}, to: {place: "mid"}, produce: {type: "job", destination: "mid", cel: '{"id": binding.src[0].id + 1}'}},
+    {from: {place: "mid"}, to: {transition: "finish"}, consume: {type: "job", mode: "consume", weight: 1}},
+    {from: {transition: "finish"}, to: {place: "out"}, produce: {type: "job", destination: "out"}},
   ],
 };
 const digest = netSha256(source);
-if (!/^[0-9a-f]{64}$/.test(digest)) throw new Error("digest");
-const bound = bindEngine({
-  sourceSha256: digest, fireRefs: {}, guardRefs: {}, predicateRefs: {}, handlerlessTransitions: ["move"],
-}, source);
-const fired = bound.fire({src: [{type: "job", data: {id: 1}}]}, "move", {attempt: 0});
-if (fired.marking.src[0].data.id !== 2) throw new Error("bound firing");
-const mismatch = new HashMismatch("regenerate");
-if (mismatch.name !== "HashMismatch" || mismatch.message !== "regenerate") throw new Error("mismatch");
-try {
-  new VelocitronNet();
-  throw new Error("constructed");
-} catch (error) {
-  if (error && error.name !== "NetbaseUnavailableError") throw error;
+assert.match(digest, /^[0-9a-f]{64}$/);
+
+type Job = {readonly type: "job"; readonly data: {readonly id: number}};
+type FinishInput = {readonly mid: readonly Job[]};
+type FinishOutput = {readonly out: readonly Job[]};
+type Handlers = {readonly fire: {readonly finish: (input: FinishInput) => FinishOutput}};
+const contract: Contract<Handlers> = {
+  sourceSha256: digest, fireRefs: {finish: "finish"}, guardRefs: {}, predicateRefs: {},
+  handlerlessTransitions: ["move"],
+};
+function finish({mid}: FinishInput): FinishOutput {
+  return {out: [{type: "job", data: {id: mid[0].data.id + 1}}]};
 }
+
+const marking = {src: [{type: "job", data: {id: 1}}]};
+const engine = bindEngine(contract, source, {handlers: {fire: {finish}}});
+const fired = engine.fire(marking, "move", {attempt: 0});
+assert.equal(fired.marking.mid[0].data.id, 2);
+
+const runtime = new Runtime({
+  ...bindRuntime(contract, source, {
+    defaultLane: "main",
+    handlers: {fire: {finish: async (input, ctx: RuntimeContext) => {
+      ctx.signal.throwIfAborted();
+      return finish(input);
+    }}},
+  }),
+  marking,
+  lanes: {main: 1},
+});
+try {
+  await runtime.start();
+  await runtime.waitIdle();
+  assert.equal(runtime.marking.out?.[0]?.data.id, 3);
+} finally {
+  await runtime.stop();
+}
+const mismatch = new HashMismatch("regenerate");
+assert.equal(mismatch.name, "HashMismatch");
+assert.equal(mismatch.message, "regenerate");
+assert.throws(() => new VelocitronNet(), {name: "NetbaseUnavailableError"});
 console.log("ok");
 `;
 
@@ -64,12 +87,9 @@ function typescriptCompiler(directory) {
   return found;
 }
 
-function pack(directory, destination) {
-  // Compile a private copy. npm pack's prepare script is tsc, and another
-  // package's test is compiling this same dist at the same time.
-  const stageRoot = mkdtempSync(join(tmpdir(), "velocitron-stage-"));
+function copyPackage(directory, stageRoot) {
   const stage = join(stageRoot, relative(repoRoot, directory));
-  mkdirSync(dirname(stage), { recursive: true });
+  mkdirSync(dirname(stage), {recursive: true});
   cpSync(directory, stage, {
     recursive: true,
     filter(source) {
@@ -77,11 +97,18 @@ function pack(directory, destination) {
       return !parts.includes("node_modules") && !parts.includes("dist");
     },
   });
-  cpSync(join(repoRoot, "tsconfig.base.json"), join(stageRoot, "tsconfig.base.json"));
-  const modules = join(directory, "node_modules");
-  if (existsSync(modules)) symlinkSync(modules, join(stage, "node_modules"));
-  execFileSync(typescriptCompiler(directory), ["-p", "tsconfig.build.json"], {
+  return stage;
+}
+
+function prepareAndPack(stage, original, destination) {
+  const modules = join(stage, "node_modules");
+  mkdirSync(modules);
+  for (const dependency of ["typescript", "@types", "@marcbachmann"]) {
+    symlinkSync(join(original, "node_modules", dependency), join(modules, dependency), "dir");
+  }
+  execFileSync(process.execPath, ["prepare.mjs"], {
     cwd: stage,
+    env: {...process.env, VELOCITRON_GIT_INSTALL: "1"},
     stdio: "pipe",
   });
   const before = new Set(readdirSync(destination));
@@ -89,42 +116,42 @@ function pack(directory, destination) {
     cwd: stage,
     stdio: "pipe",
   });
-  const tarball = readdirSync(destination).find(
-    (name) => name.endsWith(".tgz") && !before.has(name),
-  );
-  if (tarball === undefined) {
-    throw new Error(`npm pack produced no tarball in ${directory}`);
-  }
+  const tarball = readdirSync(destination).find((name) => name.endsWith(".tgz") && !before.has(name));
+  if (tarball === undefined) throw new Error(`npm pack produced no tarball in ${stage}`);
   return join(destination, tarball);
 }
 
-test("an npm pack install binds and fires without an umbrella package", () => {
-  // given: packed tarballs of netbase and its direct and transitive dependencies
-  const dir = mkdtempSync(join(tmpdir(), "velocitron-netbase-"));
-  const cel = pack(celRoot, dir);
-  const codegen = pack(codegenRoot, dir);
-  const engine = pack(engineRoot, dir);
-  const viz = pack(vizRoot, dir);
-  const packed = pack(packageRoot, dir);
-  writeFileSync(
-    join(dir, "package.json"),
-    JSON.stringify({
-      name: "velocitron-netbase-consumer",
-      private: true,
-      type: "module",
-      dependencies: {
-        "@velocitron/cel": `file:${cel}`,
-        "@velocitron/codegen": `file:${codegen}`,
-        "@velocitron/engine": `file:${engine}`,
-        "@velocitron/netbase": `file:${packed}`,
-        "@velocitron/viz": `file:${viz}`,
-      },
-    }),
-  );
-  execFileSync("npm", ["install", "--ignore-scripts"], { cwd: dir, stdio: "pipe" });
-  writeFileSync(join(dir, "check.js"), checkSource);
-  // when: a fresh process imports the installed package
-  const output = execFileSync("node", ["check.js"], { cwd: dir, encoding: "utf8" });
-  // then: the binding can fire and does not see the umbrella
+test("separate packed git installs typecheck and fire in Engine and Runtime without an umbrella package", (t) => {
+  // given: each packed package has its own vendor declarations
+  const stageRoot = mkdtempSync(join(tmpdir(), "velocitron-netbase-git-install-"));
+  t.after(() => rmSync(stageRoot, {recursive: true, force: true}));
+  cpSync(join(repoRoot, "tsconfig.base.json"), join(stageRoot, "tsconfig.base.json"));
+  mkdirSync(join(stageRoot, "tools"));
+  cpSync(join(repoRoot, "tools", "prepare-git-package.mjs"), join(stageRoot, "tools", "prepare-git-package.mjs"));
+  for (const name of ["cel", "codegen", "engine", "viz"]) {
+    copyPackage(join(repoRoot, "packages", name, "typescript"), stageRoot);
+  }
+  const runtimeRoot = join(repoRoot, "packages", "runtime", "typescript");
+  const netbase = copyPackage(packageRoot, stageRoot);
+  const runtime = copyPackage(runtimeRoot, stageRoot);
+  const consumer = join(stageRoot, "consumer");
+  mkdirSync(consumer);
+  const dependencies = {
+    "@velocitron/netbase": `file:${prepareAndPack(netbase, packageRoot, consumer)}`,
+    "@velocitron/runtime": `file:${prepareAndPack(runtime, runtimeRoot, consumer)}`,
+  };
+  writeFileSync(join(consumer, "package.json"), JSON.stringify({private: true, type: "module", dependencies}));
+  execFileSync("npm", ["install", "--ignore-scripts"], {cwd: consumer, stdio: "pipe"});
+  symlinkSync(join(packageRoot, "node_modules", "@types"), join(consumer, "node_modules", "@types"), "dir");
+  writeFileSync(join(consumer, "check.ts"), checkSource);
+
+  // when: the consumer compiles and runs the same TypeScript program
+  execFileSync(typescriptCompiler(packageRoot), [
+    "--strict", "--skipLibCheck", "--module", "NodeNext", "--target", "ES2022", "--types", "node",
+    "--noEmitOnError", "check.ts",
+  ], {cwd: consumer, encoding: "utf8", stdio: "pipe"});
+  const output = execFileSync(process.execPath, ["check.js"], {cwd: consumer, encoding: "utf8"});
+
+  // then: the independently installed packages fire and deposit the job
   assert.equal(output.trim(), "ok");
 });

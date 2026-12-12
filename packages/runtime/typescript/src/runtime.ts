@@ -15,6 +15,7 @@ import {
   type FiringContext,
   type FiringReservation,
   type HandlerError,
+  type HandlerRegistryLike,
   type Journal,
   type Marking,
   type Net,
@@ -290,17 +291,22 @@ function isAbort(error: unknown): boolean {
 }
 
 function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) return Promise.reject(abortError());
+  if (signal.aborted) {
+    void Promise.resolve(promise).catch(() => {});
+    return Promise.reject(abortError());
+  }
+  // Public signal listeners cannot block or trigger this private abort event.
+  const abortSignal = AbortSignal.any([signal]);
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(abortError());
-    signal.addEventListener("abort", onAbort, {once: true});
+    abortSignal.addEventListener("abort", onAbort, {once: true});
     promise.then(
       (value) => {
-        signal.removeEventListener("abort", onAbort);
+        abortSignal.removeEventListener("abort", onAbort);
         resolve(value);
       },
       (error: unknown) => {
-        signal.removeEventListener("abort", onAbort);
+        abortSignal.removeEventListener("abort", onAbort);
         reject(error);
       },
     );
@@ -346,15 +352,19 @@ function failedOutput(
 }
 
 export class RuntimeContext {
-  constructor(
-    readonly scope: string | null,
-    private readonly runtime: ScopeCanceller,
-    private readonly controller: AbortController,
-  ) {}
+  /** Cancellation signal for this firing. */
+  readonly signal: AbortSignal;
 
   /** Cancel every other active firing in `scope` and report the count. */
-  cancel(scope: string): Cancellation {
-    return this.runtime.cancelScope(scope, this.controller);
+  readonly cancel: (scope: string) => Cancellation;
+
+  constructor(
+    readonly scope: string | null,
+    runtime: ScopeCanceller,
+    controller: AbortController,
+  ) {
+    this.signal = controller.signal;
+    this.cancel = (scope) => runtime.cancelScope(scope, controller);
   }
 }
 
@@ -365,7 +375,7 @@ export interface RuntimeOptions {
   readonly sources?: readonly TokenSource[];
   readonly clock?: Clock;
   readonly journal?: RuntimeJournal;
-  readonly registry?: HandlerRegistry;
+  readonly registry?: HandlerRegistryLike;
   readonly marking?: Marking;
   readonly policy?: string;
   readonly maxConsecutiveFailures?: number | null;
@@ -401,7 +411,7 @@ export class Runtime implements ScopeCanceller {
   readonly sources: readonly TokenSource[];
   readonly clock: Clock;
   readonly journal: RuntimeJournal | undefined;
-  readonly registry: HandlerRegistry;
+  readonly registry: HandlerRegistryLike;
   readonly engine: Engine;
   readonly policy: string;
   readonly sourceBackoff: number;
@@ -840,8 +850,9 @@ export class Runtime implements ScopeCanceller {
     let output: TransitionHandlerOutput;
     try {
       output = await this.#invoke(active, input, ctx);
+      active.controller.signal.throwIfAborted();
     } catch (error) {
-      if (isAbort(error)) {
+      if (active.controller.signal.aborted || isAbort(error)) {
         output = failedOutput("Cancelled", "runtime cancellation before handler completion", {
           scope: active.scope,
         });

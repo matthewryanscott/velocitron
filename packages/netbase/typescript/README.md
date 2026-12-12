@@ -1,7 +1,7 @@
 # `@velocitron/netbase`
 
-Bind a generated TypeScript contract to a synchronous leaf net. The Python
-distribution name is `velocitron-netbase` (import `velocitron_netbase`).
+Bind one generated TypeScript leaf-net contract to the Engine or Runtime.
+The Python distribution is `velocitron-netbase` (import `velocitron_netbase`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -16,20 +16,46 @@ workloads.
 
 ## What this package does
 
-`bindEngine(contract, net, {handlers, engineOptions})` checks the canonical
-net digest before it checks or registers any handlers. A digest mismatch
-raises `HashMismatch`. Handler sections must have exactly the keys declared
-by the generated contract. Use `engineOptions.celAdapter` to override the
-default CEL adapter. Omit `handlers` if the contract requires none.
+Use the same byte-identical `.net.ts` contract with either binder.
+TypeScript codegen has no `--async` flag or alias. Both binders check the
+canonical net digest first and throw `HashMismatch` if it differs. Handler
+sections must match the keys in the generated contract. Omit `handlers`
+only if the contract requires none. The input net stays unchanged.
 
-The bound engine exposes `enabledTransitions(marking, options?)` and
-`fire(marking, transition, options)`. It stamps synthesized refs on a
-private copy and leaves the input net unchanged. It does not run async
-handlers or compose nets.
+`bindEngine(contract, net, {handlers, engineOptions})` returns a synchronous
+binding with `enabledTransitions(marking, options?)` and
+`fire(marking, transition, options)`. Set `engineOptions.celAdapter` to
+override the default CEL adapter.
+
+`bindRuntime(contract, net, {handlers?, defaultLane, specs?, celAdapter?})`
+returns `{net, registry, handlers, celAdapter}`. Pass these fields to
+`new Runtime` with the lane configuration and any other Runtime options.
+This gives synthesized handlers and the Runtime the same CEL backend.
+
+- `handlers` is the handler map. Fire handlers get their typed inputs and
+  a `RuntimeContext`. Guards and predicates stay synchronous.
+- `defaultLane` is a required string. It sets the lane unless a fire
+  transition's spec overrides it.
+- `specs` maps declared fire transition keys to
+  `Partial<Omit<HandlerSpec, "handler">>`. Set `lane`, `scope`
+  (`ScopeResolver`), or `blocking` inline. With no scope resolver, the
+  firing has no scope.
+- `blocking` defaults to `false`. Nonblocking fire handlers may return
+  outputs directly or via a promise. Blocking fire handlers use the Runtime
+  blocking path and must return outputs synchronously.
+- `celAdapter` selects the CEL adapter. If omitted, the binder selects the
+  default adapter.
+
+`RuntimeContext.signal` is a readonly `AbortSignal`. Scope cancellation and
+Runtime stop abort the signals of affected firings. Python uses `asyncio`
+task cancellation instead of `AbortSignal`.
+
+TypeScript actor-specific generation, composition modules,
+generated `Replay<Net>`, and an external Effect package are out of scope.
 
 This package re-exports `SYNTH_HANDLER`, `netDocument`, `canonicalNetJson`,
-and `netSha256` from `@velocitron/codegen`. `VelocitronNet`, `Registration`,
-and `handlerSpec` raise `NetbaseUnavailableError` in TypeScript.
+and `netSha256` from `@velocitron/codegen`. `VelocitronNet` and
+`Registration` raise `NetbaseUnavailableError` in TypeScript.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/netbase test` does that build. A git

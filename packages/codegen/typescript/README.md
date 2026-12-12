@@ -27,12 +27,14 @@ uses forward slashes. The digest describes the canonical net, not the
 source file. The module has only type imports from `@velocitron/engine`
 and `@velocitron/netbase`.
 
+The generator emits one byte-identical leaf-net contract for `bindEngine`
+and `bindRuntime`. TypeScript codegen has no `--async` flag or alias.
 `defineHandlers` checks a synchronous map with `fire`, `guard`, and
 `predicate` sections. Fire and guard keys use exact transition names.
 Predicate keys use exact predicate refs. Each predicate accepts tokens
 with the colors of arcs that reference it. A section with no handlers
-is optional. Pass the generated `contract`, parsed net, and handlers to
-[`bindEngine`](../../netbase/typescript/) to fire or check enablement.
+is optional. See [`@velocitron/netbase`](../../netbase/typescript/) to
+bind the contract and parsed net.
 
 Each transition has `<Transition>In` and `<Transition>Out` types with token
 arrays keyed by place. Inputs include consume and read arcs, not inhibitors.
@@ -51,9 +53,8 @@ It also rejects shared fire refs and fire refs with the reserved
 
 `netDocument`, `canonicalNetJson`, and `netSha256` match the Python
 digest functions. `netSha256` is synchronous. `generateComposition`
-raises `CodegenUnavailableError`. Async and actor-specific generation,
-composition modules, and generated replay are outside this package's
-TypeScript scope.
+raises `CodegenUnavailableError`. Actor-specific generation, composition
+modules, and generated `Replay<Net>` are outside the TypeScript scope.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/codegen test` does that build. A git

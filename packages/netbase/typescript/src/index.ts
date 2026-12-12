@@ -1,4 +1,4 @@
-/** Bind generated TypeScript contracts to synchronous leaf nets. */
+/** Bind generated TypeScript contracts to the Engine or Runtime. */
 
 export {
   SYNTH_HANDLER,
@@ -7,13 +7,13 @@ export {
   netSha256,
 } from "@velocitron/codegen";
 
-export {bindEngine, HashMismatch} from "./binding.js";
-export type {Contract, ExactHandlers} from "./binding.js";
+export {bindEngine, bindRuntime, HashMismatch} from "./binding.js";
+export type {Contract, ExactHandlers, RuntimeHandlers} from "./binding.js";
 
 export class NetbaseUnavailableError extends Error {
   constructor() {
     super(
-      "Use bindEngine to register a generated TypeScript contract. The class API is Python only.",
+      "Use bindEngine or bindRuntime to bind a generated TypeScript contract. The class API is Python only.",
     );
     this.name = "NetbaseUnavailableError";
   }
@@ -31,9 +31,4 @@ export class Registration {
   constructor() {
     throw new NetbaseUnavailableError();
   }
-}
-
-/** Python `handler_spec`. This package does not build a handler spec. */
-export function handlerSpec(): never {
-  throw new NetbaseUnavailableError();
 }

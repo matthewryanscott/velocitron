@@ -881,7 +881,10 @@
         },
         {
           "python": "handler_spec",
-          "typescript": "handlerSpec"
+          "waive": {
+            "reason": "Python uses a decorator. TypeScript takes handler options directly in bindRuntime.",
+            "adr": "0058"
+          }
         },
         {
           "python": "HashMismatch",

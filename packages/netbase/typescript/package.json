@@ -6,7 +6,7 @@
   "dependencies": {
     "@marcbachmann/cel-js": "8.0.0"
   },
-  "description": "Binds generated Velocitron leaf-net contracts to the synchronous engine.",
+  "description": "Binds generated Velocitron leaf-net contracts to the engine or runtime.",
   "devDependencies": {
     "@types/node": "24.10.1",
     "typescript": "7.0.2"
@@ -47,7 +47,8 @@
   "velocitronGitDependencies": {
     "@velocitron/cel": "../../cel/typescript",
     "@velocitron/codegen": "../../codegen/typescript",
-    "@velocitron/engine": "../../engine/typescript"
+    "@velocitron/engine": "../../engine/typescript",
+    "@velocitron/runtime": "../../runtime/typescript"
   },
   "version": "0.1.0"
 }

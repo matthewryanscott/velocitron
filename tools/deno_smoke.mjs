@@ -16,12 +16,12 @@ import {createDefaultCelAdapter} from "@velocitron/cel";
 import {AtMostN, MarkingInvariant, capacityProperties, checkMarking, checkReplay} from "@velocitron/properties";
 import {canonicalNetJson, netSha256} from "@velocitron/codegen";
 import {HandlerRegistry as EngineRegistry} from "@velocitron/engine";
-import {bindEngine, netSha256 as netbaseSha256} from "@velocitron/netbase";
+import {bindEngine, bindRuntime, netSha256 as netbaseSha256} from "@velocitron/netbase";
 import {IndexedDbJournal, InMemoryJournal, replayRecords} from "@velocitron/journal";
 import {DurableJournal, openDatabase, readEvents} from "../packages/journal/typescript/dist/node.js";
 import {compilePetrinetText, parseNet} from "@velocitron/petrinet";
 import {ReplayBase, ReplayCursor, replayRun} from "@velocitron/replay";
-import {HandlerRegistry, Runtime, TokenArrival} from "@velocitron/runtime";
+import {Runtime, TokenArrival} from "@velocitron/runtime";
 
 const adapter = createDefaultCelAdapter();
 if (adapter.evaluate(adapter.compile("1 + n"), {n: 2}) !== 3) {
@@ -29,10 +29,14 @@ if (adapter.evaluate(adapter.compile("1 + n"), {n: 2}) !== 3) {
 }
 if (typeof EngineRegistry !== "function") throw new Error("engine");
 
-const compiled = compilePetrinetText(
-  'net move "Move"\n\n(src) -job-> [move] -job-> (dst)\n',
-  "move.petrinet",
-);
+const moveSource = [
+  'net move "Move"',
+  "",
+  "(src) -job-> [move] -job-> (dst)",
+  '[move] handler "move.job"',
+  "",
+].join("\n");
+const compiled = compilePetrinetText(moveSource, "move.petrinet");
 const net = parseNet(compiled.document);
 if (net.name !== "move") throw new Error("petrinet");
 const digest = netSha256(net);
@@ -44,8 +48,7 @@ if (!canonical.endsWith("\n") || parseNet(JSON.parse(canonical)).name !== "move"
 
 const codegenDirectory = mkdtempSync(join(tmpdir(), "velocitron-deno-codegen-"));
 try {
-  writeFileSync(join(codegenDirectory, "move.petrinet"),
-    'net move "Move"\n\n(src) -job-> [move] -job-> (dst)\n');
+  writeFileSync(join(codegenDirectory, "move.petrinet"), moveSource);
   const cli = new URL("../packages/cli/typescript/dist/bin.js", import.meta.url);
   const config = fileURLToPath(new URL("../deno.json", import.meta.url));
   for (const flags of [[], ["--check"]]) {
@@ -59,13 +62,33 @@ try {
   const {contract, SOURCE_SHA256} = await import(
     pathToFileURL(join(codegenDirectory, "move.net.ts")).href
   );
-  const binding = bindEngine(contract, net, {engineOptions: {celAdapter: adapter}});
+  const binding = bindEngine(contract, net, {
+    handlers: {fire: {move: ({src}) => ({dst: src})}},
+    engineOptions: {celAdapter: adapter},
+  });
   const initial = {src: [{type: "job", data: {id: 1}}]};
   const fired = binding.fire(initial, "move", {attempt: 0});
   if (SOURCE_SHA256 !== digest || fired.record.status !== "completed" ||
       fired.marking.dst?.[0]?.data.id !== 1) {
     throw new Error("codegen binding");
   }
+
+  const runtimeBinding = bindRuntime(contract, net, {
+    defaultLane: "main",
+    handlers: {
+      fire: {
+        move: async ({src}) => ({
+          dst: src.map(({type, data}) => ({type, data: {...data, done: true}})),
+        }),
+      },
+    },
+  });
+  const runtime = new Runtime({...runtimeBinding, lanes: {main: 1}});
+  await runtime.start();
+  await runtime.inject(new TokenArrival("src", initial.src[0]));
+  await runtime.waitIdle();
+  await runtime.stop();
+  if (runtime.marking.dst?.[0]?.data.done !== true) throw new Error("runtime binding");
 } finally {
   rmSync(codegenDirectory, {recursive: true, force: true});
 }
@@ -116,38 +139,6 @@ const injected = checkReplay(shelf, {}, [{
   tokens: [{type: "flag", data: {account_id: "A"}}],
 }], [], {celAdapter: adapter});
 if (!injected.ok) throw new Error("properties replay");
-
-const runtime = new Runtime({
-  net: {
-    name: "move",
-    places: [{name: "src", accepts: ["job"]}, {name: "dst", accepts: ["job"]}],
-    transitions: [{name: "move", handler: "move"}],
-    arcs: [
-      {from: {place: "src"}, to: {transition: "move"}, consume: {type: "job", mode: "consume", weight: 1}},
-      {from: {transition: "move"}, to: {place: "dst"}, produce: {type: "job", destination: "dst"}},
-    ],
-    initialMarking: {},
-  },
-  handlers: {
-    move: {
-      handler: async () => ({
-        status: "completed",
-        outputTokens: {dst: [{type: "job", data: {done: true}}]},
-        error: null,
-        metadata: {},
-      }),
-      lane: "main",
-    },
-  },
-  lanes: {main: 1},
-  registry: new HandlerRegistry(),
-  celAdapter: {compile: (source) => source, evaluate: () => false},
-});
-await runtime.start();
-await runtime.inject(new TokenArrival("src", {type: "job", data: {id: 1}}));
-await runtime.waitIdle();
-await runtime.stop();
-if (runtime.marking.dst[0].data.done !== true) throw new Error("runtime");
 
 const directory = mkdtempSync(join(tmpdir(), "velocitron-deno-"));
 const database = openDatabase(join(directory, "events.db"));

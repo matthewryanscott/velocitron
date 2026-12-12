@@ -4,7 +4,7 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-packageExtensionsChecksum: sha256-eVXSMz51Kj9UwFJK//HTPRXeb7D/PyCIblBx9ZVD07o=
+packageExtensionsChecksum: sha256-4+lf17CU4Q2YUZbYMxMe06p9neCNX914xtIKJVZ8f6U=
 
 importers:
 
@@ -215,6 +215,9 @@ importers:
       '@velocitron/engine':
         specifier: workspace:*
         version: link:../../engine/typescript
+      '@velocitron/runtime':
+        specifier: workspace:*
+        version: link:../../runtime/typescript
     devDependencies:
       '@types/node':
         specifier: 24.10.1

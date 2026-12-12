@@ -1,7 +1,7 @@
 import {createDefaultCelAdapter} from "@velocitron/cel";
 import {
   Engine as PackageEngine,
-  type HandlerRegistry,
+  type HandlerRegistryLike,
   type EngineOptions as PackageEngineOptions,
 } from "@velocitron/engine";
 
@@ -12,7 +12,7 @@ export interface EngineOptions extends Omit<PackageEngineOptions, "celAdapter"> 
 
 /** `@velocitron/engine` `Engine` with `createDefaultCelAdapter()` as the default. */
 export class Engine extends PackageEngine {
-  constructor(registry: HandlerRegistry, options: EngineOptions = {}) {
+  constructor(registry: HandlerRegistryLike, options: EngineOptions = {}) {
     super(registry, {
       ...options,
       celAdapter: options.celAdapter ?? createDefaultCelAdapter(),

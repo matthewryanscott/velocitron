@@ -17,7 +17,12 @@ repos:
     hooks:
       - id: check-json
       - id: pretty-format-json
+        exclude: ^packages/spec/parity-surface\.json$
         args: [--autofix, --indent=2]
+      - id: pretty-format-json
+        name: Format parity manifest without reordering keys
+        files: ^packages/spec/parity-surface\.json$
+        args: [--autofix, --indent=2, --no-sort-keys]
   - repo: local
     hooks:
       - id: velocitron-check

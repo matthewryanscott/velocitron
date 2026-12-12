@@ -81,6 +81,7 @@ export {
   HandlerRegistry,
   HandlerRegistryError,
   InvalidHandlerRegistrationError,
+  type HandlerRegistryLike,
 } from "./registry/index.js";
 export type {
   FiringContext,

@@ -7,7 +7,6 @@ import {
   NetbaseUnavailableError,
   Registration,
   VelocitronNet,
-  handlerSpec,
   netSha256,
 } from "../dist/index.js";
 import {netSha256 as codegenNetSha256} from "@velocitron/codegen";
@@ -26,9 +25,8 @@ test("the digest is the codegen digest and HashMismatch is the gate", () => {
   assert.ok(error instanceof Error);
 });
 
-test("VelocitronNet, Registration, and handlerSpec stay on the Python package", () => {
+test("VelocitronNet and Registration stay on the Python package", () => {
   // when / then: the TypeScript names fail closed
   assert.throws(() => new VelocitronNet(), NetbaseUnavailableError);
   assert.throws(() => new Registration(), NetbaseUnavailableError);
-  assert.throws(() => handlerSpec(), NetbaseUnavailableError);
 });
