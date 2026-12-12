@@ -16,10 +16,9 @@ if (gitInstall) {
   process.exit(0);
 }
 
-const ready = ["../../engine/typescript/dist/index.d.ts", "../../cel/typescript/dist/index.d.ts"].every(
-  (relative) => existsSync(fileURLToPath(new URL(relative, import.meta.url))),
+const {compile, hasBuiltEntry} = await import("../../../tools/build-typescript-package.mjs");
+const ready = ["../../engine/typescript", "../../cel/typescript"].every(
+  (relative) => hasBuiltEntry(fileURLToPath(new URL(relative, import.meta.url))),
 );
 if (!ready) process.exit(0);
-
-const {compile} = await import("../../../tools/build-typescript-package.mjs");
 process.exit(compile(packageDir, {allowFailure: true}));

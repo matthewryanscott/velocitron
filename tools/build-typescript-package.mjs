@@ -3,6 +3,21 @@ import {existsSync, readdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 
+function declarationDirective(declaration) {
+  return `// @ts-self-types="./${declaration}"\n`;
+}
+
+export function hasBuiltEntry(directory) {
+  try {
+    return readFileSync(join(directory, "dist", "index.js"), "utf8").startsWith(
+      declarationDirective("index.d.ts"),
+    );
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
 function stampDeclarations(directory) {
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
     if (entry.isDirectory()) {
@@ -16,7 +31,7 @@ function stampDeclarations(directory) {
     const path = join(directory, entry.name);
     const source = readFileSync(path, "utf8");
 
-    const directive = `// @ts-self-types="./${declaration}"\n`;
+    const directive = declarationDirective(declaration);
     const offset = source.startsWith("#!") ? source.indexOf("\n") + 1 : 0;
     if (source.startsWith(directive, offset)) continue;
     writeFileSync(path, source.slice(0, offset) + directive + source.slice(offset));

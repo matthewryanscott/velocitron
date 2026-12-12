@@ -25,7 +25,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import {dirname, join, relative, resolve, sep} from "node:path";
-import {compile} from "./build-typescript-package.mjs";
+import {compile, hasBuiltEntry} from "./build-typescript-package.mjs";
 
 const packageDir = process.cwd();
 const manifestPath = join(packageDir, "package.json");
@@ -151,7 +151,7 @@ function vendorBuild() {
 
 function waitForBuiltDependencies(directories) {
   const deadline = Date.now() + 120_000;
-  const pending = () => directories.filter((directory) => !existsSync(join(directory, "dist", "index.d.ts")));
+  const pending = () => directories.filter((directory) => !hasBuiltEntry(directory));
   let missing = pending();
   while (missing.length > 0) {
     if (Date.now() > deadline) {
