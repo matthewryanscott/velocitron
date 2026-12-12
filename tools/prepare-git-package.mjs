@@ -12,7 +12,6 @@
  * workspace links resolve.
  */
 
-import {spawnSync} from "node:child_process";
 import {
   existsSync,
   lstatSync,
@@ -26,6 +25,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import {dirname, join, relative, resolve, sep} from "node:path";
+import {compile} from "./build-typescript-package.mjs";
 
 const packageDir = process.cwd();
 const manifestPath = join(packageDir, "package.json");
@@ -37,24 +37,6 @@ function workspaceLinked(name) {
   // The symlink is enough. require.resolve also demands the built export,
   // which does not exist yet while prepare scripts are still running.
   return existsSync(join(packageDir, "node_modules", name));
-}
-
-function compile(directory, outDir, allowFailure = false) {
-  const tsc = join(packageDir, "node_modules", "typescript", "bin", "tsc");
-  if (!existsSync(tsc)) {
-    throw new Error(`typescript is not installed at ${tsc}`);
-  }
-  const args = [tsc, "-p", "tsconfig.build.json"];
-  if (outDir) args.push("--outDir", outDir);
-  const result = spawnSync(process.execPath, args, {
-    cwd: directory,
-    stdio: "inherit",
-  });
-  if (result.status !== 0) {
-    if (allowFailure) return result.status ?? 1;
-    throw new Error(`tsc failed in ${directory}`);
-  }
-  return 0;
 }
 
 function dependencyClosure(start) {
@@ -152,7 +134,7 @@ function vendorBuild() {
       }
       const outDir = join(packageDir, "dist", "vendor", name);
       rmSync(outDir, {recursive: true, force: true});
-      compile(directory, outDir);
+      compile(directory, {outDir, compilerDir: packageDir});
       writeFileSync(join(outDir, "package.json"), `${JSON.stringify({
         name: `@velocitron/${name}`,
         type: "module",
@@ -197,7 +179,7 @@ if (!isTarget && !force) {
   // order this prepare after those packages. Wait for their declarations.
   waitForBuiltDependencies(dependencyClosure(directDeps));
   rmSync(join(packageDir, "dist", "vendor"), {recursive: true, force: true});
-  const status = compile(packageDir, undefined, true);
+  const status = compile(packageDir, {allowFailure: true});
   if (status !== 0) process.exit(status);
 } else {
   vendorBuild();

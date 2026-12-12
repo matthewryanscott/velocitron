@@ -127,7 +127,9 @@ test("separate packed git installs typecheck and fire in Engine and Runtime with
   t.after(() => rmSync(stageRoot, {recursive: true, force: true}));
   cpSync(join(repoRoot, "tsconfig.base.json"), join(stageRoot, "tsconfig.base.json"));
   mkdirSync(join(stageRoot, "tools"));
-  cpSync(join(repoRoot, "tools", "prepare-git-package.mjs"), join(stageRoot, "tools", "prepare-git-package.mjs"));
+  for (const name of ["prepare-git-package.mjs", "build-typescript-package.mjs"]) {
+    cpSync(join(repoRoot, "tools", name), join(stageRoot, "tools", name));
+  }
   for (const name of ["cel", "codegen", "engine", "viz"]) {
     copyPackage(join(repoRoot, "packages", name, "typescript"), stageRoot);
   }

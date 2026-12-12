@@ -7,7 +7,7 @@
  *   deno run --no-lock -A tools/deno_smoke.mjs
  */
 
-import {mkdtempSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
@@ -59,6 +59,79 @@ try {
     }).outputSync();
     if (!result.success) throw new Error(new TextDecoder().decode(result.stderr));
   }
+
+  writeFileSync(join(codegenDirectory, "consumer.ts"), `
+import {main} from "@velocitron/cli/node";
+import type {Marking, ReadonlyJsonObject} from "@velocitron/engine";
+import {bindRuntime, type Contract, type ExactHandlers} from "@velocitron/netbase";
+import type {RuntimeOptions} from "@velocitron/runtime";
+import {contract, type Handlers} from "./move.net.ts";
+
+const move: Contract<Handlers> = contract;
+const handlers = {
+  fire: {move: ({src}) => ({dst: src})},
+} satisfies Handlers & ExactHandlers<Handlers, Handlers>;
+
+export function runtimeOptions(net: RuntimeOptions["net"], data: ReadonlyJsonObject): RuntimeOptions {
+  const marking: Marking = {src: [{type: "job", data}]};
+  return {...bindRuntime(move, net, {defaultLane: "main", handlers}), lanes: {main: 1}, marking};
+}
+
+export function runCodegen(args: string[]): number {
+  return main(args);
+}
+
+// @ts-expect-error: main requires an array of strings.
+main(42);
+`);
+  writeFileSync(join(codegenDirectory, "journal-consumer.ts"), `
+import type {IndexedDbJournalOptions} from "@velocitron/journal";
+import {openDatabase, type SqliteDatabase} from "@velocitron/journal/node";
+
+export const indexedDbOptions: IndexedDbJournalOptions = {databaseName: "events", instance: "consumer"};
+
+export function open(path: string): SqliteDatabase {
+  return openDatabase(path);
+}
+`);
+
+  const {imports: repoImports} = JSON.parse(readFileSync(config, "utf8"));
+  const imports = Object.fromEntries(Object.entries(repoImports).filter(([, target]) => target.startsWith("npm:")));
+  const packages = new URL("../packages/", import.meta.url);
+  for (const directory of readdirSync(packages, {withFileTypes: true})) {
+    if (!directory.isDirectory()) continue;
+    const manifest = new URL(`${directory.name}/typescript/package.json`, packages);
+    if (!existsSync(manifest)) continue;
+    const {name, exports} = JSON.parse(readFileSync(manifest, "utf8"));
+    for (const [subpath, target] of Object.entries(exports)) {
+      const entry = target.import;
+      if (entry?.startsWith("./dist/") && entry.endsWith(".js")) {
+        imports[name + subpath.slice(1)] = new URL(entry, manifest).href;
+      }
+    }
+  }
+  const standaloneConfig = join(codegenDirectory, "deno.json");
+  writeFileSync(standaloneConfig, JSON.stringify({imports, nodeModulesDir: "none"}));
+
+  const checkFailures = [];
+  const decoder = new TextDecoder();
+  for (const [label, checkConfig, extraFiles] of [
+    ["repository", config, []],
+    ["standalone", standaloneConfig, ["journal-consumer.ts"]],
+  ]) {
+    const result = new Deno.Command(Deno.execPath(), {
+      args: ["check", "--config", checkConfig, "--no-lock", "move.net.ts", "consumer.ts", ...extraFiles],
+      cwd: codegenDirectory,
+    }).outputSync();
+    if (!result.success) {
+      checkFailures.push(
+        `deno check failed with the ${label} config (exit ${result.code}).\n` +
+        decoder.decode(result.stdout) + decoder.decode(result.stderr),
+      );
+    }
+  }
+  if (checkFailures.length > 0) throw new Error(checkFailures.join("\n"));
+
   const {contract, SOURCE_SHA256} = await import(
     pathToFileURL(join(codegenDirectory, "move.net.ts")).href
   );

@@ -27,7 +27,9 @@ function pack(destination) {
   const stageRoot = join(destination, "stage");
   const stage = stagePackage(packageRoot, stageRoot);
   mkdirSync(join(stageRoot, "tools"));
-  cpSync(join(repoRoot, "tools", "prepare-git-package.mjs"), join(stageRoot, "tools", "prepare-git-package.mjs"));
+  for (const name of ["prepare-git-package.mjs", "build-typescript-package.mjs"]) {
+    cpSync(join(repoRoot, "tools", name), join(stageRoot, "tools", name));
+  }
   cpSync(join(repoRoot, "tsconfig.base.json"), join(stageRoot, "tsconfig.base.json"));
   for (const name of ["LICENSE", "prepare.mjs", "README.md"]) {
     cpSync(join(packageRoot, name), join(stage, name));

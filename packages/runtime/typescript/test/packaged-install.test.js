@@ -5,6 +5,8 @@ import {dirname, join, relative, resolve, sep} from "node:path";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 
+import {compile} from "../../../../tools/build-typescript-package.mjs";
+
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../../..");
 const engineRoot = resolve(packageRoot, "../../engine/typescript");
@@ -62,19 +64,8 @@ if (runtime.marking.dst[0].data.done !== true) throw new Error("dst was not depo
 console.log("ok");
 `;
 
-function typescriptCompiler(directory) {
-  const candidates = [
-    join(directory, "node_modules", ".bin", "tsc"),
-    join(repoRoot, "node_modules", ".bin", "tsc"),
-  ];
-  const found = candidates.find((candidate) => existsSync(candidate));
-  if (found === undefined) throw new Error("tsc is not installed");
-  return found;
-}
-
 function pack(directory, destination) {
-  // Compile a private copy. npm pack's prepare script is tsc, and another
-  // package's test is compiling this same dist at the same time.
+  // Build a private copy so parallel package tests do not write to the same dist directory.
   const stageRoot = mkdtempSync(join(tmpdir(), "velocitron-stage-"));
   const stage = join(stageRoot, relative(repoRoot, directory));
   mkdirSync(dirname(stage), {recursive: true});
@@ -88,10 +79,7 @@ function pack(directory, destination) {
   cpSync(join(repoRoot, "tsconfig.base.json"), join(stageRoot, "tsconfig.base.json"));
   const modules = join(directory, "node_modules");
   if (existsSync(modules)) symlinkSync(modules, join(stage, "node_modules"));
-  execFileSync(typescriptCompiler(directory), ["-p", "tsconfig.build.json"], {
-    cwd: stage,
-    stdio: "pipe",
-  });
+  compile(stage, {compilerDir: directory});
   const before = new Set(readdirSync(destination));
   execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", destination], {
     cwd: stage,

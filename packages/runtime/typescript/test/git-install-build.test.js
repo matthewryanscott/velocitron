@@ -63,7 +63,9 @@ test("prepare vendors engine and cel when the workspace links are absent", () =>
   const stageRoot = mkdtempSync(join(tmpdir(), "velocitron-git-install-"));
   cpSync(join(repoRoot, "tsconfig.base.json"), join(stageRoot, "tsconfig.base.json"));
   mkdirSync(join(stageRoot, "tools"), {recursive: true});
-  cpSync(join(repoRoot, "tools", "prepare-git-package.mjs"), join(stageRoot, "tools", "prepare-git-package.mjs"));
+  for (const name of ["prepare-git-package.mjs", "build-typescript-package.mjs"]) {
+    cpSync(join(repoRoot, "tools", name), join(stageRoot, "tools", name));
+  }
   copyPackage("engine", stageRoot);
   copyPackage("cel", stageRoot);
   const runtime = copyPackage("runtime", stageRoot);
