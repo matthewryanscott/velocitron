@@ -10,7 +10,7 @@ import {
   handlerSpec,
   netSha256,
 } from "../dist/index.js";
-import {netSha256 as codegenNetSha256} from "../../../codegen/typescript/dist/index.js";
+import {netSha256 as codegenNetSha256} from "@velocitron/codegen";
 
 test("SYNTH_HANDLER matches the Python synthesized-handler prefix", () => {
   // then: the spelling is the one registration and the generator share

@@ -1,7 +1,7 @@
 # `@velocitron/codegen`
 
-Name the Velocitron codegen seam. The Python distribution name is
-`velocitron-codegen` (import `velocitron_codegen`).
+Generate TypeScript handler contracts for Velocitron leaf nets. The Python
+distribution is `velocitron-codegen` (import `velocitron_codegen`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -16,20 +16,44 @@ workloads.
 
 ## What this package does
 
-`SYNTH_HANDLER` is the prefix `velocitron:synth:`. `REFINED_AWAY` is the
-string `RefinedAway`. `netDocument`, `canonicalNetJson`, and `netSha256`
-turn a parsed net into the same canonical document, pretty JSON, and
-sha256 hex digest as Python `net_document`, `canonical_net_json`, and
-`net_sha256`. `netSha256` is synchronous. `generateModule` and
-`generateComposition` are the TypeScript names of the Python functions.
-Both raise `CodegenUnavailableError`.
+`generateModule(net, {source})` takes a parsed `Net` and returns
+`{text, fileName, sha256}`. It does not parse source or write files.
+`fileName` is `<net-name>.net.ts`. It uses percent escapes for characters
+that are unsafe in file names, percent signs, and Windows device names.
+The same net and source string produce the same bytes.
 
-This package does not emit a module. The Python generator writes a class
-that extends `velocitron.netbase.VelocitronNet` (the umbrella re-export of
-`velocitron_netbase`), quotes `.petrinet` source
-into docstrings, and stamps `net_sha256`. TypeScript codegen, a TypeScript
-base class for a net, is planned in
-[#51](https://github.com/matthewryanscott/velocitron/issues/51).
+The module exports `NET_NAME`, `SOURCE`, and `SOURCE_SHA256`. `SOURCE`
+uses forward slashes. The digest describes the canonical net, not the
+source file. The module has only type imports from `@velocitron/engine`
+and `@velocitron/netbase`.
+
+`defineHandlers` checks a synchronous map with `fire`, `guard`, and
+`predicate` sections. Fire and guard keys use exact transition names.
+Predicate keys use exact predicate refs. Each predicate accepts tokens
+with the colors of arcs that reference it. A section with no handlers
+is optional. Pass the generated `contract`, parsed net, and handlers to
+[`bindEngine`](../../netbase/typescript/) to fire or check enablement.
+
+Each transition has `<Transition>In` and `<Transition>Out` types with token
+arrays keyed by place. Inputs include consume and read arcs, not inhibitors.
+Return `[]` for an unused required output. A destination is optional when
+all its templates have literal or CEL fallbacks.
+
+Each closed domain has a literal union named for its domain path. For
+example, `job.status` becomes `JobStatus`. A numeric suffix separates names
+that would otherwise collide.
+
+Without a declared handler, an open output can carry only one consumed
+token of its color. Read and inhibit arcs do not count. Generation reports
+`SC303` when the same-color consume weights sum to zero or more than one.
+It also rejects shared fire refs and fire refs with the reserved
+`velocitron:synth:` prefix. Guard and predicate refs can be shared.
+
+`netDocument`, `canonicalNetJson`, and `netSha256` match the Python
+digest functions. `netSha256` is synchronous. `generateComposition`
+raises `CodegenUnavailableError`. Async and actor-specific generation,
+composition modules, and generated replay are outside this package's
+TypeScript scope.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/codegen test` does that build. A git
@@ -42,8 +66,7 @@ generator back.
 ## What stays in the language implementations
 
 `velocitron.codegen` re-exports the Python package. `velocitron codegen`
-lives in `packages/cli`. `@velocitron/core` re-exports this
-marker and does not emit a module.
+lives in `packages/cli`. The TypeScript command is `velocitron-ts codegen`.
 
 ## Install from a git subdirectory
 
@@ -86,19 +109,11 @@ npm, with a full 40-character commit:
 too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
-import {SYNTH_HANDLER, generateModule, netSha256} from "@velocitron/codegen";
+import {generateModule} from "@velocitron/codegen";
 import type {Net} from "@velocitron/engine";
 
-export function prefix(): string {
-  return SYNTH_HANDLER;
-}
-
-export function digest(net: Net): string {
-  return netSha256(net);
-}
-
-export function emit(): never {
-  return generateModule();
+export function emit(net: Net, source: string) {
+  return generateModule(net, {source});
 }
 ```
 

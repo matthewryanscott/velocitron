@@ -1,11 +1,15 @@
 import {
   COMMANDS,
   VIZ_PROGRAM,
-  main,
   vizMain,
   type CliUnavailableError,
   type Command,
 } from "./dist/index.js";
+import {main} from "./dist/node.js";
+
+export function run(args: string[]): number {
+  return main(args);
+}
 
 export function commands(): readonly Command[] {
   return COMMANDS;
@@ -13,14 +17,6 @@ export function commands(): readonly Command[] {
 
 export function vizProgram(): string {
   return VIZ_PROGRAM;
-}
-
-export function unavailable(): CliUnavailableError {
-  try {
-    main();
-  } catch (error) {
-    return error as CliUnavailableError;
-  }
 }
 
 export function vizUnavailable(): CliUnavailableError {

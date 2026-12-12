@@ -8,15 +8,17 @@ import { fileURLToPath } from "node:url";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../../..");
+const celRoot = resolve(packageRoot, "../../cel/typescript");
 const codegenRoot = resolve(packageRoot, "../../codegen/typescript");
+const engineRoot = resolve(packageRoot, "../../engine/typescript");
 const vizRoot = resolve(packageRoot, "../../viz/typescript");
 
 const checkSource = `
 import { createRequire } from "node:module";
-import { HashMismatch, SYNTH_HANDLER, VelocitronNet, netSha256 } from "@velocitron/netbase";
+import {bindEngine, HashMismatch, SYNTH_HANDLER, VelocitronNet, netSha256} from "@velocitron/netbase";
 
 const require = createRequire(import.meta.url);
-for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/runtime"]) {
+for (const name of ["@velocitron/core", "@velocitron/runtime"]) {
   try {
     require.resolve(name);
     throw new Error("unexpected dependency " + name);
@@ -25,15 +27,22 @@ for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/runti
   }
 }
 if (SYNTH_HANDLER !== "velocitron:synth:") throw new Error("prefix");
-const digest = netSha256({
+const source = {
   name: "move",
   places: [{name: "src", accepts: ["job"]}],
   transitions: [{name: "move"}],
   arcs: [
     {from: {place: "src"}, to: {transition: "move"}, consume: {type: "job", mode: "consume", weight: 1}},
+    {from: {transition: "move"}, to: {place: "src"}, produce: {type: "job", destination: "src", cel: '{"id": binding.src[0].id + 1}'}},
   ],
-});
+};
+const digest = netSha256(source);
 if (!/^[0-9a-f]{64}$/.test(digest)) throw new Error("digest");
+const bound = bindEngine({
+  sourceSha256: digest, fireRefs: {}, guardRefs: {}, predicateRefs: {}, handlerlessTransitions: ["move"],
+}, source);
+const fired = bound.fire({src: [{type: "job", data: {id: 1}}]}, "move", {attempt: 0});
+if (fired.marking.src[0].data.id !== 2) throw new Error("bound firing");
 const mismatch = new HashMismatch("regenerate");
 if (mismatch.name !== "HashMismatch" || mismatch.message !== "regenerate") throw new Error("mismatch");
 try {
@@ -89,10 +98,12 @@ function pack(directory, destination) {
   return join(destination, tarball);
 }
 
-test("an npm pack install names the gap without the implementation", () => {
-  // given: packed tarballs of this package and the codegen prefix it re-exports
+test("an npm pack install binds and fires without an umbrella package", () => {
+  // given: packed tarballs of netbase and its direct and transitive dependencies
   const dir = mkdtempSync(join(tmpdir(), "velocitron-netbase-"));
+  const cel = pack(celRoot, dir);
   const codegen = pack(codegenRoot, dir);
+  const engine = pack(engineRoot, dir);
   const viz = pack(vizRoot, dir);
   const packed = pack(packageRoot, dir);
   writeFileSync(
@@ -102,7 +113,9 @@ test("an npm pack install names the gap without the implementation", () => {
       private: true,
       type: "module",
       dependencies: {
+        "@velocitron/cel": `file:${cel}`,
         "@velocitron/codegen": `file:${codegen}`,
+        "@velocitron/engine": `file:${engine}`,
         "@velocitron/netbase": `file:${packed}`,
         "@velocitron/viz": `file:${viz}`,
       },
@@ -112,6 +125,6 @@ test("an npm pack install names the gap without the implementation", () => {
   writeFileSync(join(dir, "check.js"), checkSource);
   // when: a fresh process imports the installed package
   const output = execFileSync("node", ["check.js"], { cwd: dir, encoding: "utf8" });
-  // then: the gap marker runs and does not see the umbrella
+  // then: the binding can fire and does not see the umbrella
   assert.equal(output.trim(), "ok");
 });

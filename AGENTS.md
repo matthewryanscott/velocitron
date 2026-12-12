@@ -139,20 +139,19 @@ Keep terminology consistent with `CONTEXT.md`.
   The package calls `dsl`,
   `engine`, `merge`, `petrinet`, and `viz`, and
   revalidates a merged net with `validate_net`. The `velocitron codegen`
-  command lives in `packages/cli`. The TypeScript package names `SYNTH_HANDLER`,
-  provides `netDocument`, `canonicalNetJson`, and `netSha256`, and does not
-  emit a module. Replay lives in
-  `packages/replay`; generated modules import `velocitron_replay`
+  command lives in `packages/cli`. TypeScript `generateModule` emits a typed
+  handler-map contract for a synchronous leaf net. Both ports share the digest
+  format. Python generated modules import `velocitron_replay`
+  from `packages/replay`
 - `packages/netbase/` — `@velocitron/netbase` / `velocitron-netbase`:
   the registration base. Python `VelocitronNet`, `Registration`,
   `HashMismatch`, and `handler_spec` register a generated class and adapt
   its methods. `net_sha256`, `net_document`, `canonical_net_json`, and
   `SYNTH_HANDLER` stay in `velocitron_codegen`; this package re-exports
   them. It calls `cel`, `codegen`, `engine`, and `runtime`.
-  Generated modules import `velocitron_netbase`. The TypeScript package re-exports `SYNTH_HANDLER`,
-  `netDocument`, `canonicalNetJson`, and `netSha256`, defines `HashMismatch`, and
-  raises when asked to construct `VelocitronNet`. `ReplayCursor`, `ReplayBase`, and `replay_run`
-  live in `packages/replay` and import `velocitron_netbase`
+  Generated Python modules import `velocitron_netbase`. TypeScript
+  `bindEngine` checks the digest and binds the handler map to a copy of the
+  net. `ReplayCursor`, `ReplayBase`, and `replay_run` live in `packages/replay`
 - `packages/replay/` — `@velocitron/replay` / `velocitron-replay`:
   tape replay. Python `ReplayCursor`, `ReplayBase`, and `replay_run` read
   a journal snapshot and drive `Engine.fire`. Python `ReplayBase` subclasses
@@ -169,8 +168,8 @@ Keep terminology consistent with `CONTEXT.md`.
   emission (`emit_petrinet` from `velocitron_dsl`), explain, equiv, and the
   CEL backend hint. `main` installs those hooks. `skill` reads
   `velocitron_skill.skill_root` unless `configure(skill_source=...)`
-  overrides it. The TypeScript package names the subcommands and does not
-  dispatch. The console scripts are `velocitron = velocitron_cli:main` and
+  overrides it. TypeScript `velocitron-ts codegen` runs under Node and Deno.
+  The Python console scripts are `velocitron = velocitron_cli:main` and
   `velocitron-viz = velocitron_cli:viz_main`
 - `packages/skill/` — `velocitron-skill`: the skill-directory seam.
   `skill_root()` returns the bundled authoring skill. The files stay at

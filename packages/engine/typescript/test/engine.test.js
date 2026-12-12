@@ -99,6 +99,58 @@ describe("engine", () => {
     assert.deepEqual(ran.src, []);
   });
 
+  it("reports structural produce CEL failure before the deposit phase", () => {
+    // given: a produce expression that fails in the injected CEL adapter
+    const net = moveNet();
+    net.arcs[1].produce.cel = '{"id": binding.src[0].id + binding.src[0].fraction}';
+    const cause = new Error("CEL type mismatch");
+    const celAdapter = {compile: (source) => source, evaluate: () => { throw cause; }};
+    const registry = new HandlerRegistry();
+    const engine = new Engine(registry, {celAdapter});
+    const marking = {src: [{type: "job", data: {id: 1, fraction: 1.5}}]};
+    registry.registerTransition("move", () => ({
+      status: "completed", outputTokens: {}, error: null, metadata: {},
+    }));
+
+    // when / then: the ordinary CEL fallback fails during deposit
+    assert.throws(() => engine.fire(net, marking, "move", {attempt: 0}), {name: "DepositViolationError"});
+
+    // when / then: a structural handler fails the attempt instead
+    const structuralRegistry = new HandlerRegistry();
+    const structuralEngine = new Engine(structuralRegistry, {celAdapter});
+    structuralRegistry.registerTransition("move", structuralEngine.structuralHandler(net, "move"));
+    const result = structuralEngine.fire(net, marking, "move", {attempt: 0});
+    assert.equal(result.marking, marking);
+    assert.equal(result.record.error.type, "Error");
+    assert.match(result.record.error.message, /CEL type mismatch/);
+    assert.match(result.record.error.message, /binding\.src\[0\]\.id is int 1, binding\.src\[0\]\.fraction is double 1\.5/);
+    assert.throws(
+      () => structuralEngine.fire(net, marking, "move", {attempt: 0, strict: true}),
+      (error) => error instanceof FailedAttemptError && error.cause === cause,
+    );
+  });
+
+  it("rejects non-record structural CEL output without consuming the input", () => {
+    // given: an adapter whose evaluation result is not a record object
+    const net = moveNet();
+    net.arcs[1].produce.cel = "bad_cel";
+    const registry = new HandlerRegistry();
+    let output;
+    const engine = new Engine(registry, {celAdapter: {compile: (source) => source, evaluate: () => output}});
+    registry.registerTransition("move", engine.structuralHandler(net, "move"));
+    const marking = {src: [{type: "job", data: {id: 1}}]};
+
+    // when / then: Date and Map fail the attempt, but a null-prototype record deposits
+    for (output of [new Date(0), new Map()]) {
+      const result = engine.fire(net, marking, "move", {attempt: 0});
+      assert.equal(result.marking, marking);
+      assert.equal(result.record.error.type, "TypeError");
+      assert.match(result.record.error.message, /must yield a JSON object/);
+    }
+    output = Object.assign(Object.create(null), {id: 2});
+    assert.equal(engine.fire(net, marking, "move", {attempt: 0}).marking.dst[0].data.id, 2);
+  });
+
   it("requires an injected adapter", () => {
     // given: a registry and no adapter
     const registry = new HandlerRegistry();

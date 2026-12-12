@@ -7,6 +7,7 @@ import {
   netDocument,
   netSha256,
   type CodegenUnavailableError,
+  type GeneratedModule,
 } from "./dist/index.js";
 
 export function prefix(): string {
@@ -17,12 +18,8 @@ export function refined(): string {
   return REFINED_AWAY;
 }
 
-export function unavailable(): CodegenUnavailableError {
-  try {
-    generateModule();
-  } catch (error) {
-    return error as CodegenUnavailableError;
-  }
+export function emit(net: Parameters<typeof netSha256>[0], source: string): GeneratedModule {
+  return generateModule(net, {source});
 }
 
 export function digest(net: Parameters<typeof netSha256>[0]): string {

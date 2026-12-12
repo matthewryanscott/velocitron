@@ -88,7 +88,7 @@ re-exports the browser-safe entry only. Python `ReplayCursor`, `ReplayBase`,
 and `replay_run` live in `velocitron_replay` because they drive `Engine`
 and subclass `velocitron_netbase.VelocitronNet`. Play checking,
 analysis, and the CLI stay outside too. Codegen ships in
-`@velocitron/codegen` and does not emit a module from TypeScript.
+`@velocitron/codegen`.
 `python3 tools/journal_package.py check` fails if the umbrella grows the
 journal back.
 

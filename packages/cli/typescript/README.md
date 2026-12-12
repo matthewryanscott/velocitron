@@ -1,7 +1,6 @@
 # `@velocitron/cli`
 
-Name the Velocitron CLI seam. The Python distribution name is
-`velocitron-cli` (import `velocitron_cli`).
+Generate a TypeScript module from a `.petrinet` leaf net.
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -10,36 +9,49 @@ installs still resolve it. Downstream projects depend on a git revision of
 `matthewryanscott/velocitron` and the
 `packages/cli/typescript` subdirectory.
 
-Version 0.1.0 is alpha software. The marker may change without notice.
+Version 0.1.0 is alpha software. The command may change without notice.
 Support is best-effort. Do not use Velocitron for production or sensitive
 workloads.
 
-## What this package does
+## Generate a module
 
-`COMMANDS` is the `velocitron` subcommand list. `VIZ_PROGRAM` is
-`velocitron-viz`. `main` and `vizMain` are the TypeScript names of the
-Python functions. Both raise `CliUnavailableError`.
+Run the installed command with Node:
 
-This package does not parse arguments. The dispatcher is argparse in
-`velocitron_cli`. There is no TypeScript console script in this
-repository. Porting it would mean a second copy of the command grammar.
+```sh
+velocitron-ts codegen path/to/input.petrinet
+velocitron-ts codegen path/to/input.petrinet --out path/to/custom.net.ts
+velocitron-ts codegen path/to/input.petrinet --check
+```
 
-`tsc` compiles the TypeScript into `dist/` before the package can be
-imported. `pnpm --filter @velocitron/cli test` does that build. A git
-install runs the `prepare` script, which is the same build.
+By default, the command writes `<net.name>.net.ts` next to the input file.
+The command escapes characters that are not portable in file names.
+For example, the net name `../outside` gives `..%2Foutside.net.ts`.
+Use `--out` to give the full output file path.
+The generated module records the input path as `SOURCE`.
+`--check` compares the exact bytes and writes nothing. It exits with status
+`1` if the generated file is missing or differs.
+The command accepts one leaf net, not a composition.
+Save the source as UTF-8 without a byte order mark.
 
-`python3 tools/cli_package.py check` fails if a retired facade grows a
-dispatcher back.
+To run the built command from the repository with Deno:
 
-## What stays outside
+```sh
+deno run --allow-read --allow-write packages/cli/typescript/dist/bin.js codegen path/to/input.petrinet
+```
 
-Console scripts are `velocitron = velocitron_cli:main` and
-`velocitron-viz = velocitron_cli:viz_main`. `main` installs canonical
-emission from `velocitron_dsl`, explain from `velocitron_explain`, equiv
-from `velocitron_equiv`, and the CEL backend hint from `velocitron_cel`
-when those hooks are unset. `skill` reads `velocitron_skill.skill_root`.
-This package names the subcommands and does not dispatch. There is no
-published `@velocitron/core` library.
+For `--check`, omit `--allow-write`.
+
+`tsc` compiles the TypeScript into `dist/`. A git install builds the
+package and its local dependencies with `prepare`.
+
+To use the command from code, import `main` from `@velocitron/cli/node`.
+Pass the arguments after the executable name. `main` returns the exit status.
+
+## Python commands
+
+Python provides the `velocitron` and `velocitron-viz` console scripts.
+The browser-safe package root names the Python subcommands in `COMMANDS`
+and the drawing script in `VIZ_PROGRAM`. `vizMain` raises `CliUnavailableError`.
 
 ## Install from a git subdirectory
 
@@ -81,15 +93,9 @@ npm, with a full 40-character commit:
 too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
-import {COMMANDS, main} from "@velocitron/cli";
+import {main} from "@velocitron/cli/node";
 
-export function commands(): readonly string[] {
-  return COMMANDS;
-}
-
-export function run(): never {
-  return main();
-}
+const status = main(["codegen", "path/to/input.petrinet", "--check"]);
 ```
 
 ## License

@@ -184,8 +184,8 @@ interface Topology {
  * error's message as the violation detail.
  */
 class DepositError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = new.target.name;
   }
 }
@@ -895,6 +895,89 @@ export class Engine {
     return false;
   }
 
+  #produceCel(source: string, destination: string, bindingData: ReadonlyJsonObject): ReadonlyJsonObject {
+    const scope = {binding: bindingData};
+    let result: unknown;
+    try {
+      result = this.#evaluate(source, scope);
+    } catch (cause) {
+      const note = numberMixNote(source, scope);
+      throw new DepositError(
+        `produce cel into ${JSON.stringify(destination)} failed to evaluate: ${
+          cause instanceof Error ? cause.message : String(cause)
+        }${note === null ? "" : `; ${note}`}`,
+        {cause},
+      );
+    }
+    const prototype = typeof result === "object" && result !== null ? Object.getPrototypeOf(result) : undefined;
+    if (prototype !== null && prototype !== Object.prototype) {
+      const cause = new TypeError(
+        `produce cel ${JSON.stringify(source)} must yield a JSON object`,
+      );
+      throw new DepositError(
+        `produce cel into ${JSON.stringify(destination)} must yield a JSON object, got ${
+          result === null ? "null" : Array.isArray(result) ? "array" :
+            typeof result === "object" ? "a non-record object" : typeof result
+        }`,
+        {cause},
+      );
+    }
+    return result as ReadonlyJsonObject;
+  }
+
+  /** Build a generated structural handler. Use it with this engine and net. */
+  structuralHandler(net: Net, transition: string): TransitionHandler {
+    this.#requireTransition(net, transition);
+    const templates = this.#templates(net, transition);
+    const sources = new Map<string, {place: string; offset: number} | null>();
+    if (templates.some((template) => template.data === undefined && template.cel === undefined)) {
+      // The binding appends each arc's tokens to its place in declaration order.
+      const offsets = new Map<string, number>();
+      for (const arc of this.#topology(net).bindingArcs.get(transition) ?? []) {
+        const place = arc.from.place;
+        const {mode, type, weight} = arc.consume;
+        const offset = offsets.get(place) ?? 0;
+        offsets.set(place, offset + weight);
+        if (mode === "consume") {
+          sources.set(type, weight === 1 && !sources.has(type) ? {place, offset} : null);
+        }
+      }
+    }
+
+    return ({inputTokens}) => {
+      const outputTokens = Object.create(null) as Record<string, Token[]>;
+      let bindingData: ReadonlyJsonObject | undefined;
+      try {
+        for (const {type, destination, data, cel} of templates) {
+          let payload: ReadonlyJsonObject;
+          if (data !== undefined) {
+            payload = structuredClone(data);
+          } else if (cel !== undefined) {
+            bindingData ??= this.#bindingDataOf(net, transition, inputTokens);
+            payload = this.#produceCel(cel, destination, bindingData);
+          } else {
+            const source = sources.get(type);
+            const token = source == null ? undefined : inputTokens[source.place]?.[source.offset];
+            if (token === undefined) {
+              throw new Error(`Cannot carry one consumed ${JSON.stringify(type)} token to ${JSON.stringify(destination)}.`);
+            }
+            payload = structuredClone(token.data);
+          }
+          (outputTokens[destination] ??= []).push({type, data: payload});
+        }
+      } catch (error) {
+        const exception = error instanceof DepositError ? error.cause : error;
+        const failure = traceError(exception);
+        return {
+          status: "failed", outputTokens: {},
+          error: error instanceof DepositError ? {...failure, message: error.message} : failure,
+          metadata: {}, exception,
+        };
+      }
+      return {status: "completed", outputTokens, error: null, metadata: {}};
+    };
+  }
+
   #depositedTokens(
     net: Net,
     transition: string,
@@ -916,27 +999,10 @@ export class Engine {
         (deposited[template.destination] ??= []).push({type: template.type, data: template.data});
       } else if (template.cel !== undefined) {
         bindingData ??= this.#bindingDataOf(net, transition, bindingTokens);
-        let result: unknown;
-        try {
-          result = this.#evaluate(template.cel, {binding: bindingData});
-        } catch (error) {
-          const note = numberMixNote(template.cel, {binding: bindingData});
-          throw new DepositError(
-            `produce cel into ${JSON.stringify(template.destination)} failed to evaluate: ${
-              error instanceof Error ? error.message : String(error)
-            }${note === null ? "" : `; ${note}`}`,
-          );
-        }
-        if (typeof result !== "object" || result === null || Array.isArray(result)) {
-          throw new DepositError(
-            `produce cel into ${JSON.stringify(template.destination)} must yield a JSON object, got ${
-              result === null ? "null" : Array.isArray(result) ? "array" : typeof result
-            }`,
-          );
-        }
+        const result = this.#produceCel(template.cel, template.destination, bindingData);
         (deposited[template.destination] ??= []).push({
           type: template.type,
-          data: result as ReadonlyJsonObject,
+          data: result,
         });
       }
     }

@@ -35,6 +35,11 @@ workloads.
 Constructing an engine without `celAdapter` throws
 `EngineConfigurationError`.
 
+`structuralHandler(net, transition)` builds a registry handler for codegen.
+It emits literal, CEL, and carry outputs in produce-arc order. Read tokens
+are available to CEL but never carry. If produce CEL fails, the handler
+returns a failed attempt instead of a deposit violation.
+
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/engine test` does that build. A git
 install runs the `prepare` script, which is the same build.

@@ -1,6 +1,6 @@
 # `packages/netbase`
 
-The registration base a generated Python net extends, in two language packages:
+The registration layer for generated Velocitron nets:
 
 - [`python/`](python/) — distribution `velocitron-netbase`, import `velocitron_netbase`
 - [`typescript/`](typescript/) — package `@velocitron/netbase` (`"private": true`)
@@ -8,10 +8,8 @@ The registration base a generated Python net extends, in two language packages:
 `VelocitronNet.register_into` checks `net_sha256`, copies the net, stamps
 `velocitron:synth:` refs, and adapts methods onto a `HandlerRegistry`.
 `handler_spec` declares an async method's lane. `HashMismatch` is the digest
-gate. The TypeScript package re-exports `SYNTH_HANDLER`, `netDocument`,
-`canonicalNetJson`, and `netSha256`, defines `HashMismatch`, and raises
-`NetbaseUnavailableError` for the registration classes. It does not register
-a net.
+gate. TypeScript uses `bindEngine` to check the same digest, stamp a copy,
+and bind a generated leaf net to the synchronous engine.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language
@@ -28,13 +26,13 @@ retired facade grows the base class back.
 - `VelocitronNet`, `Registration`, `HashMismatch`, and `handler_spec`
 - The sync adapter and the async `HandlerSpec` table
 - The `NotThisActor` synthesized handler
+- `Contract`, `ExactHandlers`, and `bindEngine` for TypeScript
 
 ## What stays outside
 
 `net_sha256` and `SYNTH_HANDLER` stay in `packages/codegen`. Replay
 (`ReplayCursor`, `ReplayBase`, `replay_run`) lives in `packages/replay`
 and imports this package. Properties, explain, and equiv stay in the
-implementations. TypeScript is supported for the digest and
-`HashMismatch`. `VelocitronNet`, `Registration`, and `handlerSpec` raise
-`NetbaseUnavailableError`. The TypeScript package does not register a net.
+implementations. The TypeScript package does not expose the Python class
+API or register async handlers.
 The authoring skill ships in `velocitron-skill`.

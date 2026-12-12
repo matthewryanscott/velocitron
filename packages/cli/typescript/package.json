@@ -1,9 +1,16 @@
 {
   "author": "Matthew R. Scott",
+  "bin": {
+    "velocitron-ts": "./dist/bin.js"
+  },
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "description": "Names the Velocitron CLI seam. Does not dispatch console commands. The CLI is the Python package.",
+  "dependencies": {
+    "@marcbachmann/cel-js": "8.0.0",
+    "antlr4": "4.13.2"
+  },
+  "description": "Generates a TypeScript module from a .petrinet leaf net.",
   "devDependencies": {
     "@types/node": "24.10.1",
     "typescript": "7.0.2"
@@ -16,11 +23,16 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
+    "./node": {
+      "import": "./dist/node.js",
+      "types": "./dist/node.d.ts"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "LICENSE",
+    "prepare.mjs",
     "README.md"
   ],
   "homepage": "https://github.com/matthewryanscott/velocitron",
@@ -34,11 +46,15 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
+    "prepare": "node prepare.mjs",
     "test": "tsc -p tsconfig.build.json && node --test test/*.test.js",
     "typecheck": "tsc -p tsconfig.build.json && tsc -p tsconfig.json --noEmit"
   },
   "sideEffects": false,
   "type": "module",
+  "velocitronGitDependencies": {
+    "@velocitron/codegen": "../../codegen/typescript",
+    "@velocitron/petrinet": "../../petrinet/typescript"
+  },
   "version": "0.1.0"
 }

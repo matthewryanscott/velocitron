@@ -10,7 +10,7 @@ digest gate. ``handler_spec`` declares a method's lane.
 ``SYNTH_HANDLER`` live in ``velocitron_codegen`` and are re-exported so
 registration checks the same bytes the generator stamps.
 
-The TypeScript package names this seam and does not register a net.
+The TypeScript package binds a handler map with ``bindEngine``.
 ``velocitron_replay`` subclasses :class:`VelocitronNet` through this
 package. ``velocitron_replay`` re-exports that driver. Generated modules
 still import ``velocitron_netbase``, which re-exports this package. This
