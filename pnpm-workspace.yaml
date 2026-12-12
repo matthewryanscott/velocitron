@@ -1,3 +1,7 @@
+# Prepare scripts wait for declarations from workspace extension dependencies.
+# Keep enough lifecycle slots for those dependencies to start on a clean install.
+childConcurrency: 32
+
 # `npm install` rejects `workspace:` before a git package's prepare script
 # runs. These extensions keep the workspace links. The manifests record the
 # same edges in `velocitronGitDependencies`, and prepare vendors them when
