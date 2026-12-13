@@ -30,7 +30,6 @@ from itertools import product
 from typing import Any, Callable, cast
 
 from . import kept as kept_module
-from velocitron_engine import domain_violation
 from velocitron_engine import Arc, Marking, Net, Token, Transition
 
 from . import celscan
@@ -249,30 +248,35 @@ class PlaceRoles:
 Resolver = Callable[[Ref], "tuple[Field, str | None] | None"]
 
 
-class NetModel:
-    """Roles, field references and data domains of one net."""
+def _given_domains(
+    given: Mapping[str, Sequence[Any]] | None,
+) -> dict[Field, tuple[Any, ...]]:
+    domains: dict[Field, tuple[Any, ...]] = {}
+    if given is None:
+        return domains
+    for text, values in given.items():
+        color, _, rest = text.partition(".")
+        if not rest:
+            raise ValueError(f"a domain override names color.field, got {text!r}")
+        listed = tuple(values)
+        if not listed:
+            raise ValueError(f"the domain override for {text!r} lists no values")
+        domains[Field(color, tuple(rest.split(".")))] = listed
+    return domains
 
-    def __init__(
-        self,
-        net: Net,
-        *,
-        overrides: Mapping[str, Sequence[Any]] | None = None,
-        instance_color: str | None = None,
-        final: Iterable[str | Sequence[str]] | None = None,
-        other_keys: bool = False,
-        start: Iterable[str] | None = None,
-        closed: Iterable[str] = (),
-        block: bool = False,
-    ) -> None:
-        """``overrides`` (a domains file) win over the net's own ``domains``.
 
-        ``start`` names the start places instead of deriving them. A place in
-        ``closed`` is never open because of its ``fusion`` annotation: a
-        composition fuses wired ports into such places, and their producers
-        are inside the merged net. In a ``block`` (a refining net), a sink
-        that is neither final nor a port is an instance place, not a side
-        output: no composed net can take a token from it.
-        """
+class AmbiguousInstanceColor(ValueError):
+    def __init__(self, colors: Iterable[str]) -> None:
+        super().__init__(
+            f"instance color is ambiguous: {', '.join(sorted(colors))} tie; "
+            'name "instance" in the domains file'
+        )
+
+
+class CelScan:
+    """Field references and domain clues from CEL, independent of place roles."""
+
+    def __init__(self, net: Net) -> None:
         self.net = net
         self.places = {place.name: place for place in net.places}
         self.transitions = {tr.name: tr for tr in net.transitions}
@@ -290,7 +294,6 @@ class NetModel:
             if tr.timer is not None and tr.timer.clock in self.places
             for color in self.places[tr.timer.clock].accepts
         }
-        self.other_keys = other_keys
         # Raw findings, keyed by the field as the CEL wrote it.
         self._raw: dict[Field, _Facts] = {}
         self._joins: list[tuple[Field, Field, str]] = []
@@ -309,32 +312,6 @@ class NetModel:
         # Per color, one entry per producing arc: the fields it sets to a literal.
         self._literal_outputs: dict[str, list[dict[str, Any]]] = {}
         self._read_cel()
-        self.kept = kept_module.kept_records(net)
-        self._closed = frozenset(closed)
-        self.roles = self._roles(instance_color, final, start, block)
-        self._read_kept()
-        self._kept_marking: dict[str, Token] | None = None
-        declared = dict(net.domains or {})
-        overrides = dict(overrides or {})
-        # A closed field the CEL never reads still has to be on every token
-        # the prover builds, or the engine rejects the token.
-        for text in [*declared, *overrides]:
-            color, _, rest = text.partition(".")
-            if rest:
-                self._known_raw.add(Field(color, tuple(rest.split("."))))
-        self.known: dict[str, set[FieldPath]] = {}
-        for item in self._known_raw:
-            self.known.setdefault(item.color, set()).add(item.path)
-            # A field read through an embedded token is a field of that
-            # token's own color too: a fresh delivery needs `destination`
-            # when the net reads `attempt.delivery.destination`.
-            inner = self.canonical(item.color, item.path)
-            self.known.setdefault(inner.color, set()).add(inner.path)
-        self.correlated = frozenset(
-            self.canonical(item.color, item.path) for item in self._correlated_raw
-        )
-        self.domains, self.opaque = self._domains(declared, overrides)
-        self.unplaced_timers = self._unplaced_timers()
 
     # ── Reading the CEL ────────────────────────────────────────────────
 
@@ -533,30 +510,6 @@ class NetModel:
             if reads:
                 found[tr.name] = tuple(reads)
         return found
-
-    def _read_kept(self) -> None:
-        """A kept record's start sets its fields as a produce ``data cel``
-        does; a field it copies from the instance joins the instance's."""
-        for record in self.kept.values():
-            tree = celscan.parse(record.start)
-            if not isinstance(tree, MapLit):
-                continue
-            set_literals: dict[str, Any] = {}
-            self._literal_outputs.setdefault(record.color, []).append(set_literals)
-            for key_node, value in tree.entries:
-                if not isinstance(key_node, Lit) or not isinstance(key_node.value, str):
-                    continue
-                target = Field(record.color, (key_node.value,))
-                self._known_raw.add(target)
-                if isinstance(value, Lit):
-                    self._fact(target).literals.append(value.value)
-                    set_literals[key_node.value] = value.value
-                elif isinstance(value, Ref) and value.root == kept_module.INSTANCE:
-                    path = _names(value.path)
-                    if path is not None:
-                        source = Field(self.roles.instance_color, path)
-                        self._known_raw.add(source)
-                        self._joins.append((target, source, "=="))
 
     def _predicate_ref(self, arc: Arc, ref: Ref) -> tuple[Field, str | None] | None:
         consume = arc.consume
@@ -807,12 +760,97 @@ class NetModel:
             return self.embeds.get((item.color, item.path[0]))
         return None
 
+    def tested(self, place: str, color: str) -> set[FieldPath]:
+        """The paths of ``color`` that some CEL reads from ``place``'s tokens."""
+        return {
+            item.path
+            for item in self._tested_raw.get(place, set())
+            if item.color == color
+        }
+
+
+class NetModel(CelScan):
+    """Roles, field references and data domains of one net."""
+
+    def __init__(
+        self,
+        net: Net,
+        *,
+        overrides: Mapping[str, Sequence[Any]] | None = None,
+        instance_color: str | None = None,
+        final: Iterable[str | Sequence[str]] | None = None,
+        other_keys: bool = False,
+        start: Iterable[str] | None = None,
+        closed: Iterable[str] = (),
+        block: bool = False,
+    ) -> None:
+        """``overrides`` (a domains file) win over the net's own ``domains``.
+
+        ``start`` names the start places instead of deriving them. A place in
+        ``closed`` is never open because of its ``fusion`` annotation: a
+        composition fuses wired ports into such places, and their producers
+        are inside the merged net. In a ``block`` (a refining net), a sink
+        that is neither final nor a port is an instance place, not a side
+        output: no composed net can take a token from it.
+        """
+        super().__init__(net)
+        self.other_keys = other_keys
+        self.kept = kept_module.kept_records(net)
+        self._closed = frozenset(closed)
+        declared = _given_domains(net.domains)
+        given = _given_domains(overrides)
+        self.roles = self._roles(instance_color, final, start, block)
+        self._read_kept()
+        self._kept_marking: dict[str, Token] | None = None
+        # A closed field the CEL never reads still has to be on every token
+        # the prover builds, or the engine rejects the token.
+        for domains in (declared, given):
+            for item in domains:
+                self._known_raw.add(item)
+        self.known: dict[str, set[FieldPath]] = {}
+        for item in self._known_raw:
+            self.known.setdefault(item.color, set()).add(item.path)
+            # A field read through an embedded token is a field of that
+            # token's own color too: a fresh delivery needs `destination`
+            # when the net reads `attempt.delivery.destination`.
+            inner = self.canonical(item.color, item.path)
+            self.known.setdefault(inner.color, set()).add(inner.path)
+        self.correlated = frozenset(
+            self.canonical(item.color, item.path) for item in self._correlated_raw
+        )
+        self.domains, self.opaque = self._domains(declared, given)
+        self.unplaced_timers = self._unplaced_timers()
+
+    def _read_kept(self) -> None:
+        """A kept record's start sets its fields as a produce ``data cel``
+        does; a field it copies from the instance joins the instance's."""
+        for record in self.kept.values():
+            tree = celscan.parse(record.start)
+            if not isinstance(tree, MapLit):
+                continue
+            set_literals: dict[str, Any] = {}
+            self._literal_outputs.setdefault(record.color, []).append(set_literals)
+            for key_node, value in tree.entries:
+                if not isinstance(key_node, Lit) or not isinstance(key_node.value, str):
+                    continue
+                target = Field(record.color, (key_node.value,))
+                self._known_raw.add(target)
+                if isinstance(value, Lit):
+                    self._fact(target).literals.append(value.value)
+                    set_literals[key_node.value] = value.value
+                elif isinstance(value, Ref) and value.root == kept_module.INSTANCE:
+                    path = _names(value.path)
+                    if path is not None:
+                        source = Field(self.roles.instance_color, path)
+                        self._known_raw.add(source)
+                        self._joins.append((target, source, "=="))
+
     # ── Domains ────────────────────────────────────────────────────────
 
     def _domains(
         self,
-        declared: Mapping[str, Sequence[Any]],
-        overrides: Mapping[str, Sequence[Any]],
+        declared: Mapping[Field, tuple[Any, ...]],
+        overrides: Mapping[Field, tuple[Any, ...]],
     ) -> tuple[dict[Field, Domain], dict[Field, list[str]]]:
         classes = _UnionFind()
         facts: dict[Field, _Facts] = {}
@@ -879,18 +917,8 @@ class NetModel:
         # The net's own domain facts replace the derived domains, and a
         # domains file replaces both: derive, then override.
         for source, given in (("declared", declared), ("override", overrides)):
-            for text, values in given.items():
-                color, _, rest = text.partition(".")
-                if not rest:
-                    raise ValueError(
-                        f"a domain override names color.field, got {text!r}"
-                    )
-                listed = tuple(values)
-                if not listed:
-                    raise ValueError(
-                        f"the domain override for {text!r} lists no values"
-                    )
-                item = self.canonical(color, tuple(rest.split(".")))
+            for raw, listed in given.items():
+                item = self.canonical(raw.color, raw.path)
                 old = domains.get(item)
                 own = old.own if old is not None and old.own in listed else None
                 domains[item] = Domain(source, listed, listed, own=own, source=source)
@@ -994,6 +1022,23 @@ class NetModel:
         clocks = {tr.timer.clock for tr in self.net.transitions if tr.timer is not None}
         used = consumed | read
         kept = set(self.kept)
+        if final is not None:
+            final_markings = tuple(
+                frozenset([entry] if isinstance(entry, str) else entry)
+                for entry in final
+            )
+            final_places: set[str] = set[str]().union(*final_markings)
+            unknown = sorted(final_places - set(self.places))
+            if unknown:
+                raise ValueError(f"unknown final place {unknown[0]!r}")
+            if final_places & kept:
+                raise ValueError(
+                    f"({sorted(final_places & kept)[0]}) is a kept record, "
+                    "never a final place: what it holds is not the instance's"
+                )
+        else:
+            final_markings = ()
+            final_places = set()
         records = self._records() - kept
         open_places: set[str] = set(clocks) | records
         for place in self.net.places:
@@ -1009,12 +1054,14 @@ class NetModel:
                 if place.name not in open_places and place.name not in kept:
                     for color in place.accepts:
                         counts[color] = counts.get(color, 0) + 1
-            order = {color: i for i, color in enumerate(self._declared_colors())}
-            instance_color = (
-                min(counts, key=lambda c: (-counts[c], order.get(c, 0)))
-                if counts
-                else (self.colors[0] if self.colors else "token")
-            )
+            if counts:
+                largest = max(counts.values())
+                leaders = [color for color, count in counts.items() if count == largest]
+                if len(leaders) > 1:
+                    raise AmbiguousInstanceColor(leaders)
+                instance_color = leaders[0]
+            else:
+                instance_color = self.colors[0] if self.colors else "token"
         # An input port where the instance arrives is open even when the net
         # also feeds it (a polling loop back into its own input). Another
         # input port the net feeds stays closed: inside this net its own
@@ -1049,22 +1096,7 @@ class NetModel:
             and place.name not in records
             and place.name not in kept
         }
-        if final is not None:
-            final_markings = tuple(
-                frozenset([entry] if isinstance(entry, str) else entry)
-                for entry in final
-            )
-            final_places: set[str] = set[str]().union(*final_markings)
-            unknown = sorted(final_places - set(self.places))
-            if unknown:
-                raise ValueError(f"unknown final place {unknown[0]!r}")
-            if final_places & kept:
-                raise ValueError(
-                    f"({sorted(final_places & kept)[0]}) is a kept record, "
-                    "never a final place: what it holds is not the instance's"
-                )
-        else:
-            final_places = set[str]()
+        if final is None:
             for name in sinks:
                 place = self.places[name]
                 output_port = (
@@ -1150,14 +1182,6 @@ class NetModel:
                     start.add(name)
         return start
 
-    def _declared_colors(self) -> list[str]:
-        seen: list[str] = []
-        for place in self.net.places:
-            for color in place.accepts:
-                if color not in seen:
-                    seen.append(color)
-        return seen
-
     # ── Kept records ───────────────────────────────────────────────────
 
     def instance_data(self) -> dict[str, Any]:
@@ -1178,13 +1202,7 @@ class NetModel:
             instance = self.instance_data()
             built: dict[str, Token] = {}
             for name, record in sorted(self.kept.items()):
-                token = Token(record.color, kept_module.build_start(record, instance))
-                violation = domain_violation(self.net, name, token)
-                if violation is not None:
-                    raise ValueError(
-                        f"the start of ({name}) breaks a domain: {violation}"
-                    )
-                built[name] = token
+                built[name] = kept_module.start_token(self.net, record, instance)
             self._kept_marking = built
         return self._kept_marking
 
@@ -1196,14 +1214,6 @@ class NetModel:
         return marking
 
     # ── Building tokens ────────────────────────────────────────────────
-
-    def tested(self, place: str, color: str) -> set[FieldPath]:
-        """The paths of ``color`` that some CEL reads from ``place``'s tokens."""
-        return {
-            item.path
-            for item in self._tested_raw.get(place, set())
-            if item.color == color
-        }
 
     def token_variants(
         self,

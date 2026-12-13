@@ -210,7 +210,9 @@ def test_a_record_written_into_the_initial_marking_is_not_the_same():
     )
     net = parse_net(compile_petrinet_text(text, "initial.petrinet"))
     # when:
-    report = prove(net, facts=["soundness"])
+    report = prove(
+        net, facts=["soundness"], settings=ProofSettings(instance_color="copy")
+    )
     # then: no step meets the record, which also stays behind as work
     assert _status(report, "no dead transitions") == "refuted"
     assert _status(report, "option to complete") == "refuted"
@@ -255,7 +257,9 @@ def test_a_kept_record_is_not_a_choice():
     plain = parse_net(compile_petrinet_text(text, "plain.petrinet"))
     # when:
     kept = prove(load_net(KEPT), facts=["choice"])
-    not_kept = prove(plain, facts=["choice"])
+    not_kept = prove(
+        plain, facts=["choice"], settings=ProofSettings(instance_color="copy")
+    )
     # then: both steps take the record and give it back; that is no decision.
     # The return's input port is one: the steps decide what a return does
     assert [p.details["place"] for p in not_kept.proofs] == ["condition", "returns"]

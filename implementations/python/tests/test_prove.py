@@ -350,9 +350,12 @@ def test_a_timer_with_arithmetic_on_derived_domains_leaves_soundness_unknown(
     name: str,
 ):
     # given: a timer compares the clock with a sum, under the default domains
-    net, composition = load(_ROOT / name)
+    path = _ROOT / name
+    domains_path = path.with_suffix(".domains.json5")
+    settings = read_settings(domains_path) if domains_path.exists() else None
+    net, composition = load(path)
     # when:
-    report = prove(net, facts=["soundness"], composition=composition)
+    report = prove(net, facts=["soundness"], settings=settings, composition=composition)
     # then: the clock takes time slots, the search ends, and no slot can say
     # when the sum is due, so no verdict is given
     clocks = {tr.timer.clock for tr in net.transitions if tr.timer is not None}
@@ -374,7 +377,8 @@ def test_a_timer_with_arithmetic_is_proved_on_the_values_a_domains_file_gives(
     path = _ROOT / _ARITHMETIC_TIMERS[0]
     domains = tmp_path / "cadence.domains.json5"
     domains.write_text(
-        '{domains: {"clock.now": [0, 300, 600], "tick_latch.fired_at": [0, 300],'
+        '{instance: "tick_latch",'
+        ' domains: {"clock.now": [0, 300, 600], "tick_latch.fired_at": [0, 300],'
         ' "tick_latch.cadence_s": [300]}}',
         encoding="utf-8",
     )
@@ -694,7 +698,7 @@ final (loaned)
     net = load_net(tmp_path / "outcome.petrinet")
 
     # when:
-    report = prove(net)
+    report = prove(net, settings=ProofSettings(instance_color="hold"))
 
     # then: the loan the prover starts with has the field [done] reads
     assert report.status == "proved"

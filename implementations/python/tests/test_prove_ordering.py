@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,13 @@ from velocitron_play_check import check_play
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BENCHMARKS = Path(__file__).resolve().parents[3] / "benchmarks" / "prover" / "nets"
+COOKIE_VENDING = (
+    Path(__file__).resolve().parents[3]
+    / "examples"
+    / "capability-ladder"
+    / "03-cookie-vending"
+    / "cookie-vending.petrinet"
+)
 
 
 def _reverse_arcs(text: str) -> str:
@@ -142,6 +150,68 @@ def test_choice_witnesses_keep_their_expectations_when_arcs_move(
     assert plays[Path(overlap["play"]).name].endswith(
         "expect enabled [cancel] [refund]\nexpect not enabled [ship]\n"
     )
+
+
+def test_instance_color_tie_keeps_the_same_reports_when_arcs_move(
+    tmp_path: Path, capsysbinary: pytest.CaptureFixture[bytes]
+):
+    # given: the cookie vending net without its domains file
+    original = COOKIE_VENDING.read_text(encoding="utf-8")
+    reordered = _reverse_arcs(original)
+    assert reordered != original
+    path = tmp_path / COOKIE_VENDING.name
+    path.write_text(original, encoding="utf-8")
+
+    def reports(exit_code: int, *options: str) -> tuple[bytes, bytes]:
+        args = ["prove", str(path), *options]
+        assert main(args) == exit_code
+        text, errors = capsysbinary.readouterr()
+        assert not errors
+        assert main([*args, "--json"]) == exit_code
+        raw_json, errors = capsysbinary.readouterr()
+        assert not errors
+        return text, raw_json
+
+    # when: the prover runs before and after the arc lines move at the same path
+    text, raw_json = reports(0)
+    path.write_text(reordered, encoding="utf-8")
+    reordered_text, reordered_json = reports(0)
+
+    # then: both reports explain the tie and do not explore the net
+    assert reordered_text == text
+    assert reordered_json == raw_json
+    assert sha256(reordered_json).digest() == sha256(raw_json).digest()
+    reason = (
+        "instance color is ambiguous: coin, packet, signal tie; "
+        'name "instance" in the domains file'
+    )
+    assert f"why unknown: {reason}".encode() in text
+    report = json.loads(raw_json)
+    assert report["status"] == "unknown"
+    assert report["model"] == {}
+    assert "exploration" not in report
+    assert {(fact["fact"], fact["subject"]) for fact in report["facts"]} == {
+        ("choice", "choice coverage"),
+        ("invariant", "place invariants"),
+        ("soundness", "soundness"),
+    }
+    assert [(fact["status"], fact["reason"]) for fact in report["facts"]] == [
+        ("unknown", reason),
+    ] * 3
+
+    # when: an explicit domains file names coin as the instance color
+    domains = tmp_path / "settings.json5"
+    domains.write_text("{ instance: 'coin', }\n", encoding="utf-8")
+    reordered_reports = reports(1, "--domains", str(domains))
+    path.write_text(original, encoding="utf-8")
+    resolved_reports = reports(1, "--domains", str(domains))
+
+    # then: both arc orders report the same concrete result and choice refutation
+    assert resolved_reports == reordered_reports
+    resolved = json.loads(resolved_reports[1])
+    assert resolved["status"] == "refuted"
+    assert _proof(resolved, "choice at (coin_slot)")["status"] == "refuted"
+    assert resolved["exploration"]["states"] > 1
 
 
 def test_dead_transitions_in_readers_keep_name_order(

@@ -26,7 +26,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import json5
 
@@ -38,7 +38,7 @@ from velocitron_petrinet import compile_petrinet_text, read_petrinet_text
 from velocitron_petrinet import parse_composition, parse_net, validate_net
 
 from . import kept as kept_module
-from .analysis import NetModel
+from .analysis import AmbiguousInstanceColor, NetModel
 from .kept import (
     INSTANCE,
     KeptRecord,
@@ -359,84 +359,112 @@ def prove(
     final = settings.final
     if final is None and declared is not None and declared.final:
         final = declared.final
-    model = NetModel(
-        net,
-        overrides=settings.domains,
-        instance_color=settings.instance_color,
-        final=final,
-        other_keys=settings.other_keys,
-        closed=composition.fused() if composition is not None else (),
-    )
+    proofs: list[Proof] = []
+    try:
+        model = NetModel(
+            net,
+            overrides=settings.domains,
+            instance_color=settings.instance_color,
+            final=final,
+            other_keys=settings.other_keys,
+            closed=composition.fused() if composition is not None else (),
+        )
+    except AmbiguousInstanceColor as error:
+        model = None
+        groups: tuple[
+            tuple[str, Literal["choice", "invariant", "soundness"], str], ...
+        ] = (
+            ("choice", "choice", "choice coverage"),
+            ("invariants", "invariant", "place invariants"),
+            ("soundness", "soundness", "soundness"),
+        )
+        proofs += [
+            Proof(
+                group,
+                subject,
+                "unknown",
+                f"Cannot check {subject} without an instance color.",
+                reason=str(error),
+            )
+            for requested, group, subject in groups
+            if requested in wanted
+        ]
     _check_firings(net, settings.firings)
     if isinstance(settings.starts, bool) or settings.starts < 1:
         raise ValueError(
             f"environment.starts is a positive count, got {settings.starts!r}"
         )
-    _check_environment_writes(model, settings)
-    model.kept_marking()
+    kept = model.kept if model is not None else kept_records(net)
+    _check_environment_writes(kept, model, settings)
     environment = Environment(
         settings.injections, settings.updates, settings.firings, settings.starts
     )
-    firing = Firing(net, model)
-    proofs: list[Proof] = []
+    firing: Firing | None = None
     exploration: dict[str, Any] | None = None
-    if "choice" in wanted:
-        cases: Cases = EngineCases(firing)
-        if fast:
-            try:
-                cases = KernelCases(net, model, firing, environment, on_reference)
-            except Untabled as why:
-                # The soundness exploration would meet the same: the
-                # reference proves the net, with one note.
-                if on_reference is not None:
-                    on_reference(str(why))
-                fast = False
-        proofs += _by_constituent(choice_proofs(net, model, cases), composition)
-    if "invariants" in wanted:
-        proofs += place_invariant_proofs(net, model)
-        declared_invariants = [
-            Invariant(dict(item.weights), item.constant, item.name)
-            for item in (declared.invariants or [] if declared is not None else [])
-        ]
-        proofs += declared_invariant_proofs(
-            net, model, [*declared_invariants, *invariants], environment
-        )
-    if "soundness" in wanted:
-        found, explorer = soundness_proofs(
-            net,
-            model,
-            environment=environment,
-            max_states=max_states,
-            wait_arrivals=wait_arrivals,
-            progress=progress,
-            fast=fast,
-            one_core=one_core,
-            on_reference=on_reference,
-        )
-        proofs += found
-        markings, edges = explorer.size()
-        exploration = {
-            "states": markings,
-            "edges": edges,
-            "capped": explorer.capped,
-            "maxStates": max_states,
-        }
-        if settings.firings:
-            exploration["firingCaps"] = {
-                name: {"limit": limit, "stopped": explorer.stopped.get(name, 0)}
-                for name, limit in sorted(settings.firings.items())
-            }
-        if settings.starts != 1:
-            exploration["starts"] = settings.starts
-        if explorer.capped:
-            exploration["madeBy"] = explorer.made_by()
-            producers = sorted(
-                finding.transition
-                for finding in lint_net(net)
-                if finding.rule == RULE_READ_ONLY_PRODUCER
+    if model is None:
+        for _, record in sorted(kept.items()):
+            if not record.reads_instance:
+                kept_module.start_token(net, record, None)
+    else:
+        model.kept_marking()
+        firing = Firing(net, model)
+        if "choice" in wanted:
+            cases: Cases = EngineCases(firing)
+            if fast:
+                try:
+                    cases = KernelCases(net, model, firing, environment, on_reference)
+                except Untabled as why:
+                    # The soundness exploration would meet the same: the
+                    # reference proves the net, with one note.
+                    if on_reference is not None:
+                        on_reference(str(why))
+                    fast = False
+            proofs += _by_constituent(choice_proofs(net, model, cases), composition)
+        if "invariants" in wanted:
+            proofs += place_invariant_proofs(net, model)
+            declared_invariants = [
+                Invariant(dict(item.weights), item.constant, item.name)
+                for item in (declared.invariants or [] if declared is not None else [])
+            ]
+            proofs += declared_invariant_proofs(
+                net, model, [*declared_invariants, *invariants], environment
             )
-            if producers:
-                exploration["readOnlyProducers"] = producers
+        if "soundness" in wanted:
+            found, explorer = soundness_proofs(
+                net,
+                model,
+                environment=environment,
+                max_states=max_states,
+                wait_arrivals=wait_arrivals,
+                progress=progress,
+                fast=fast,
+                one_core=one_core,
+                on_reference=on_reference,
+            )
+            proofs += found
+            markings, edges = explorer.size()
+            exploration = {
+                "states": markings,
+                "edges": edges,
+                "capped": explorer.capped,
+                "maxStates": max_states,
+            }
+            if settings.firings:
+                exploration["firingCaps"] = {
+                    name: {"limit": limit, "stopped": explorer.stopped.get(name, 0)}
+                    for name, limit in sorted(settings.firings.items())
+                }
+            if settings.starts != 1:
+                exploration["starts"] = settings.starts
+            if explorer.capped:
+                exploration["madeBy"] = explorer.made_by()
+                producers = sorted(
+                    finding.transition
+                    for finding in lint_net(net)
+                    if finding.rule == RULE_READ_ONLY_PRODUCER
+                )
+                if producers:
+                    exploration["readOnlyProducers"] = producers
     checks: list[RefinementCheck] = []
     if "refinement" in wanted and composition is not None:
         for refinement in composition.refinements:
@@ -468,7 +496,9 @@ def prove(
             "roles": model.roles.as_json(),
             "domains": {f.text(): d.as_json() for f, d in model.domains.items()},
             "unsupported": {k: list(v) for k, v in sorted(model.unsupported.items())},
-        },
+        }
+        if model is not None
+        else {},
         exploration=exploration,
         composition={
             "nets": {
@@ -481,15 +511,16 @@ def prove(
     if counterexamples is not None:
         if net_file is None:
             raise ValueError("writing counterexamples needs the net's file")
-        report = write_counterexamples(
-            report,
-            net,
-            firing,
-            Path(net_file),
-            Path(counterexamples),
-            instance=sorted(model.roles.instance),
-            final=sorted(model.roles.final),
-        )
+        if firing is not None:
+            report = write_counterexamples(
+                report,
+                net,
+                firing,
+                Path(net_file),
+                Path(counterexamples),
+                instance=sorted(firing.model.roles.instance),
+                final=sorted(firing.model.roles.final),
+            )
         report = _write_refinement_counterexamples(
             report, checks, Path(counterexamples)
         )
@@ -516,7 +547,9 @@ def _check_kept(net: Net, composition: Composed | None) -> None:
         raise ValueError(problems[0])
 
 
-def _check_environment_writes(model: NetModel, settings: ProofSettings) -> None:
+def _check_environment_writes(
+    kept: Collection[str], model: NetModel | None, settings: ProofSettings
+) -> None:
     """Nobody outside the net writes a kept record (ADR 0051), and the
     instance's starts are counted by ``starts``, not per place (ADR 0052)."""
     for key, bounds in (
@@ -524,12 +557,14 @@ def _check_environment_writes(model: NetModel, settings: ProofSettings) -> None:
         ("updates", settings.updates),
     ):
         for name in sorted(bounds):
-            if name in model.roles.kept:
+            if name in kept:
                 raise ValueError(
                     f"environment.{key} names ({name}), but ({name}) is a kept "
                     "record: it starts from its `starts as` value, and the "
                     "environment never writes it"
                 )
+    if model is None:
+        return
     for name in sorted(settings.injections):
         if name in model.roles.start:
             raise ValueError(
