@@ -6,6 +6,8 @@ import {dirname, join, relative, resolve, sep} from "node:path";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
 
+import {compile} from "../../../../tools/build-typescript-package.mjs";
+
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../../..");
 const repoPackages = resolve(packageRoot, "../..");
@@ -63,16 +65,6 @@ if (result.finalMarking.dst[0].data.done !== true) throw new Error("marking");
 console.log("ok");
 `;
 
-function typescriptCompiler(directory) {
-  const candidates = [
-    join(directory, "node_modules", ".bin", "tsc"),
-    join(repoRoot, "node_modules", ".bin", "tsc"),
-  ];
-  const found = candidates.find((candidate) => existsSync(candidate));
-  if (found === undefined) throw new Error("tsc is not installed");
-  return found;
-}
-
 function pack(directory, destination) {
   const stageRoot = mkdtempSync(join(tmpdir(), "velocitron-stage-"));
   const stage = join(stageRoot, relative(repoRoot, directory));
@@ -89,10 +81,7 @@ function pack(directory, destination) {
   if (existsSync(repoModules)) symlinkSync(repoModules, join(stageRoot, "node_modules"));
   const modules = join(directory, "node_modules");
   if (existsSync(modules)) symlinkSync(modules, join(stage, "node_modules"));
-  execFileSync(typescriptCompiler(directory), ["-p", "tsconfig.build.json"], {
-    cwd: stage,
-    stdio: "pipe",
-  });
+  compile(stage, {compilerDir: directory});
   const before = new Set(readdirSync(destination));
   execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", destination], {
     cwd: stage,

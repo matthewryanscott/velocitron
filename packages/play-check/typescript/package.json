@@ -38,10 +38,10 @@
     "url": "git+https://github.com/matthewryanscott/velocitron.git"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node ../../../tools/build-typescript-package.mjs",
     "prepare": "node prepare.mjs",
-    "test": "tsc -p tsconfig.build.json && node --test test/*.test.js",
-    "typecheck": "tsc -p tsconfig.build.json && tsc -p tsconfig.json --noEmit"
+    "test": "node ../../../tools/build-typescript-package.mjs && node --test test/*.test.js",
+    "typecheck": "node ../../../tools/build-typescript-package.mjs && tsc -p tsconfig.json --noEmit"
   },
   "sideEffects": false,
   "type": "module",

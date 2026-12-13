@@ -1,4 +1,3 @@
-import {spawnSync} from "node:child_process";
 import {existsSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {resolve} from "node:path";
@@ -17,17 +16,12 @@ if (gitInstall) {
   process.exit(0);
 }
 
+const {compile, hasBuiltEntry} = await import("../../../tools/build-typescript-package.mjs");
 const ready = [
-  "../../engine/typescript/dist/index.d.ts",
-  "../../cel/typescript/dist/index.d.ts",
-  "../../netbase/typescript/dist/index.d.ts",
-  "../../petrinet/typescript/dist/index.d.ts",
-].every((relative) => existsSync(fileURLToPath(new URL(relative, import.meta.url))));
+  "../../engine/typescript",
+  "../../cel/typescript",
+  "../../netbase/typescript",
+  "../../petrinet/typescript",
+].every((relative) => hasBuiltEntry(fileURLToPath(new URL(relative, import.meta.url))));
 if (!ready) process.exit(0);
-
-const tsc = fileURLToPath(new URL("./node_modules/typescript/bin/tsc", import.meta.url));
-const result = spawnSync(process.execPath, [tsc, "-p", "tsconfig.build.json"], {
-  cwd: packageDir,
-  stdio: "inherit",
-});
-process.exit(result.status ?? 1);
+process.exit(compile(packageDir, {allowFailure: true}));

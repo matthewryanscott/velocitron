@@ -18,8 +18,8 @@
       "import": "./index.js",
       "types": "./index.d.ts"
     },
-    "./package.json": "./package.json",
-    "./VelocitronPetriNet.g4": "./VelocitronPetriNet.g4"
+    "./VelocitronPetriNet.g4": "./VelocitronPetriNet.g4",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -39,9 +39,9 @@
     "url": "git+https://github.com/matthewryanscott/velocitron.git"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "prepare": "tsc -p tsconfig.build.json",
-    "test": "tsc -p tsconfig.build.json && node --test test/*.test.js",
+    "build": "node ../../../tools/build-typescript-package.mjs",
+    "prepare": "node ../../../tools/build-typescript-package.mjs",
+    "test": "node ../../../tools/build-typescript-package.mjs && node --test test/*.test.js",
     "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json --noEmit"
   },
   "sideEffects": false,
