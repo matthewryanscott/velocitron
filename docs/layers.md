@@ -94,8 +94,9 @@ re-exports them so registration checks the same digest the generator
 stamps. Generated modules import `velocitron_netbase`. `ReplayCursor`,
 `ReplayBase`, and `replay_run` live in `velocitron_replay`. The Python
 driver subclasses `velocitron_netbase.VelocitronNet` and calls `Engine.fire`.
-The TypeScript driver answers from the tape through `ReplayBase` and calls
-`Engine.fire` for a standalone net. It does not subclass `VelocitronNet`.
+The TypeScript driver calls `Engine.fire` through `ReplayBase` for untyped
+replay and for bound leaf and composition contracts. It uses netbase's
+contract preparation and does not subclass `VelocitronNet`.
 `journal` only folds records into a marking. `runtime` does not call
 `Engine.fire`. `replay` may import `cel`, `engine`, `journal`, `netbase`,
 and `petrinet`: it injects the default CEL adapter, reads journal record

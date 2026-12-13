@@ -333,6 +333,92 @@ function checkDigest(contract: AnyContract, net: Net): void {
 type Guard = (input: TokenBinding) => boolean;
 type Predicate = (token: Token) => boolean;
 
+/** Adapt a generated member guard to the merged net's input binding. */
+export function adaptCompositionGuard(
+  member: CompositionMember,
+  local: string,
+  transition: Transition,
+  handler: (input: TokenBinding) => boolean,
+): (input: TokenBinding) => boolean {
+  const input = inputPlaces(member, local, transition);
+  return (binding) => handler(translateInput(binding, input));
+}
+
+/** Return the registry ref for a predicate in one composition member. */
+export function compositionPredicateRef(alias: string, ref: string): string {
+  return JSON.stringify([alias, ref]);
+}
+
+function qualifyTransition(local: string, alias?: string): string {
+  return alias === undefined ? local : `${alias}.${local}`;
+}
+
+/** Check the source digest and prepare a private net copy for binding. */
+export function prepareContractNet(
+  contract: Contract<object> | CompositionContract<object>,
+  net: Net,
+): Net {
+  return prepareContractNetPlan(contract, net).net;
+}
+
+function prepareContractNetPlan(contract: AnyContract, net: Net) {
+  checkDigest(contract, net);
+  const stamped = structuredClone(net);
+  const transitions = new Map<string, Transition>();
+  for (const transition of stamped.transitions) transitions.set(transition.name, transition);
+
+  const synthesized = new Map<string, Synthesis>();
+  const predicateScopes = new Map<string, ReadonlyMap<string, string>>();
+  const addMember = (member: MemberBindings, alias?: string): void => {
+    let scope: Map<string, string> | undefined;
+    if (alias !== undefined) {
+      for (const ref of Object.values(member.predicateRefs)) {
+        (scope ??= new Map()).set(ref, compositionPredicateRef(alias, ref));
+      }
+      if (scope !== undefined) {
+        for (const local of Object.keys(member.fireRefs)) predicateScopes.set(qualifyTransition(local, alias), scope);
+        for (const local of Object.keys(member.guardRefs)) predicateScopes.set(qualifyTransition(local, alias), scope);
+      }
+    }
+    for (const local of member.handlerlessTransitions) {
+      const name = qualifyTransition(local, alias);
+      synthesized.set(name, "structural");
+      if (scope !== undefined) predicateScopes.set(name, scope);
+    }
+    for (const local of member.excludedTransitions ?? []) {
+      synthesized.set(qualifyTransition(local, alias), "excluded");
+    }
+  };
+
+  if ("members" in contract) {
+    for (const [alias, member] of Object.entries(contract.members)) addMember(member, alias);
+  } else {
+    addMember(contract);
+  }
+
+  for (const [name, kind] of synthesized) {
+    const transition = transitions.get(name)!;
+    Object.assign(transition, {handler: `${SYNTH_HANDLER}${name}`});
+    if (kind === "excluded") Reflect.deleteProperty(transition, "guard");
+  }
+  for (const arc of stamped.arcs) {
+    const ref = arc.consume?.predicate?.handler;
+    if (arc.consume === undefined || ref === undefined) continue;
+    const transition = arc.to.transition;
+    if (synthesized.get(transition) === "excluded") {
+      const {predicate: _, ...consume} = arc.consume;
+      Object.assign(arc, {consume});
+    } else {
+      const scoped = predicateScopes.get(transition)?.get(ref);
+      if (scoped !== undefined) {
+        const consume: ConsumePattern = {...arc.consume, predicate: {handler: scoped}};
+        Object.assign(arc, {consume});
+      }
+    }
+  }
+  return {net: stamped, transitions, synthesized};
+}
+
 function memberOptions(
   supplied: unknown,
   members: CompositionContract<object>["members"],
@@ -355,17 +441,13 @@ function prepareBinding<F>(
   supplied: unknown,
   runtime?: RuntimePlanOptions,
 ): BindPlan<F> {
-  checkDigest(contract, net);
+  const {net: stamped, transitions, synthesized} = prepareContractNetPlan(contract, net);
   if (runtime !== undefined && typeof runtime.defaultLane !== "string") {
     throw new TypeError("The defaultLane option must be a string.");
   }
-  const stamped = structuredClone(net);
   const registry = new HandlerRegistry();
   const fire: FireBinding<F>[] = [];
   const guard: [string, string, Guard][] = [];
-  const synthesized = new Map<string, Synthesis>();
-  const predicateScopes = new Map<string, ReadonlyMap<string, string>>();
-  const transitions = new Map(stamped.transitions.map((transition) => [transition.name, transition]));
   const addMember = (
     member: MemberBindings,
     handlers: unknown,
@@ -374,19 +456,12 @@ function prepareBinding<F>(
   ): void => {
     const memberHandlers = handlerMap(handlers);
     const specs = checkedSpecs(suppliedSpecs, member.fireRefs);
-    const qualify = (local: string) => composition === undefined ? local : `${composition.alias}.${local}`;
-    const localInputs = (local: string): InputPlaceMap | undefined => composition === undefined
-      ? undefined : inputPlaces(composition.member, local, transitions.get(qualify(local))!);
-    const predicateRefs = composition === undefined ? undefined : new Map<string, string>();
+    const alias = composition?.alias;
     for (const [, ref, handler] of checkedHandlers<Predicate>(memberHandlers, "predicate", member.predicateRefs)) {
       // A predicate handler receives no transition ID, so each member needs its own ref.
-      const registryRef = composition === undefined ? ref : JSON.stringify([composition.alias, ref]);
+      const registryRef = alias === undefined ? ref : compositionPredicateRef(alias, ref);
       registry.registerPredicate(registryRef, ({token}) => synchronousResult(handler(token), ref));
-      predicateRefs?.set(ref, registryRef);
     }
-    const setScope = (transition: string): void => {
-      if (predicateRefs !== undefined && predicateRefs.size !== 0) predicateScopes.set(transition, predicateRefs);
-    };
     let outputPlaces: CompositionMember["places"] | undefined;
     for (const [local, ref, handler] of checkedHandlers<F>(memberHandlers, "fire", member.fireRefs, runtime === undefined)) {
       let places: PlaceTranslation | undefined;
@@ -395,27 +470,23 @@ function prepareBinding<F>(
         const routes = declared !== undefined && Object.hasOwn(declared, local) ? declared[local] : undefined;
         places = {
           alias: composition.alias,
-          input: localInputs(local)!,
+          input: inputPlaces(composition.member, local, transitions.get(qualifyTransition(local, alias))!),
           output: outputPlaces ??= {...composition.member.places},
           outputRoutes: routes === undefined ? undefined
             : new Map(Object.entries(routes).map(([place, colors]) => [place, [...colors]] as const)),
         };
       }
       fire.push({ref, handler, places, spec: specs?.get(local)});
-      setScope(qualify(local));
     }
     for (const [local, ref, handler] of checkedHandlers<Guard>(memberHandlers, "guard", member.guardRefs)) {
-      const input = localInputs(local);
-      const transition = qualify(local);
-      guard.push([transition, ref, input === undefined ? handler : (binding) => handler(translateInput(binding, input))]);
-      setScope(transition);
+      const transition = qualifyTransition(local, alias);
+      guard.push([
+        transition,
+        ref,
+        composition === undefined ? handler
+          : adaptCompositionGuard(composition.member, local, transitions.get(transition)!, handler),
+      ]);
     }
-    for (const local of member.handlerlessTransitions) {
-      const transition = qualify(local);
-      synthesized.set(transition, "structural");
-      setScope(transition);
-    }
-    for (const local of member.excludedTransitions ?? []) synthesized.set(qualify(local), "excluded");
   };
   if ("members" in contract) {
     const handlers = memberOptions(supplied, contract.members, "handlers");
@@ -425,27 +496,6 @@ function prepareBinding<F>(
     }
   } else {
     addMember(contract, supplied, runtime?.specs);
-  }
-
-  for (const [name, kind] of synthesized) {
-    const transition = transitions.get(name)!;
-    Object.assign(transition, {handler: `${SYNTH_HANDLER}${name}`});
-    if (kind === "excluded") Reflect.deleteProperty(transition, "guard");
-  }
-  for (const arc of stamped.arcs) {
-    const ref = arc.consume?.predicate?.handler;
-    if (arc.consume === undefined || ref === undefined) continue;
-    const transition = arc.to.transition;
-    if (synthesized.get(transition) === "excluded") {
-      const {predicate: _, ...consume} = arc.consume;
-      Object.assign(arc, {consume});
-    } else {
-      const scoped = predicateScopes.get(transition)?.get(ref);
-      if (scoped !== undefined) {
-        const consume: ConsumePattern = {...arc.consume, predicate: {handler: scoped}};
-        Object.assign(arc, {consume});
-      }
-    }
   }
   registerGuards(registry, guard);
   return {net: stamped, registry, fire, synthesized};

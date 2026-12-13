@@ -1,7 +1,7 @@
 # `@velocitron/replay`
 
-Replay a recorded standalone run from a journal tape. The Python distribution
-name is `velocitron-replay` (import `velocitron_replay`).
+Replay a recorded leaf or composition run from a journal tape. The Python
+distribution is `velocitron-replay` (import `velocitron_replay`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -16,26 +16,34 @@ workloads.
 
 ## What this package does
 
-`ReplayCursor` snapshots journal records and tells trace, injection, firing,
-and net revision apart by their keys. `fromJournal` reads `records()`
-synchronously. An `IndexedDbJournal` that is not ready throws from that
-read, so await `ready()` or `openIndexedDbJournal()` first. After `close()`,
-the loaded rows are still readable. `ReplayBase` answers transition
-handlers, guards, and predicates from that tape. `replayRun` re-injects the
-recorded arrivals and fires through `@velocitron/engine`. Strict mode is the
-default: an order break raises `ReplayOrderError`, and a recorded net
-revision whose digest differs raises `ReplayNetMismatch` before the first
-step. Compare mode returns the first `Divergence` on `ReplayResult` and stops.
-A guard or predicate probe with no taped answer and no live function still
-raises `ReplayOrderError` in compare mode. The engine's predicate seam counts
-a thrown predicate as false, matching Python, so that raise is visible on
-`ReplayBase` and on a guard during `replayRun`.
+Use `bindReplay(contract, net, cursor, options?)` for a generated leaf
+contract. Use `bindCompositionReplay(contract, mergedNet, cursor, options?)`
+for a composition contract. Both return `ReplayResult` and work in Node and
+Deno. A stale contract throws `HashMismatch` from `@velocitron/netbase`.
+The binders prepare a private net copy and leave the supplied net unchanged.
 
-`ReplayBase` does not subclass `VelocitronNet`. Callers pass a
-`HandlerRegistry`. `replayRun` registers the tape handlers on it and stamps
-`velocitron:synth:<transition>` on handlerless transitions before the digest
-check, which is what Python registration records. TypeScript is supported
-for that standalone replay.
+Strict mode is the default. A tape order or probe mismatch throws
+`ReplayOrderError`. A recorded revision must match the prepared
+TypeScript net, with either scoped or raw composition predicate refs.
+Otherwise, strict mode throws `ReplayNetMismatch`. Compare mode returns
+the first firing or probe `Divergence` and reports a revision mismatch
+separately as `netMatches: false`. If there is no revision, `netMatches`
+is `null`.
+
+Use `live: {guard: {transition: handler}, predicate: {ref: handler}}`
+to override selected probes. For a composition, put the maps under the
+qualified leaf alias. Guards receive local place keys. Other probes and
+all transition outputs come from the tape.
+
+Create a fresh `ReplayCursor` for each run. `ReplayCursor.fromJournal`
+snapshots `records()` synchronously. For `IndexedDbJournal`, wait for
+`ready()` or `openIndexedDbJournal()` first. The same `DurableJournal`
+instance can be the snapshot source and `options.journal` only if you
+set `allowSameJournal: true`.
+
+For untyped replay, `replayRun` still accepts a `ReplayBase`, a
+`HandlerRegistry`, and a cursor. It stamps handlerless transitions and
+accepts the original ref-keyed `ReplayLive` interface.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/replay test` does that build. A git
@@ -93,11 +101,11 @@ npm, with a full 40-character commit:
 too, and npm installs the repository root (`velocitron-workspace`).
 
 ```typescript
-import {HandlerRegistry} from "@velocitron/engine";
-import {ReplayBase, ReplayCursor, replayRun} from "@velocitron/replay";
+import {ReplayCursor, bindReplay} from "@velocitron/replay";
+import {contract} from "./move.net.js";
 
 const cursor = ReplayCursor.fromJournal(journal);
-const result = replayRun(net, new ReplayBase(cursor), new HandlerRegistry(), cursor);
+const result = bindReplay(contract, net, cursor);
 ```
 
 ## License

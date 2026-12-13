@@ -108,6 +108,20 @@ export function open(path: string): SqliteDatabase {
   return openDatabase(path);
 }
 `);
+  writeFileSync(join(codegenDirectory, "replay-consumer.ts"), `
+import type {Marking, Net} from "@velocitron/engine";
+import {bindCompositionReplay, bindReplay, type ReplayCursor, type ReplayResult} from "@velocitron/replay";
+import {contract as move} from "./move.net.ts";
+import {contract as pair} from "./pair.net.ts";
+
+export function replayMove(net: Net, cursor: ReplayCursor, marking: Marking): ReplayResult {
+  return bindReplay(move, net, cursor, {marking});
+}
+
+export function replayPair(net: Net, cursor: ReplayCursor, marking: Marking): ReplayResult {
+  return bindCompositionReplay(pair, net, cursor, {marking});
+}
+`);
 
   const {imports: repoImports} = JSON.parse(readFileSync(config, "utf8"));
   const imports = Object.fromEntries(Object.entries(repoImports).filter(([, target]) => target.startsWith("npm:")));
@@ -134,7 +148,10 @@ export function open(path: string): SqliteDatabase {
     ["standalone", standaloneConfig, ["journal-consumer.ts"]],
   ]) {
     const result = new Deno.Command(Deno.execPath(), {
-      args: ["check", "--config", checkConfig, "--no-lock", "move.net.ts", "consumer.ts", ...extraFiles],
+      args: [
+        "check", "--config", checkConfig, "--no-lock",
+        "move.net.ts", "consumer.ts", "replay-consumer.ts", ...extraFiles,
+      ],
       cwd: codegenDirectory,
     }).outputSync();
     if (!result.success) {
@@ -174,6 +191,20 @@ export function open(path: string): SqliteDatabase {
   if (ACTOR !== "worker" || pairFiring.record.status !== "completed" ||
       pairFiring.marking["worker.dst"]?.[0]?.data.id !== 1) {
     throw new Error("composition binding");
+  }
+
+  const {replayMove, replayPair} = await import(
+    pathToFileURL(join(codegenDirectory, "replay-consumer.ts")).href
+  );
+  const leafReplay = replayMove(net, new ReplayCursor([{...fired.record}]), initial);
+  if (leafReplay.steps !== 1 || leafReplay.divergence !== null ||
+      leafReplay.finalMarking.dst?.[0]?.data.id !== 1) {
+    throw new Error("leaf replay binding");
+  }
+  const pairReplay = replayPair(pairNet, new ReplayCursor([{...pairFiring.record}]), {"worker.src": initial.src});
+  if (pairReplay.steps !== 1 || pairReplay.divergence !== null ||
+      pairReplay.finalMarking["worker.dst"]?.[0]?.data.id !== 1) {
+    throw new Error("composition replay binding");
   }
 
   const runtimeBinding = bindRuntime(contract, net, {

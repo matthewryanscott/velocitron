@@ -73,8 +73,9 @@ handler keys from that member map, not from the standalone leaf contract.
 The composition digest covers the merged net.
 
 `netDocument`, `canonicalNetJson`, and `netSha256` match the Python
-digest functions. `netSha256` is synchronous. Generated `Replay<Net>`
-and an external Effect package remain outside the TypeScript scope.
+digest functions. `netSha256` is synchronous. The same contracts work
+with [`@velocitron/replay`](../../replay/typescript/). Codegen does not
+emit replay classes. An optional external Effect adapter stays outside core.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/codegen test` does that build. A git

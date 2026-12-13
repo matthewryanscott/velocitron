@@ -6,6 +6,8 @@
  * A firing record has `firingId`. Anything else is a net revision.
  */
 
+import type {HandlerError} from "@velocitron/engine";
+
 import {ReplayOrderError, type Divergence} from "./result.js";
 
 export interface JournalSnapshot {
@@ -15,6 +17,11 @@ export interface JournalSnapshot {
 export interface TapeAnswer {
   readonly value: boolean;
   readonly sequence: number | null;
+}
+
+export interface IndexedTapeAnswer extends TapeAnswer {
+  readonly index: number;
+  readonly guardError?: HandlerError;
 }
 
 type RecordKind = "trace" | "injection" | "firing" | "net_revision";
@@ -91,18 +98,38 @@ export class ReplayCursor {
 
   /** The first `guard_checked` answer for this firing and ref, without advancing. */
   nextGuard(firingId: string, ref: string): TapeAnswer {
-    return requireTape(this.#scanTrace("guard_checked", firingId, ref), "guard_checked", firingId, ref, this);
+    const event = "guard_checked";
+    return requireTape(this.#readAnswer(this.#findTrace(event, firingId, ref)), event, firingId, ref, this);
   }
 
   /** The first `predicate_checked` answer for this firing and ref, without advancing. */
   nextPredicate(firingId: string, ref: string): TapeAnswer {
-    return requireTape(
-      this.#scanTrace("predicate_checked", firingId, ref),
-      "predicate_checked",
-      firingId,
-      ref,
-      this,
-    );
+    const event = "predicate_checked";
+    return requireTape(this.#readAnswer(this.#findTrace(event, firingId, ref)), event, firingId, ref, this);
+  }
+
+  /** Read one probe within the current firing window, without advancing the tape. */
+  nextReplayProbe(
+    event: "guard_checked" | "predicate_checked",
+    firingId: string,
+    ref: string,
+    from: number,
+    alternateRef?: string,
+  ): IndexedTapeAnswer | null {
+    const index = this.#findTrace(event, firingId, ref, from, alternateRef, true);
+    if (index === null) return null;
+    const record = this.#records[index]!;
+    let guardError: HandlerError | undefined;
+    const error = record.error;
+    if (event === "guard_checked" && record.result === null && error != null) {
+      if (typeof error === "object" && "type" in error && "message" in error &&
+        typeof error.type === "string" && typeof error.message === "string") {
+        guardError = {type: error.type, message: error.message};
+      } else {
+        guardError = {type: "Error", message: String(error)};
+      }
+    }
+    return {value: record.result === true, sequence: sequenceOf(record, index), index, guardError};
   }
 
   /**
@@ -156,18 +183,31 @@ export class ReplayCursor {
     return null;
   }
 
-  #scanTrace(event: string, firingId: string, ref: string): TapeAnswer | null {
-    for (let index = this.position; index < this.#records.length; index += 1) {
+  #findTrace(
+    event: string,
+    firingId: string,
+    ref: string,
+    from = this.position,
+    alternateRef?: string,
+    bounded = false,
+  ): number | null {
+    for (let index = from; index < this.#records.length; index += 1) {
       const record = this.#records[index]!;
-      if (kindOf(record) !== "trace") continue;
-      if (record.event === event && record.firingId === firingId && record.handler === ref) {
-        return {
-          value: record.result === true,
-          sequence: typeof record.sequence === "number" ? record.sequence : index,
-        };
-      }
+      const kind = kindOf(record);
+      if (bounded && (kind === "firing" || kind === "injection")) break;
+      if (kind !== "trace") continue;
+      if (
+        record.event === event && record.firingId === firingId &&
+        (record.handler === ref || (alternateRef !== undefined && record.handler === alternateRef))
+      ) return index;
     }
     return null;
+  }
+
+  #readAnswer(index: number | null): TapeAnswer | null {
+    if (index === null) return null;
+    const record = this.#records[index]!;
+    return {value: record.result === true, sequence: sequenceOf(record, index)};
   }
 }
 
