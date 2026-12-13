@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from velocitron_analysis import progress, prove
+from velocitron_analysis import ProofSettings, progress, prove
 from velocitron_analysis.progress import Progress, memory_in_use, progress_line
 from velocitron_cli import main
 from velocitron_petrinet import parse_petrinet_text
@@ -135,6 +135,23 @@ _GRID = (
 )
 
 
+def _grid_args(tmp_path: Path, max_states: int) -> list[str]:
+    net = tmp_path / "grid.petrinet"
+    net.write_text(_GRID, encoding="utf-8")
+    domains = tmp_path / "grid.domains.json5"
+    domains.write_text('{ instance: "job" }\n', encoding="utf-8")
+    return [
+        "prove",
+        str(net),
+        "--domains",
+        str(domains),
+        "--fact",
+        "soundness",
+        "--max-states",
+        str(max_states),
+    ]
+
+
 def test_the_prover_writes_progress_lines_to_the_error_stream_only(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -142,8 +159,7 @@ def test_the_prover_writes_progress_lines_to_the_error_stream_only(
 ):
     # given: a net that runs into its state cap, on a clock that moves
     # four seconds each time the prover reads it
-    net = tmp_path / "grid.petrinet"
-    net.write_text(_GRID, encoding="utf-8")
+    args = _grid_args(tmp_path, 10)
     clock = _Clock()
 
     def ticking() -> float:
@@ -152,7 +168,7 @@ def test_the_prover_writes_progress_lines_to_the_error_stream_only(
 
     monkeypatch.setattr(progress, "monotonic", ticking)
     # when:
-    main(["prove", str(net), "--fact", "soundness", "--max-states", "10", "--json"])
+    main([*args, "--json"])
     captured = capsys.readouterr()
     # then: the lines go to the error stream, and the report stays JSON
     lines = [line for line in captured.err.splitlines() if line.startswith("prove ")]
@@ -169,8 +185,7 @@ def test_the_fast_path_writes_the_progress_line_in_the_same_words(
     # given: the same net on the fast path, with room for the kernel to
     #   expand a few thousand markings, on a clock that moves four seconds
     #   each time it is read
-    net = tmp_path / "grid.petrinet"
-    net.write_text(_GRID, encoding="utf-8")
+    args = _grid_args(tmp_path, 3000)
     clock = _Clock()
 
     def ticking() -> float:
@@ -179,10 +194,7 @@ def test_the_fast_path_writes_the_progress_line_in_the_same_words(
 
     monkeypatch.setattr(progress, "monotonic", ticking)
     # when:
-    main(
-        ["prove", str(net), "--fact", "soundness", "--max-states", "3000"]
-        + ["--json", "--fast"]
-    )
+    main([*args, "--json", "--fast"])
     captured = capsys.readouterr()
     # then: the kernel's lines are the reference's, figures and all, on the
     #   error stream
@@ -201,10 +213,9 @@ def test_a_short_proof_writes_no_progress_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
     # given: a net the prover explores in well under ten seconds
-    net = tmp_path / "grid.petrinet"
-    net.write_text(_GRID, encoding="utf-8")
+    args = _grid_args(tmp_path, 10)
     # when:
-    main(["prove", str(net), "--fact", "soundness", "--max-states", "10"])
+    main(args)
     # then:
     assert "prove grid:" not in capsys.readouterr().err
 
@@ -239,7 +250,12 @@ def test_a_capped_run_says_which_steps_and_places_made_its_markings():
     # given: a net whose markings grow in two places until the state cap
     net = parse_petrinet_text(_GRID)
     # when:
-    report = prove(net, facts=["soundness"], max_states=10)
+    report = prove(
+        net,
+        facts=["soundness"],
+        settings=ProofSettings(instance_color="job"),
+        max_states=10,
+    )
     # then: the exploration names the steps that first reached the markings
     # and the places that multiply them
     assert report.exploration is not None
@@ -265,13 +281,9 @@ def test_the_json_report_of_a_capped_run_carries_what_made_its_markings(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], path: str
 ):
     # given: the net, proved on either path
-    net = tmp_path / "grid.petrinet"
-    net.write_text(_GRID, encoding="utf-8")
+    args = _grid_args(tmp_path, 10)
     # when:
-    main(
-        ["prove", str(net), "--fact", "soundness", "--max-states", "10", "--json"]
-        + [path]
-    )
+    main([*args, "--json", path])
     # then: both paths say the same, in the same words
     exploration = json.loads(capsys.readouterr().out)["exploration"]
     assert exploration["capped"] is True

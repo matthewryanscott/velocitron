@@ -78,10 +78,12 @@ A domains file still wins over the net, to try a value set first.
   refined transition's input place to the output ports wired into its
   output place. Every token that enters must leave as exactly one token, on
   every path, leave nothing behind, and every transition must fire. Its
-  counterexamples play against the refining net's own file. A refined
-  transition that takes or gives more than one token is `UNKNOWN`. A proved
-  refinement plus a sound outer net give a sound composition when the
-  refined transition never runs twice at once.
+  counterexamples play against the refining net's own file. The check uses
+  the color of the refined transition's consume arc, even if the merged net
+  has an ambiguous instance color. A refined transition that takes or gives
+  more than one token is `UNKNOWN`. If the refinement is proved and the
+  outer net is sound, the composition is sound when the refined transition
+  never runs twice at once.
 
 On a composition, every name is `alias.name` (`lifecycle.gate.pending`
 inside a used composition), and the places the wires fuse are closed:
@@ -98,9 +100,11 @@ differences.
 
 - **Roles.** Open places are written by the environment: a place no arc
   produces into, a `fusion` place the net reads, a timer clock, and an input
-  port of the instance color, but never a kept place. The instance color is the one most other places
-  take. Final places are sinks of that color or output ports. A sink of
-  another color (signals) is a side output.
+  port of the instance color, but never a kept place. The prover counts
+  places that accept each color before it opens input ports of the instance
+  color. It skips places that are already open or kept. The color with the
+  highest count wins unless it ties. Final places are sinks of the instance
+  color or output ports. A sink of another color is a side output.
 - **Environment.** Each open place gets one token once; the start places
   together get one. A fact the net only reads may be replaced once. The
   environment owes nothing: a net that waits for a fact to *change* is
@@ -168,22 +172,25 @@ differences.
 }
 ```
 
+Set `instance` to choose the color for the net or merged composition instead
+of using the count.
+
 `starts` starts the instance more than once, each time with the same keys
 (default 1). Use it when a step needs what an earlier start left in a kept
 record, such as an alarm on a repeat job for the same account. A later start
 may arrive at any time, also while an earlier one is still running. The
 check finishes only when every start has reached a final marking: it needs
-one final marking per start at once, counted per place. Every soundness fact
-says `assumes: the instance starts 2 times, with the same keys each time`, a
-refutation too, and a `starts:` line follows the exploration. Do not list a
-start place in `injections`: that is an error that points to `starts`.
+one final marking per start at once, counted per place. The report adds
+`assumes: the instance starts 2 times, with the same keys each time` to each
+soundness fact it checks, including refutations. A `starts:` line follows
+the exploration. Do not list a start place in `injections`.
 
 `firings` caps how often a transition fires on any path, by its merged
 name (`lifecycle.start.redeliver`). Use it for a loop with no fixed end,
 such as "deliver again until a person stops": the prover explores that many
-turns instead of running into the state cap. The report lists each cap: an
-`assumes:` line under every fact that is not refuted, and a `firing cap:`
-line after the exploration. A refutation is still real. A result under a cap
+turns instead of running into the state cap. After exploration, the report
+lists each cap in the facts it checked and did not refute. A `firing cap:`
+line follows the exploration. A refutation is still real. A result under a cap
 is bounded: "no dead transitions" says `UNKNOWN` when a cap stopped a
 transition and something never fired, and "option to complete" says
 `UNKNOWN` when some markings complete only past the cap.
@@ -195,6 +202,16 @@ transition and something never fired, and "option to complete" says
 runs), the net has no final place (name one with `final`), or a field
 is used in a CEL shape the domains do not cover (arithmetic, string
 functions, `has()`).
+
+If two or more colors share the highest positive count, the report gives
+this reason with the tied names in name order:
+`instance color is ambiguous: coin, packet, signal tie; name "instance" in the domains file`.
+Set `instance` in the domains file to resolve the tie. Until then, the
+prover reports one `UNKNOWN` fact per requested group: `choice coverage`,
+`place invariants`, or `soundness`. It builds no model for the net and
+does not explore it.
+The JSON report has `"model": {}` and no top-level `exploration`.
+Requested refinement checks still run.
 
 A timer may compare the clock with a sum: `clock.now >= idle.since +
 idle.wait`, or `clock.now - idle.since >= idle.wait`. When `since` is copied

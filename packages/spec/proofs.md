@@ -80,9 +80,13 @@ The prover gives each place one role for one lifecycle instance.
   sink, a final place or an instance place. The rules below that name these
   roles leave it out. A `final` fact or domains file that names it, and a
   domains file whose `injections` or `updates` name it, are errors.
-- The **instance color** is the color that the most places that are neither
-  open nor kept accept (the first declared, on a tie), unless the domains
-  file names it.
+- The **instance color** is the color the domains file names with `instance`.
+  Otherwise, the prover counts the places that accept each color, excluding
+  places that are open or kept at that point. It counts before it opens
+  input ports based on the instance color. The color with the highest count
+  wins if it is the only one at that count. If there are no counts, the
+  prover uses the first color in name order that any place accepts, or
+  `token` if no place accepts a color.
 - **Start** places are the open places where the instance arrives: an open
   place that takes the instance color, or an open place that no arc produces
   into and whose consumer makes the instance color without taking it.
@@ -100,6 +104,17 @@ The prover gives each place one role for one lifecycle instance.
   final markings, whatever reads them.
 - **Instance places** are all places that are not open, not sinks and not
   final.
+
+If two or more colors share the highest positive count, the instance color
+is ambiguous. The reason lists the tied color names in name order, for example:
+`instance color is ambiguous: coin, packet, signal tie; name "instance" in the domains file`.
+Set `instance` in the domains file to resolve the tie.
+
+The prover reports one `unknown` fact for each requested group affected by
+the tie: `choice coverage`, `place invariants`, and `soundness`. It builds
+no model for the net and does not explore it. The JSON report has
+`"model": {}` and no top-level `exploration`. Refinement checks still run
+when requested.
 
 ### Kept records
 
@@ -412,8 +427,8 @@ facts read the caps this way
 - No dead transitions is `unknown`, not `refuted`, when a cap stopped a
   transition and some transition never fired.
 
-Every soundness and refinement fact that is not refuted lists each cap in
-`assumptions`.
+After exploration, each soundness or refinement fact that is not refuted
+lists its firing caps in `assumptions`.
 
 **Starts.** The domains file's `environment.starts` (a positive count,
 default 1) says how often the instance starts
@@ -435,12 +450,12 @@ the arrival. The three facts read "final marking" as a finished marking.
 Counting is per place, so a start that leaves tokens in two final markings
 counts twice.
 
-Every soundness fact lists the starts in `assumptions` when there is more
-than one (`the instance starts 2 times, with the same keys each time`), a
-refutation too: a later start adds behavior, and the refutation's path may
-need it. A refinement check ignores `starts`: the refining net's instance is
-the one token the refined transition takes. A domains file whose
-`injections` name a start place is an error.
+After exploration with more than one start, every soundness fact lists the
+starts in `assumptions` (`the instance starts 2 times, with the same keys
+each time`). This includes refutations, since a later start adds behavior
+that the counterexample may need. A refinement check ignores `starts`:
+the refining net's instance is the one token the refined transition takes.
+A domains file whose `injections` name a start place is an error.
 
 A fact is `unknown` when the state cap is hit (except a proper-completion
 refutation, whose path is concrete), when the net has no final place (option
@@ -515,7 +530,9 @@ For each refinement `refine X.[t] by Y`, the prover checks `Y` alone, with
 its own place names, as a workflow net for one token:
 
 - The **start** place is the input port of `Y` that the wires fuse with the
-  place `t` consumes from; the instance color is that arc's color.
+  place `t` consumes from. The instance color comes from that consume arc,
+  not from the merged model or the domains file's `instance` setting.
+  A tie in the merged model does not prevent this check.
 - The **final** places are the output ports of `Y` that the wires fuse with
   the place `t` produces into.
 - `Y`'s other open places are its environment, as above (the domains file's
@@ -737,9 +754,7 @@ statements keep author order.
 The prover picks each choice box's witness from its canonical case order.
 Report order does not change exploration or its selection of a soundness
 counterexample. Reordering declarations can still change which equally
-valid soundness counterexample the exploration finds. On a tie for the
-instance color, the prover still picks the first declared color. Changing
-that color can change a proof's verdict.
+valid soundness counterexample the exploration finds.
 
 ## The JSON report
 
@@ -763,7 +778,7 @@ Version 1:
     "domains": { "<color.path>": { "kind", "values", "source", "soundnessValues"?, "own"? } },
                                                     // source: derived | declared | override
     "unsupported": { "<transition>": ["<reason>", ...] }
-  },
+  } | {},                           // empty when the instance color is ambiguous
   "exploration"?: { "states", "edges", "capped", "maxStates",
                     "readOnlyProducers"?,    // when soundness ran; the list only when capped
                     "madeBy"?: MadeBy,       // only when capped
@@ -777,13 +792,14 @@ Fact = {
   "fact": "choice" | "invariant" | "soundness" | "refinement",
   "subject": "choice at (pending): [hold] | [skip]" | "place invariant 1"
            | "<declared name>" | "option to complete" | "proper completion"
-           | "no dead transitions" | "refinement lifecycle.[attempt] by attempt",
+           | "no dead transitions" | "refinement lifecycle.[attempt] by attempt"
+           | "choice coverage" | "place invariants" | "soundness",
   "status": "proved" | "refuted" | "unknown",
   "statement": "<the claim in plain English>",
   "reason"?: "<why unknown>",
   "assumptions"?: ["the instance starts 2 times, with the same keys each time",
                    "[t] fires at most 2 times on a path", ...],
-                   // starts on every soundness fact; firing caps not on a refutation
+                   // starts on soundness facts that use the model; firing caps not on a refutation
   "details"?: { ... },     // choice: place, color, transitions, cases, constituent?;
                            // invariant: weights, initial, open, colors, sharedKey?, arrivals?;
                            // refinement: net, transition, by, file, inputs, outputs,

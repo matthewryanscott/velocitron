@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,7 @@ from velocitron_engine import Token
 
 FIXTURES = Path(__file__).parent / "fixtures" / "prove"
 REPEAT = FIXTURES / "repeat-start.petrinet"
+REPEAT_SETTINGS = read_settings(REPEAT.with_suffix(".domains.json5"))
 TWO_STARTS = "the instance starts 2 times, with the same keys each time"
 
 
@@ -40,7 +42,7 @@ def test_a_step_that_needs_an_earlier_start_is_dead_with_one_start():
     # given: [repeat] needs the counter a first job set
     net = load_net(REPEAT)
     # when:
-    report = prove(net, facts=["soundness"])
+    report = prove(net, facts=["soundness"], settings=REPEAT_SETTINGS)
     # then:
     dead = _proof(report, "no dead transitions")
     assert dead.status == "refuted"
@@ -51,7 +53,9 @@ def test_a_second_start_reaches_the_step_and_every_fact_holds():
     # given:
     net = load_net(REPEAT)
     # when:
-    report = prove(net, facts=["soundness"], settings=ProofSettings(starts=2))
+    report = prove(
+        net, facts=["soundness"], settings=replace(REPEAT_SETTINGS, starts=2)
+    )
     # then:
     assert report.status == "proved"
     assert {p.subject: p.assumptions for p in report.proofs} == {
@@ -67,7 +71,9 @@ def test_the_check_stops_only_when_every_start_has_finished():
     # given:
     net = load_net(REPEAT)
     assert net.proofs is not None
-    model = NetModel(net, final=net.proofs.final)
+    model = NetModel(
+        net, final=net.proofs.final, instance_color=REPEAT_SETTINGS.instance_color
+    )
     # when:
     explorer = explore(net, model, environment=Environment(starts=2), max_states=100)
     # then: one job done is no end; the second start still comes
@@ -136,9 +142,12 @@ def test_a_declared_invariant_counts_every_start():
     net = load_net(REPEAT)
     total = Invariant({"jobs": 1, "done": 1}, constant=2, name="jobs")
     # when:
-    one = prove(net, facts=["invariants"], invariants=[total])
+    one = prove(net, facts=["invariants"], invariants=[total], settings=REPEAT_SETTINGS)
     two = prove(
-        net, facts=["invariants"], invariants=[total], settings=ProofSettings(starts=2)
+        net,
+        facts=["invariants"],
+        invariants=[total],
+        settings=replace(REPEAT_SETTINGS, starts=2),
     )
     # then:
     assert _proof(one, "jobs").status == "refuted"
@@ -182,7 +191,11 @@ def test_injecting_into_a_start_place_is_an_error():
     net = load_net(REPEAT)
     # when / then:
     with pytest.raises(ValueError, match=r"set environment\.starts"):
-        prove(net, facts=["soundness"], settings=ProofSettings(injections={"jobs": 2}))
+        prove(
+            net,
+            facts=["soundness"],
+            settings=replace(REPEAT_SETTINGS, injections={"jobs": 2}),
+        )
 
 
 def test_the_report_states_the_starts(
@@ -190,7 +203,7 @@ def test_the_report_states_the_starts(
 ):
     # given:
     settings = tmp_path / "starts.json5"
-    settings.write_text("{environment: {starts: 2}}", encoding="utf-8")
+    settings.write_text('{instance: "job", environment: {starts: 2}}', encoding="utf-8")
     net = str(REPEAT)
     # when:
     main(["prove", net, "--fact", "soundness", "--domains", str(settings)])

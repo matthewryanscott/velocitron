@@ -87,6 +87,36 @@ def test_a_sound_block_proves_its_refinement():
     )
 
 
+def test_refinement_uses_the_consumed_color_even_when_instance_colors_tie(
+    tmp_path: Path,
+):
+    # given: audit ties job in both the merged net and the refining net
+    path = _shop(tmp_path)
+    for name in ("outer", "inner"):
+        constituent = tmp_path / f"{name}.petrinet"
+        constituent.write_text(
+            constituent.read_text(encoding="utf-8")
+            + "\n(audit_before) accepts [audit]\n(audit_after) accepts [audit]\n",
+            encoding="utf-8",
+        )
+    net, composed = load(path)
+
+    # when: the prover checks refinement on its own and with the other facts
+    refinement = prove(net, facts=["refinement"], composition=composed)
+    combined = prove(net, composition=composed)
+
+    # then: the merged net cannot choose a color, but the refinement uses job
+    assert combined.status == "unknown"
+    assert _proof(combined, "soundness").reason == (
+        "instance color is ambiguous: audit, job tie; "
+        'name "instance" in the domains file'
+    )
+    (proof,) = refinement.proofs
+    assert proof == _proof(combined, "refinement outer.[work] by inner")
+    assert proof.status == "proved"
+    assert proof.statement.startswith("Each job token that enters inner")
+
+
 def test_a_block_that_can_get_stuck_refutes_the_refinement_with_a_play(
     tmp_path: Path,
 ):

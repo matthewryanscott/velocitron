@@ -13,6 +13,7 @@ from velocitron_analysis import (
     ProofSettings,
     load,
     prove,
+    read_settings,
     soundness,
 )
 
@@ -65,6 +66,13 @@ def _with(tmp_path: Path, name: str, extra: str) -> Path:
     return target
 
 
+def _fixture_instance_settings(path: Path) -> ProofSettings | None:
+    domains = path.with_suffix(".domains.json5")
+    if domains.exists():
+        return ProofSettings(instance_color=read_settings(domains).instance_color)
+    return None
+
+
 def _fixtures(tmp_path: Path) -> list[Path]:
     return [
         *sorted(FIXTURES.glob("*.petrinet")),
@@ -80,9 +88,10 @@ def test_every_fixture_gets_the_same_verdicts_with_and_without_waiting(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
     for path in _fixtures(tmp_path):
+        settings = _fixture_instance_settings(path)
         # when:
-        waiting = _prove(monkeypatch, path, postpone=True)
-        eager = _prove(monkeypatch, path, postpone=False)
+        waiting = _prove(monkeypatch, path, postpone=True, settings=settings)
+        eager = _prove(monkeypatch, path, postpone=False, settings=settings)
         # then:
         assert _verdicts(waiting) == _verdicts(eager), path.name
         assert waiting.exploration is not None and eager.exploration is not None
@@ -140,14 +149,20 @@ def _always_started(*_: object) -> bool:
 
 
 def _prove_holding(
-    monkeypatch: pytest.MonkeyPatch, path: Path, *, hold: bool = True
+    monkeypatch: pytest.MonkeyPatch,
+    path: Path,
+    *,
+    hold: bool = True,
+    settings: ProofSettings | None = None,
 ) -> ProofReport:
     net, composition = load(path)
     with monkeypatch.context() as patch:
         if not hold:
             # The environment writes every place at any time.
             patch.setattr(soundness.Explorer, "_started", _always_started)
-        return prove(net, facts=["soundness"], composition=composition)
+        return prove(
+            net, facts=["soundness"], settings=settings, composition=composition
+        )
 
 
 def _statuses(report: ProofReport) -> list[tuple[str, str]]:
@@ -180,9 +195,10 @@ def test_every_fixture_gets_the_same_verdicts_as_without_holding_writes_back(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ):
     for path in _fixtures(tmp_path):
+        settings = _fixture_instance_settings(path)
         # when:
-        holding = _prove_holding(monkeypatch, path)
-        eager = _prove_holding(monkeypatch, path, hold=False)
+        holding = _prove_holding(monkeypatch, path, settings=settings)
+        eager = _prove_holding(monkeypatch, path, hold=False, settings=settings)
         # then:
         assert _statuses(holding) == _statuses(eager), path.name
         assert _dead(holding) == _dead(eager), path.name

@@ -224,9 +224,14 @@ def test_a_copy_into_a_side_output_does_not_keep_page_events_apart():
 def test_a_copy_a_step_reads_keeps_page_events_apart():
     # given: the same copy, and [log] tests whether the copied job runs
     path = FIXTURES / "side-copy-read.petrinet"
+    settings = _settings(path)
     # when:
-    grouped, grouped_report = _explore(path, wait_arrivals=False, group_tokens=True)
-    every, every_report = _explore(path, wait_arrivals=False, group_tokens=False)
+    grouped, grouped_report = _explore(
+        path, wait_arrivals=False, group_tokens=True, settings=settings
+    )
+    every, every_report = _explore(
+        path, wait_arrivals=False, group_tokens=False, settings=settings
+    )
     # then: every page event is tried, as with no classes
     assert _page_events(grouped) == EVERY_PAGE_EVENT
     assert len(grouped.states) == len(every.states)

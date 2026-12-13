@@ -1,5 +1,6 @@
 // A few clock values so the quiet-day alarm can come due, and so it can stay early.
 {
+  instance: "slip",
   domains: {
     "tick.now": [0, 86400],
     "slip.at": [0, 86400],

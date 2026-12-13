@@ -83,6 +83,7 @@ class Opaque:
 Node = Ref | Lit | Cmp | Call | Seq | MapLit | Opaque
 
 _CONVERSIONS = frozenset({"double", "int", "uint"})
+_REFERENCES = ("ident", "dot_ident", "member_dot", "member_index")
 
 _RELATIONS = {
     "relation_eq": "==",
@@ -155,7 +156,7 @@ def _node(tree: Any) -> Node:
             return Seq("not", (_node(children[1]),))
     if data == "literal":
         return _literal(children[0])
-    if data in ("ident", "member_dot", "member_index"):
+    if data in _REFERENCES:
         ref = _ref(tree)
         if ref is not None:
             return ref
@@ -255,7 +256,7 @@ def _ref(tree: Any) -> Ref | None:
     while True:
         data = tree.data
         children = _children(tree)
-        if data == "ident":
+        if data in ("ident", "dot_ident"):
             path.reverse()
             return Ref(str(children[0]), tuple(path))
         if data == "member_dot":
@@ -294,7 +295,7 @@ def _refs_in(tree: Any) -> list[Ref]:
     """
     found: list[Ref] = []
     for node in tree.iter_subtrees_topdown():
-        if node.data in ("ident", "member_dot", "member_index"):
+        if node.data in _REFERENCES:
             ref = _ref(node)
             if ref is not None:
                 found.append(ref)

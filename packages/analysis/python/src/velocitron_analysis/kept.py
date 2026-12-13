@@ -19,13 +19,16 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from velocitron_cel import CelEvalError, get_default_adapter
-from velocitron_engine import Net, Share
+from velocitron_engine import Net, Share, Token, domain_violation
 
 from . import celscan
 from .celscan import Lit, MapLit
+
+if TYPE_CHECKING:
+    from .analysis import CelScan
 
 INSTANCE = "instance"
 """The one name a start expression may read: the instance token's data."""
@@ -112,6 +115,16 @@ def build_start(
     return cast(dict[str, Any], value)
 
 
+def start_token(
+    net: Net, record: KeptRecord, instance: Mapping[str, Any] | None
+) -> Token:
+    token = Token(record.color, build_start(record, instance))
+    violation = domain_violation(net, record.place, token)
+    if violation is not None:
+        raise ValueError(f"the start of ({record.place}) breaks a domain: {violation}")
+    return token
+
+
 def _json_text(data: Mapping[str, Any] | None) -> str:
     return json.dumps(dict(data or {}), sort_keys=True, ensure_ascii=False)
 
@@ -134,12 +147,12 @@ def kept_problems(net: Net) -> list[tuple[str, str]]:
     Run it on a net as written, not on a merged net: the merge marks every
     fused place ``fusion``.
     """
-    from .analysis import NetModel
+    from .analysis import CelScan
 
     problems: list[tuple[str, str]] = []
     records = _record_columns(net)
     initial = net.initial_marking
-    model: NetModel | None = None
+    scan: CelScan | None = None
     for place in net.places:
         if "kept" not in (place.annotations or {}):
             continue
@@ -198,13 +211,13 @@ def kept_problems(net: Net) -> list[tuple[str, str]]:
                 )
             )
         record = KeptRecord(name, place.accepts[0], *shape)
-        if model is None:
-            model = NetModel(net)
-        problems += [(name, text) for text in _start_problems(net, model, record)]
+        if scan is None:
+            scan = CelScan(net)
+        problems += [(name, text) for text in _start_problems(net, scan, record)]
     return problems
 
 
-def _start_problems(net: Net, model: Any, record: KeptRecord) -> list[str]:
+def _start_problems(net: Net, scan: CelScan, record: KeptRecord) -> list[str]:
     """Why the start expression does not fit the record's color."""
     name = record.place
     try:
@@ -248,7 +261,7 @@ def _start_problems(net: Net, model: Any, record: KeptRecord) -> list[str]:
                 f"the start of ({name}) sets '{rest}' to {given.value!r}, outside "
                 f"domain {key}"
             )
-    read = sorted({path[0] for path in model.tested(name, record.color)})
+    read = sorted({path[0] for path in scan.tested(name, record.color)})
     for field_name in read:
         if field_name not in values:
             problems.append(
