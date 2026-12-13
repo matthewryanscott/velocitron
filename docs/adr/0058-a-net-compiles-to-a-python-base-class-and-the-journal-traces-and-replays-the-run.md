@@ -633,6 +633,56 @@ end
 - The caller re-injects from the journal. Rejected: every consumer writes
   the same loop, and a slip shows up as an order error one firing later.
 
+### Amendment: Slice 4 TypeScript contract-bound replay
+
+`@velocitron/replay` exports `bindReplay(contract, net, cursor, options?)`
+and `bindCompositionReplay(contract, mergedNet, cursor, options?)`.
+Both return `ReplayResult` and work in Node and Deno. The existing
+`replayRun` and its ref-keyed `ReplayLive` interface stay available.
+The generated `.net.ts` contract already has the digest, handler types,
+and member maps. It needs no new export or generated replay class.
+An optional external Effect adapter package stays outside core.
+
+The binders check `sourceSha256` against the unstamped net and throw
+`HashMismatch` if it differs. They use the same private net preparation
+as the Engine and Runtime binders. One `ReplayBase` serves all transitions
+from the caller's one cursor, including interleaved firings in nested
+compositions. Recorded output tokens already use merged place names.
+
+TypeScript registration scopes composition predicate refs as
+`JSON.stringify([alias, ref])`. Replay accepts that ref or the raw Python
+ref for the same qualified firing ID. A matching revision selects the ref
+format. Without a match, replay rejects ambiguous refs.
+Supply optional live overrides under `live.guard` and `live.predicate`.
+Use transition names for guards and raw refs for predicates. For a
+composition, put these maps under the qualified leaf alias. Guards receive
+local place keys. Omitted overrides use the tape. Transition handlers never
+run live.
+Replay reads separate answers for successive probes of the same ref.
+Firing reuses the answers that replay checked during enablement.
+Strict replay requires a trace for each probe it needs. Python does not
+trace named predicates on uncorrelated inhibit arcs. A Python tape cannot
+replay strictly if replay needs one of those missing answers.
+
+Actor-scoped replay checks the whole source net. The private copy has
+synthesized refs and omits handler guards and predicates for excluded
+transitions, as in the other TypeScript binders. Replay reads an excluded
+transition's recorded result, including a recorded `NotThisActor` failure.
+Replay accepts the digest of the prepared TypeScript net or of the same
+net with raw composition predicate refs. The latter is the revision
+Python registration writes when the rest of the prepared net matches.
+If Python retains actor-excluded handlers or conditions that TypeScript
+replaces, the revision does not match. Accepting it could replay a
+different binding and consume the wrong token.
+
+Strict mode throws `ReplayNetMismatch` on a revision mismatch and
+`ReplayOrderError` on an order or probe mismatch. Compare mode reports a
+revision mismatch as `netMatches: false` and can continue. It stops at the
+first firing or probe divergence. Without a recorded revision,
+`netMatches` is `null`. As in Python, the same `DurableJournal` instance
+needs `allowSameJournal: true` to serve as both snapshot source and sink.
+Detached snapshots can use the same journal without that flag.
+
 ## Consequences
 
 - A missing transition handler, guard, or predicate method is a `TypeError`

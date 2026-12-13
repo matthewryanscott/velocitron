@@ -16,6 +16,14 @@
  */
 
 export {ReplayBase, type ReplayLive} from "./base.js";
+export {
+  bindCompositionReplay,
+  bindReplay,
+  type BindCompositionReplayOptions,
+  type BindReplayOptions,
+  type CompositionReplayLiveOverrides,
+  type ReplayLiveOverrides,
+} from "./binding.js";
 export {ReplayCursor, type JournalSnapshot, type TapeAnswer} from "./cursor.js";
 export {
   Divergence,

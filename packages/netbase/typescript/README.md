@@ -63,6 +63,10 @@ Within each alias, use the same keys and local place names as in a leaf.
 Do not supply handlers for refined transitions. The binders check the
 merged net's digest and leave the original net unchanged.
 
+For journal replay, pass the same contract and net to
+[`@velocitron/replay`](../../replay/typescript/). The replay binders use
+the same digest check and private net preparation.
+
 This package re-exports `SYNTH_HANDLER`, `netDocument`, `canonicalNetJson`,
 and `netSha256` from `@velocitron/codegen`. `VelocitronNet` and
 `Registration` raise `NetbaseUnavailableError` in TypeScript.

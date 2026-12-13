@@ -7,7 +7,16 @@ export {
   netSha256,
 } from "@velocitron/codegen";
 
-export {bindCompositionEngine, bindCompositionRuntime, bindEngine, bindRuntime, HashMismatch} from "./binding.js";
+export {
+  adaptCompositionGuard,
+  bindCompositionEngine,
+  bindCompositionRuntime,
+  bindEngine,
+  bindRuntime,
+  compositionPredicateRef,
+  HashMismatch,
+  prepareContractNet,
+} from "./binding.js";
 export type {
   CompositionContract,
   CompositionMember,
