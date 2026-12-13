@@ -5,14 +5,19 @@ import {
   SYNTH_HANDLER,
   VelocitronNet,
   canonicalNetJson,
+  bindCompositionEngine,
+  bindCompositionRuntime,
   bindEngine,
   bindRuntime,
   netDocument,
   netSha256,
+  type CompositionContract,
   type Contract,
+  type ExactCompositionHandlers,
   type ExactHandlers,
   type NetbaseUnavailableError,
   type Registration,
+  type RuntimeCompositionHandlers,
   type RuntimeHandlers,
 } from "./dist/index.js";
 
@@ -158,3 +163,57 @@ bindRuntime(contract, net, {defaultLane: "main", handlers, specs: {go: {handler:
 bindRuntime(guarded, net, {defaultLane: "main", handlers: {...guardedHandlers, guard: {go: async () => true}}});
 // @ts-expect-error a predicate must return a boolean synchronously
 bindRuntime(guarded, net, {defaultLane: "main", handlers: {...guardedHandlers, predicate: {ready: async () => true}}});
+
+type CompositionHandlers = {
+  readonly "warehouse.loader": GuardedHandlers;
+  readonly exit?: {readonly fire?: never; readonly predicate?: never};
+};
+declare const composition: CompositionContract<CompositionHandlers>;
+declare const structuralComposition: CompositionContract<Pick<CompositionHandlers, "exit">>;
+declare function defineCompositionHandlers<const H extends CompositionHandlers>(
+  handlers: H & ExactCompositionHandlers<CompositionHandlers, H>,
+): H;
+const compositionHandlers = defineCompositionHandlers({"warehouse.loader": {
+  fire: handlers.fire, guard: guardedHandlers.guard, predicate: guardedHandlers.predicate,
+}});
+bindCompositionEngine(composition, net, {handlers: compositionHandlers});
+bindCompositionEngine(structuralComposition, net);
+
+// @ts-expect-error required member handlers cannot be omitted
+bindCompositionEngine(composition, net);
+const extraAlias = {...compositionHandlers, warehouse: compositionHandlers["warehouse.loader"]};
+// @ts-expect-error member aliases are exact, even in a variable
+bindCompositionEngine(composition, net, {handlers: extraAlias});
+const extraMemberFire = {"warehouse.loader": {...compositionHandlers["warehouse.loader"], fire: extra.fire}};
+// @ts-expect-error member handler keys are exact, even in a variable
+defineCompositionHandlers(extraMemberFire);
+// @ts-expect-error binding cannot add a nested handler key in a variable
+bindCompositionEngine(composition, net, {handlers: extraMemberFire});
+declare const memberUnion: (typeof compositionHandlers & {readonly exit: {}}) | typeof extraMemberFire;
+// @ts-expect-error a variant cannot add a nested handler key
+bindCompositionEngine(composition, net, {handlers: memberUnion});
+// @ts-expect-error an optional member cannot add fire handlers
+bindCompositionEngine(structuralComposition, net, {handlers: {exit: {fire: handlers.fire}}});
+
+const compositionRuntimeHandlers: RuntimeCompositionHandlers<CompositionHandlers> = {
+  "warehouse.loader": guardedHandlers,
+};
+bindCompositionRuntime(composition, net, {
+  defaultLane: "main",
+  handlers: compositionRuntimeHandlers,
+  specs: {"warehouse.loader": {go: {lane: "worker", scope: ({transitionId}) => transitionId}}},
+});
+bindCompositionRuntime(structuralComposition, net, {defaultLane: "main"});
+bindCompositionRuntime(composition, net, {defaultLane: "main", handlers: {
+  "warehouse.loader": {
+    ...compositionHandlers["warehouse.loader"],
+    fire: {go: async ({input}, {signal}) => {
+      signal.throwIfAborted();
+      return {output: input};
+    }},
+  },
+}});
+// @ts-expect-error a composition Runtime spec names a member followed by its local fire transition
+bindCompositionRuntime(composition, net, {defaultLane: "main", handlers: compositionRuntimeHandlers, specs: {"warehouse.loader": {other: {lane: "main"}}}});
+// @ts-expect-error a composition Runtime guard remains synchronous
+bindCompositionRuntime(composition, net, {defaultLane: "main", handlers: {"warehouse.loader": {...guardedHandlers, guard: {go: async () => true}}}});

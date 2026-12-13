@@ -8,7 +8,7 @@ The console commands, in two language packages:
 `main` is the `velocitron` dispatcher: validate, to-json, to-petrinet,
 explain, skill, check, prove, codegen, equiv, and play. `viz_main` is
 `velocitron-viz`. The TypeScript `velocitron-ts codegen` command emits
-typed handler-map contracts for synchronous leaf nets under Node and Deno.
+typed handler contracts for leaf nets and compositions under Node and Deno.
 
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language
@@ -26,7 +26,7 @@ unless `configure(skill_source=...)` overrides it.
 
 - `velocitron validate`, `to-json`, `check`, `play`, `prove`, and `codegen`
 - `velocitron-viz`, including document loading
-- `velocitron-ts codegen` for synchronous TypeScript leaf nets
+- `velocitron-ts codegen` for TypeScript leaf nets and compositions
 - `to-petrinet`, `explain`, and `equiv`, with the default hooks `main`
   installs
 - `skill`, from `velocitron_skill.skill_root`, or from a `skill_source`

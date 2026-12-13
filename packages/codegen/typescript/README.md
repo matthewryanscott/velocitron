@@ -1,7 +1,7 @@
 # `@velocitron/codegen`
 
-Generate TypeScript handler contracts for Velocitron leaf nets. The Python
-distribution is `velocitron-codegen` (import `velocitron_codegen`).
+Generate TypeScript handler contracts for Velocitron nets and compositions.
+The Python distribution is `velocitron-codegen` (import `velocitron_codegen`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -16,7 +16,7 @@ workloads.
 
 ## What this package does
 
-`generateModule(net, {source})` takes a parsed `Net` and returns
+`generateModule(net, {source, actor?})` takes a parsed `Net` and returns
 `{text, fileName, sha256}`. It does not parse source or write files.
 `fileName` is `<net-name>.net.ts`. It uses percent escapes for characters
 that are unsafe in file names, percent signs, and Windows device names.
@@ -36,7 +36,7 @@ with the colors of arcs that reference it. A section with no handlers
 is optional. See [`@velocitron/netbase`](../../netbase/typescript/) to
 bind the contract and parsed net.
 
-Each transition has `<Transition>In` and `<Transition>Out` types with token
+Each included transition has `<Transition>In` and `<Transition>Out` types with token
 arrays keyed by place. Inputs include consume and read arcs, not inhibitors.
 Return `[]` for an unused required output. A destination is optional when
 all its templates have literal or CEL fallbacks.
@@ -51,15 +51,35 @@ token of its color. Read and inhibit arcs do not count. Generation reports
 It also rejects shared fire refs and fire refs with the reserved
 `velocitron:synth:` prefix. Guard and predicate refs can be shared.
 
+With `actor`, the generator keeps unassigned transitions and transitions
+assigned to that actor. A transition's actor takes precedence over the net
+default. Excluded transitions add no handler keys and skip carry checks.
+The module exports `ACTOR` and `EXCLUDED_TRANSITIONS`, and records them
+as `contract.actor` and `contract.excludedTransitions`. The digest still
+covers the whole net.
+
+`generateComposition(input, {actor?, moduleSpecifier?})` takes a
+`LoadedComposition` tree. Each composition node contains its source path,
+the flattened result of `parseComposition`, and its direct members by alias.
+A leaf node contains its source path and parsed net. The result contains
+`root` and `modules`, including the root, nested compositions, and leaves.
+Each module adds `source` to the leaf result shape. The default imports
+assume the files share a directory. Use `moduleSpecifier(from, to)` for
+other layouts. The generator does not read or write files.
+
+Composition handler maps use qualified leaf aliases such as
+`lifecycle.checkout`. A refinement omits the replaced transition's
+handler keys from that member map, not from the standalone leaf contract.
+The composition digest covers the merged net.
+
 `netDocument`, `canonicalNetJson`, and `netSha256` match the Python
-digest functions. `netSha256` is synchronous. `generateComposition`
-raises `CodegenUnavailableError`. Actor-specific generation, composition
-modules, and generated `Replay<Net>` are outside the TypeScript scope.
+digest functions. `netSha256` is synchronous. Generated `Replay<Net>`
+and an external Effect package remain outside the TypeScript scope.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be
 imported. `pnpm --filter @velocitron/codegen test` does that build. A git
 install runs the `prepare` script, which compiles this package and vendors
-`@velocitron/engine` and `@velocitron/viz`.
+the local packages it imports.
 
 `python3 tools/codegen_package.py check` fails if the umbrella grows a
 generator back.

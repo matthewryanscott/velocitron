@@ -7,8 +7,16 @@ export {
   netSha256,
 } from "@velocitron/codegen";
 
-export {bindEngine, bindRuntime, HashMismatch} from "./binding.js";
-export type {Contract, ExactHandlers, RuntimeHandlers} from "./binding.js";
+export {bindCompositionEngine, bindCompositionRuntime, bindEngine, bindRuntime, HashMismatch} from "./binding.js";
+export type {
+  CompositionContract,
+  CompositionMember,
+  Contract,
+  ExactCompositionHandlers,
+  ExactHandlers,
+  RuntimeCompositionHandlers,
+  RuntimeHandlers,
+} from "./binding.js";
 
 export class NetbaseUnavailableError extends Error {
   constructor() {

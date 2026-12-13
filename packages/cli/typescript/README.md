@@ -1,6 +1,6 @@
 # `@velocitron/cli`
 
-Generate a TypeScript module from a `.petrinet` leaf net.
+Generate TypeScript modules from a `.petrinet` net or composition.
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -20,17 +20,20 @@ Run the installed command with Node:
 ```sh
 velocitron-ts codegen path/to/input.petrinet
 velocitron-ts codegen path/to/input.petrinet --out path/to/custom.net.ts
+velocitron-ts codegen path/to/composition.petrinet --actor "circulation desk"
 velocitron-ts codegen path/to/input.petrinet --check
 ```
 
 By default, the command writes `<net.name>.net.ts` next to the input file.
 The command escapes characters that are not portable in file names.
 For example, the net name `../outside` gives `..%2Foutside.net.ts`.
-Use `--out` to give the full output file path.
-The generated module records the input path as `SOURCE`.
-`--check` compares the exact bytes and writes nothing. It exits with status
-`1` if the generated file is missing or differs.
-The command accepts one leaf net, not a composition.
+Use `--out` to give the root output path. Referenced composition and leaf
+modules still go beside their own source files.
+Use `--actor <name>` to omit handler keys for other actors in all modules.
+The generated modules record their input paths as `SOURCE`.
+`--check` compares the exact bytes of all outputs and writes nothing.
+It exits with status `1` if any generated file is missing or differs.
+There is no `--async` flag.
 Save the source as UTF-8 without a byte order mark.
 
 To run the built command from the repository with Deno:

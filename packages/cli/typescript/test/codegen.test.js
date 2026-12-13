@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync} from "node:fs";
+import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {describe, it} from "node:test";
 import {fileURLToPath} from "node:url";
 
 const executable = fileURLToPath(new URL("../dist/bin.js", import.meta.url));
+const libraryHolds = new URL("../../../../implementations/python/tests/fixtures/codegen/library_holds/", import.meta.url);
 const source = `net coin_deposit "Coin deposit"
 
 (coin_slot) -coin-> [accept_coin] -coin-> (cash_box)
@@ -20,6 +21,12 @@ function fixture(t) {
   writeFileSync(join(cwd, input), source);
   const run = (...args) => spawnSync(process.execPath, [executable, ...args], {cwd, encoding: "utf8"});
   return {cwd, input, run};
+}
+
+function libraryFixture(t) {
+  const {cwd, run} = fixture(t);
+  cpSync(libraryHolds, join(cwd, "nets", "library"), {recursive: true});
+  return {cwd, run, input: "nets/library/library-holds.petrinet"};
 }
 
 describe("velocitron-ts", () => {
@@ -120,15 +127,132 @@ describe("velocitron-ts", () => {
     assert.equal(statSync(output).mtimeMs, timestamp.getTime());
   });
 
-  it("rejects compositions without loading their references or writing output", (t) => {
-    // given: a valid composition that references a missing file
+  it("moves only the root module and rebases its type imports for nested leaves", (t) => {
+    const {cwd, input, run} = libraryFixture(t);
+    mkdirSync(join(cwd, "generated"));
+    const result = run("codegen", input, "--out", "generated/library.ts");
+    assert.equal(result.status, 0, result.stderr);
+
+    const root = readFileSync(join(cwd, "generated/library.ts"), "utf8");
+    assert.match(root, /\bSOURCE\s*=\s*"nets\/library\/library-holds\.petrinet"/);
+    assert.match(root, /import type .* from "\.\.\/nets\/library\/desk\/loan_checkout\.net\.ts";/);
+    assert.match(root, /"lifecycle\.checkout"/);
+    assert.doesNotMatch(root, /"borrow@checkout"/);
+    assert.equal(existsSync(join(cwd, "nets/library/library_holds.net.ts")), false);
+    const inner = readFileSync(join(cwd, "nets/library/hold_lifecycle.net.ts"), "utf8");
+    assert.match(inner, /import type .* from "\.\/desk\/loan_checkout\.net\.ts";/);
+    assert.match(inner, /"borrow@checkout"/);
+    const checkout = readFileSync(join(cwd, "nets/library/desk/loan_checkout.net.ts"), "utf8");
+    assert.match(checkout, /\bSOURCE\s*=\s*"nets\/library\/desk\/checkout\.petrinet"/);
+    assert.match(checkout, /"borrow@checkout"/);
+
+    const check = run("codegen", input, "--out", "generated/library.ts", "--check");
+    assert.equal(check.status, 0, check.stderr);
+  });
+
+  it("checks the root and all members without writing stale or missing output", (t) => {
+    const {cwd, input, run} = libraryFixture(t);
+    const result = run("codegen", input);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(existsSync(join(cwd, "nets/library/library_holds.net.ts")), true);
+
+    const check = () => run("codegen", input, "--check");
+    const current = check();
+    assert.equal(current.status, 0, current.stderr);
+    const missing = join("nets", "library", "hold_lifecycle.net.ts");
+    const outdated = join("nets", "library", "desk", "loan_checkout.net.ts");
+    rmSync(join(cwd, missing));
+    const stale = Buffer.from(readFileSync(join(cwd, outdated), "utf8").replaceAll("\n", "\r\n"));
+    writeFileSync(join(cwd, outdated), stale);
+
+    const drift = check();
+    assert.equal(drift.status, 1);
+    assert.ok(drift.stderr.includes(`Generated file is missing: ${missing}`), drift.stderr);
+    assert.ok(drift.stderr.includes(`Generated file is out of date: ${outdated}`), drift.stderr);
+    assert.equal(existsSync(join(cwd, missing)), false);
+    assert.deepEqual(readFileSync(join(cwd, outdated)), stale);
+  });
+
+  it("uses the selected actor in the branch policy", (t) => {
+    const {cwd, run} = libraryFixture(t);
+    const input = "nets/library/branch-policy.petrinet";
+    const result = run("codegen", input, "--actor", "circulation desk");
+    assert.equal(result.status, 0, result.stderr);
+
+    const module = readFileSync(join(cwd, "nets/library/branch_policy.net.ts"), "utf8");
+    assert.match(module, /\bACTOR\s*=\s*"circulation desk"/);
+    assert.match(module, /\bhandlerlessTransitions:\s*\["quiet_for_a_day"\]/);
+    const excluded = module.match(/\bEXCLUDED_TRANSITIONS\s*=\s*\[([^\]]*)\]/)?.[1];
+    assert.ok(excluded);
+    assert.match(excluded, /"annex_lends"/);
+    assert.match(excluded, /"survey_copies"/);
+    assert.doesNotMatch(excluded, /"quiet_for_a_day"/);
+
+    const check = run("codegen", input, "--actor", "circulation desk", "--check");
+    assert.equal(check.status, 0, check.stderr);
+  });
+
+  it("passes the actor to a composition and its member modules", (t) => {
+    const {cwd, run} = libraryFixture(t);
+    const input = join("nets", "library", "local-policy.petrinet");
+    writeFileSync(join(cwd, input), 'composition local_policy\n\nuse "branch-policy.petrinet" as branch\n');
+    const result = run("codegen", input, "--actor", "circulation desk");
+    assert.equal(result.status, 0, result.stderr);
+
+    const root = readFileSync(join(cwd, "nets/library/local_policy.net.ts"), "utf8");
+    assert.match(root, /\bACTOR\s*=\s*"circulation desk"/);
+    assert.match(root, /\bexcludedTransitions:\s*\[[^\]]*"annex_lends"/);
+    const member = readFileSync(join(cwd, "nets/library/branch_policy.net.ts"), "utf8");
+    assert.match(member, /\bACTOR\s*=\s*"circulation desk"/);
+  });
+
+  it("loads referenced files before writing the composition", (t) => {
     const {cwd, input, run} = fixture(t);
     writeFileSync(join(cwd, input), 'composition assembly\n\nuse "missing.petrinet" as part\n');
-    // when: the command reads the composition
     const result = run("codegen", input, "--out", "chosen.ts");
-    // then: the command requires a leaf net and does not write a file
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /leaf net/);
+    assert.match(result.stderr, /loader failed.*missing\.petrinet/);
     assert.equal(existsSync(join(cwd, "chosen.ts")), false);
+  });
+
+  it("reports a composition reference cycle", (t) => {
+    const {cwd, input, run} = fixture(t);
+    writeFileSync(join(cwd, input), 'composition assembly\n\nuse "other.petrinet" as part\n');
+    writeFileSync(join(cwd, "nets/other.petrinet"), 'composition inner\n\nuse "./input.petrinet" as part\n');
+    const result = run("codegen", input, "--out", "chosen.ts");
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /composition reference cycle/);
+    assert.equal(existsSync(join(cwd, "chosen.ts")), false);
+  });
+
+  it("reports conflicting output paths before writing any modules", (t) => {
+    const {cwd, run} = fixture(t);
+    writeFileSync(join(cwd, "nets/other.petrinet"), source);
+    writeFileSync(join(cwd, "nets/assembly.petrinet"),
+      'composition assembly\n\nuse "input.petrinet" as first\nuse "other.petrinet" as second\n');
+    const result = run("codegen", "nets/assembly.petrinet", "--out", "chosen.ts");
+    assert.equal(result.status, 1);
+    assert.ok(result.stderr.includes(`Conflicting output path: ${join("nets", "coin_deposit.net.ts")}`));
+    assert.equal(existsSync(join(cwd, "chosen.ts")), false);
+    assert.equal(existsSync(join(cwd, "nets/coin_deposit.net.ts")), false);
+  });
+
+  it("rejects an output symlink to a referenced source before writing any modules", (t) => {
+    const {cwd, input, run} = fixture(t);
+    writeFileSync(join(cwd, "nets/assembly.petrinet"), 'composition assembly\n\nuse "input.petrinet" as part\n');
+    symlinkSync(join(cwd, input), join(cwd, "chosen.ts"), "file");
+    const result = run("codegen", "nets/assembly.petrinet", "--out", "chosen.ts");
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Conflicting output path: chosen\.ts/);
+    assert.equal(readFileSync(join(cwd, input), "utf8"), source);
+    assert.equal(existsSync(join(cwd, "nets/coin_deposit.net.ts")), false);
+  });
+
+  it("does not accept --async", (t) => {
+    const {cwd, input, run} = fixture(t);
+    const result = run("codegen", input, "--async");
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--async/);
+    assert.equal(existsSync(join(cwd, "nets/coin_deposit.net.ts")), false);
   });
 });

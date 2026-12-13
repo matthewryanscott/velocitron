@@ -135,8 +135,32 @@ Python uses `asyncio` task cancellation instead of `AbortSignal`.
 `velocitron-ts codegen` runs under Node and Deno. It writes
 `<net-name>.net.ts` beside the input by default and escapes characters that
 cannot appear in a portable file name. `--check` compares exact bytes and
-does not write. TypeScript actor-specific generation, composition modules,
-generated `Replay<Net>`, and an external Effect package are out of scope.
+does not write.
+
+### Amendment (2026-12-12): TypeScript actor contracts and compositions
+
+An actor-scoped contract uses the transition's actor or the net default.
+It keeps unassigned transitions. Excluded transitions need no handlers
+and skip carry checks. The digest still covers the whole net.
+Both binders remove excluded guards and handler predicates on the private
+copy. Firing an enabled excluded transition records `NotThisActor` and
+does not change the marking. `bindRuntime` also adds its failing handler
+to the `HandlerSpec` table.
+
+`generateComposition` takes a loaded tree and emits one module for each
+composition and leaf source. The CLI loads the tree and passes `--actor`
+to every module. `--out` changes only the root output, and `--check`
+checks all outputs. There is still no `--async` flag.
+
+The composition contract keys handler maps by qualified leaf alias.
+It omits refinements from those maps without changing the standalone
+member types. A shared fire ref fails generation across the whole tree.
+`bindCompositionEngine` and `bindCompositionRuntime` check the merged
+net's digest once, stamp one private copy, and validate it once. Member
+handlers use local place names. The binders use `bindingNames` and the
+merge's place map to translate inputs and outputs.
+
+Generated `Replay<Net>` and an external Effect package remain out of scope.
 
 ## Decision 2: the net says which transitions are work; the rest get generated handlers
 

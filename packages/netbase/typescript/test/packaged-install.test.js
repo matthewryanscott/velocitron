@@ -130,7 +130,7 @@ test("separate packed git installs typecheck and fire in Engine and Runtime with
   for (const name of ["prepare-git-package.mjs", "build-typescript-package.mjs"]) {
     cpSync(join(repoRoot, "tools", name), join(stageRoot, "tools", name));
   }
-  for (const name of ["cel", "codegen", "engine", "viz"]) {
+  for (const name of ["cel", "codegen", "engine", "merge", "viz"]) {
     copyPackage(join(repoRoot, "packages", name, "typescript"), stageRoot);
   }
   const runtimeRoot = join(repoRoot, "packages", "runtime", "typescript");
