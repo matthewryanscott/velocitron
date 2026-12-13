@@ -1,6 +1,6 @@
 # `@velocitron/netbase`
 
-Bind one generated TypeScript leaf-net contract to the Engine or Runtime.
+Bind a generated TypeScript net or composition contract to the Engine or Runtime.
 The Python distribution is `velocitron-netbase` (import `velocitron_netbase`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
@@ -50,8 +50,18 @@ This gives synthesized handlers and the Runtime the same CEL backend.
 Runtime stop abort the signals of affected firings. Python uses `asyncio`
 task cancellation instead of `AbortSignal`.
 
-TypeScript actor-specific generation, composition modules,
-generated `Replay<Net>`, and an external Effect package are out of scope.
+Firing an enabled actor-excluded transition returns `failed` with
+`error.type = "NotThisActor"` and leaves the marking unchanged.
+The binders do not call an excluded guard or handler predicate.
+The Runtime binder registers the failing handler on `defaultLane`.
+
+Use `bindCompositionEngine(contract, mergedNet, options?)` or
+`bindCompositionRuntime(contract, mergedNet, options)` for a composition.
+They return the same shapes as the leaf binders. Key `handlers` and
+Runtime `specs` by qualified leaf alias, such as `lifecycle.checkout`.
+Within each alias, use the same keys and local place names as in a leaf.
+Do not supply handlers for refined transitions. The binders check the
+merged net's digest and leave the original net unchanged.
 
 This package re-exports `SYNTH_HANDLER`, `netDocument`, `canonicalNetJson`,
 and `netSha256` from `@velocitron/codegen`. `VelocitronNet` and

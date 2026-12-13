@@ -255,3 +255,26 @@ test("scoped cancellation aborts the firing signal and restores the reserved tok
   assert.deepEqual(runtime.marking.cancel ?? [], []);
   assert.deepEqual(runtime.marking.output ?? [], []);
 });
+
+test("an excluded leaf transition records an actor failure and restores reserved tokens", {timeout: 2000}, async () => {
+  const source = net(["input", "output"], [{name: "move", guard: "remote.allow"}], [
+    consume("input", "move", "consume", {handler: "remote.ready"}), produce("move", "output"),
+  ], {input: [job(7)]});
+  const generated = contract(source, {actor: "local", excludedTransitions: ["move"]});
+  const bound = bindRuntime(generated, source, {defaultLane: "main"});
+  const records = [];
+  const journal = {
+    recordFiring: (record) => records.push(record),
+    recordDepositViolation: (record) => assert.fail(record.error?.message),
+    recordInjection: () => {},
+  };
+  const runtime = new Runtime({...bound, lanes: {main: 1}, journal});
+
+  await drain(runtime);
+
+  assert.deepEqual(runtime.marking.input, [job(7)]);
+  assert.deepEqual(runtime.marking.output ?? [], []);
+  assert.equal(records.length, 1);
+  assert.equal(records[0].status, "failed");
+  assert.deepEqual(records[0].error, {type: "NotThisActor", message: "move belongs to another actor"});
+});

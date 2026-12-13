@@ -11,12 +11,13 @@ const repoPackages = resolve(packageRoot, "../..");
 
 const siblings = [
   ["@velocitron/codegen", packageRoot],
+  ["@velocitron/merge", resolve(repoPackages, "merge/typescript")],
   ["@velocitron/viz", resolve(repoPackages, "viz/typescript")],
 ];
 
 const checkSource = `
 import {createRequire} from "node:module";
-import {SYNTH_HANDLER, generateModule, netSha256} from "@velocitron/codegen";
+import {SYNTH_HANDLER, generateComposition, generateModule, netSha256} from "@velocitron/codegen";
 
 const require = createRequire(import.meta.url);
 for (const name of ["@velocitron/core", "@velocitron/engine", "@velocitron/petrinet"]) {
@@ -48,6 +49,16 @@ if (!generated.text.includes('from "@velocitron/engine";')
     || !generated.text.includes('from "@velocitron/netbase";')) {
   throw new Error("generated imports must use public package names");
 }
+const source = "move.petrinet";
+const {root} = generateComposition({
+  source: "flow.petrinet",
+  composition: {
+    document: {name: "flow", nets: [{alias: "move", ref: source}], wires: []},
+    parsedNets: new Map([["move", net]]),
+  },
+  members: new Map([["move", {source, net}]]),
+});
+if (!root.text.includes('from "./move.net.ts";')) throw new Error("member import");
 console.log("ok");
 `;
 
@@ -63,7 +74,7 @@ function pack(directory, destination) {
 }
 
 test("an npm pack install emits a module without the parser or engine at runtime", () => {
-  // given: packed tarballs of this package and the renderer the digest calls
+  // given: packed tarballs of codegen and its runtime dependencies
   const dir = mkdtempSync(join(tmpdir(), "velocitron-codegen-"));
   const packed = Object.fromEntries(siblings.map(([name, directory]) => [name, pack(directory, dir)]));
   writeFileSync(join(dir, "package.json"), JSON.stringify({

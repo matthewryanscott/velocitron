@@ -861,6 +861,70 @@
       ]
     },
     {
+      "id": "codegen",
+      "python": "packages/codegen/python/src/velocitron_codegen/__init__.py",
+      "typescript": [
+        "packages/codegen/typescript/src/index.ts"
+      ],
+      "names": [
+        {
+          "python": "REFINED_AWAY",
+          "typescript": "REFINED_AWAY"
+        },
+        {
+          "python": "SYNTH_HANDLER",
+          "typescript": "SYNTH_HANDLER"
+        },
+        {
+          "python": "CodegenError",
+          "typescript": "CodegenError"
+        },
+        {
+          "python": "CompositionCodegenError",
+          "typescript": "CodegenError"
+        },
+        {
+          "python": "CompositionGenerated",
+          "typescript": "GeneratedComposition"
+        },
+        {
+          "python": "GeneratedModule",
+          "typescript": "GeneratedModule"
+        },
+        {
+          "python": "RefinedAway",
+          "waive": {
+            "reason": "TypeScript omits refined keys from the composition handler map. It does not generate runtime mixins.",
+            "adr": "0058"
+          }
+        },
+        {
+          "python": "canonical_net_json",
+          "typescript": "canonicalNetJson"
+        },
+        {
+          "python": "generate_composition",
+          "typescript": "generateComposition"
+        },
+        {
+          "python": "generate_composition_full",
+          "typescript": "generateComposition"
+        },
+        {
+          "python": "generate_module",
+          "typescript": "generateModule"
+        },
+        {
+          "python": "net_document",
+          "typescript": "netDocument"
+        },
+        {
+          "python": "net_sha256",
+          "typescript": "netSha256"
+        }
+      ]
+    },
+    {
       "id": "netbase",
       "python": "packages/netbase/python/src/velocitron_netbase/__init__.py",
       "typescript": [

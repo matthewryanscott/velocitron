@@ -1,0 +1,16 @@
+net actor_split
+
+@desk_in: (desk_queue) -task-> [dispatch] -task-> (dispatched)
+@desk_in predicate handler "desk_ready"
+[dispatch] guard "can-dispatch@desk"
+[dispatch] handler "dispatch@desk"
+
+@patron_in: (patron_queue) -task-> [collect] -task-> (collected)
+@patron_in predicate handler "patron_ready"
+[collect] guard "can-collect@patron"
+[collect] handler "collect@patron"
+
+system Desk
+person Patron
+net actor Desk
+[collect] actor Patron

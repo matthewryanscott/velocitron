@@ -1,4 +1,4 @@
-import type {Net, ProduceTemplate} from "@velocitron/engine";
+import type {Net, ProduceTemplate, Transition} from "@velocitron/engine";
 
 import {netSha256, SYNTH_HANDLER} from "./hash.js";
 
@@ -54,7 +54,7 @@ function typeStem(name: string): string {
   return /^\d/.test(stem) ? `_${stem}` : stem;
 }
 
-function portableFileStem(name: string): string {
+export function portableFileStem(name: string): string {
   let stem = name.replace(/[\x00-\x1f\x7f<>:"\/\\|?*%]/g, (character) =>
     `%${character.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase()}`);
   if (/^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)/i.test(stem)) {
@@ -63,8 +63,10 @@ function portableFileStem(name: string): string {
   return stem;
 }
 
-function handlerSection(name: string, signatures: Map<string, string>): string[] {
-  if (signatures.size === 0) return [`  readonly ${name}?: Readonly<Record<never, never>>;`];
+function handlerSection(name: string, signatures: Map<string, string>, scoped: boolean): string[] {
+  if (signatures.size === 0) {
+    return [`  readonly ${name}?: ${scoped ? "never" : "Readonly<Record<never, never>>"};`];
+  }
   return [
     `  readonly ${name}: {`,
     ...Array.from(signatures, ([key, signature]) => `    readonly ${JSON.stringify(key)}: ${signature};`),
@@ -72,33 +74,61 @@ function handlerSection(name: string, signatures: Map<string, string>): string[]
   ];
 }
 
-function refSection(name: string, refs: Iterable<readonly [string, string]>): string[] {
+export function literalKey(key: string): string {
+  const quoted = JSON.stringify(key);
+  return key === "__proto__" ? `[${quoted}]` : quoted;
+}
+
+export function refSection(
+  name: string,
+  refs: Iterable<readonly [string, string]>,
+  indent = "  ",
+): string[] {
   return [
-    `  ${name}: {`,
-    ...Array.from(refs, ([key, ref]) => {
-      const quoted = JSON.stringify(key);
-      return `    ${key === "__proto__" ? `[${quoted}]` : quoted}: ${JSON.stringify(ref)},`;
-    }),
-    "  },",
+    `${indent}${name}: {`,
+    ...Array.from(refs, ([key, ref]) => `${indent}  ${literalKey(key)}: ${JSON.stringify(ref)},`),
+    `${indent}},`,
   ];
 }
 
+export function actorExcludes(net: Net, transition: Transition, actor: string | undefined): boolean {
+  if (actor === undefined) return false;
+  const owner = transition.annotations?.actor;
+  const effectiveOwner = typeof owner === "string" ? owner : net.annotations?.actor;
+  return typeof effectiveOwner === "string" && effectiveOwner !== actor;
+}
+
+export interface GenerateModuleOptions {
+  readonly source: string;
+  readonly actor?: string;
+}
+
 /** Emit a synchronous handler contract from a parsed leaf net. */
-export function generateModule(net: Net, {source}: {source: string}): GeneratedModule {
-  const layouts = new Map(net.transitions.map(({name}): [string, TransitionLayout] => [name, {
-    input: new Map(), output: new Map(), consumed: new Map(),
-    openOutputs: [], requiredDestinations: new Set(),
-  }]));
+export function generateModule(net: Net, {source, actor}: GenerateModuleOptions): GeneratedModule {
+  const layouts = new Map<string, TransitionLayout>();
+  const excluded: string[] = [];
+  for (const transition of net.transitions) {
+    const {name} = transition;
+    if (actorExcludes(net, transition, actor)) excluded.push(name);
+    else layouts.set(name, {
+      input: new Map(), output: new Map(), consumed: new Map(),
+      openOutputs: [], requiredDestinations: new Set(),
+    });
+  }
   const predicateColors = new Map<string, Set<string>>();
   for (const arc of net.arcs) {
     if (arc.consume !== undefined) {
+      const layout = layouts.get(arc.to.transition);
+      if (layout === undefined) continue;
       const {type, mode, weight, predicate} = arc.consume;
       if (predicate?.handler !== undefined) addColor(predicateColors, predicate.handler, type);
-      const {input, consumed} = layouts.get(arc.to.transition)!;
+      const {input, consumed} = layout;
       if (mode !== "inhibit") addColor(input, arc.from.place, type);
       if (mode === "consume") consumed.set(type, (consumed.get(type) ?? 0) + weight);
     } else if (arc.produce !== undefined) {
-      const {output, openOutputs, requiredDestinations} = layouts.get(arc.from.transition)!;
+      const layout = layouts.get(arc.from.transition);
+      if (layout === undefined) continue;
+      const {output, openOutputs, requiredDestinations} = layout;
       const {destination, type, data, cel} = arc.produce;
       addColor(output, destination, type);
       if (data === undefined && cel === undefined) {
@@ -108,6 +138,7 @@ export function generateModule(net: Net, {source}: {source: string}): GeneratedM
     }
   }
 
+  const fireOwners = new Map<string, string>();
   const fireRefs = new Map<string, string>();
   const guardRefs = new Map<string, string>();
   const handlerless: string[] = [];
@@ -121,7 +152,17 @@ export function generateModule(net: Net, {source}: {source: string}): GeneratedM
   ]);
   const errors: string[] = [];
   for (const {name, handler, guard: guardRef} of net.transitions) {
-    const {input, output, consumed, openOutputs, requiredDestinations} = layouts.get(name)!;
+    if (handler !== undefined) {
+      if (handler.startsWith(SYNTH_HANDLER)) {
+        errors.push(`Handler ref ${JSON.stringify(handler)} for [${name}] uses the reserved ${JSON.stringify(SYNTH_HANDLER)} prefix.`);
+      }
+      const owner = fireOwners.get(handler);
+      if (owner === undefined) fireOwners.set(handler, name);
+      else errors.push(`Handler ref ${JSON.stringify(handler)} is shared by [${owner}] and [${name}].`);
+    }
+    const layout = layouts.get(name);
+    if (layout === undefined) continue;
+    const {input, output, consumed, openOutputs, requiredDestinations} = layout;
     const stem = typeStem(name);
     const count = (stems.get(stem) ?? 0) + 1;
     stems.set(stem, count);
@@ -140,12 +181,7 @@ export function generateModule(net: Net, {source}: {source: string}): GeneratedM
         }
       }
     } else {
-      if (handler.startsWith(SYNTH_HANDLER)) {
-        errors.push(`Handler ref ${JSON.stringify(handler)} for [${name}] uses the reserved ${JSON.stringify(SYNTH_HANDLER)} prefix.`);
-      }
-      const owner = fireRefs.get(handler);
-      if (owner === undefined) fireRefs.set(handler, name);
-      else errors.push(`Handler ref ${JSON.stringify(handler)} is shared by [${owner}] and [${name}].`);
+      fireRefs.set(name, handler);
       fire.set(name, `(input: ${inType}) => ${outType}`);
     }
     if (guardRef !== undefined) {
@@ -174,6 +210,10 @@ export function generateModule(net: Net, {source}: {source: string}): GeneratedM
     `export const NET_NAME = ${JSON.stringify(net.name)};`,
     `export const SOURCE = ${JSON.stringify(source.replace(/\\/g, "/"))};`,
     `export const SOURCE_SHA256 = ${JSON.stringify(sha256)};`,
+    ...(actor === undefined ? [] : [
+      `export const ACTOR = ${JSON.stringify(actor)};`,
+      `export const EXCLUDED_TRANSITIONS = ${JSON.stringify(excluded)} as const;`,
+    ]),
     "",
     `export type PlaceName = ${union(net.places.map(({name}) => name))};`,
     `export type TransitionName = ${union(net.transitions.map(({name}) => name))};`,
@@ -187,14 +227,15 @@ export function generateModule(net: Net, {source}: {source: string}): GeneratedM
     ...(domainAliases.length === 0 ? [] : [""]),
     ...aliases,
     "export interface Handlers {",
-    ...handlerSection("fire", fire),
-    ...handlerSection("guard", guard),
-    ...handlerSection("predicate", predicates),
+    ...handlerSection("fire", fire, actor !== undefined),
+    ...handlerSection("guard", guard, actor !== undefined),
+    ...handlerSection("predicate", predicates, actor !== undefined),
     "}",
     "",
     "export const contract: Contract<Handlers> = {",
     "  sourceSha256: SOURCE_SHA256,",
-    ...refSection("fireRefs", Array.from(fireRefs, ([ref, transition]) => [transition, ref] as const)),
+    ...(actor === undefined ? [] : ["  actor: ACTOR,", "  excludedTransitions: EXCLUDED_TRANSITIONS,"]),
+    ...refSection("fireRefs", fireRefs),
     ...refSection("guardRefs", guardRefs),
     ...refSection("predicateRefs", Array.from(predicates.keys(), (ref) => [ref, ref] as const)),
     `  handlerlessTransitions: ${JSON.stringify(handlerless)},`,

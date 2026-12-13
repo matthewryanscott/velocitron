@@ -3,7 +3,7 @@
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "description": "Generates TypeScript handler contracts for Velocitron leaf nets and computes their canonical digests.",
+  "description": "Generates TypeScript handler contracts for Velocitron nets and compositions and computes their canonical digests.",
   "devDependencies": {
     "@types/node": "24.10.1",
     "typescript": "7.0.2"
@@ -43,6 +43,7 @@
   "type": "module",
   "velocitronGitDependencies": {
     "@velocitron/engine": "../../engine/typescript",
+    "@velocitron/merge": "../../merge/typescript",
     "@velocitron/viz": "../../viz/typescript"
   },
   "version": "0.1.0"

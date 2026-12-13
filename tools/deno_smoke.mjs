@@ -7,7 +7,7 @@
  *   deno run --no-lock -A tools/deno_smoke.mjs
  */
 
-import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
@@ -16,10 +16,10 @@ import {createDefaultCelAdapter} from "@velocitron/cel";
 import {AtMostN, MarkingInvariant, capacityProperties, checkMarking, checkReplay} from "@velocitron/properties";
 import {canonicalNetJson, netSha256} from "@velocitron/codegen";
 import {HandlerRegistry as EngineRegistry} from "@velocitron/engine";
-import {bindEngine, bindRuntime, netSha256 as netbaseSha256} from "@velocitron/netbase";
+import {bindCompositionEngine, bindEngine, bindRuntime, netSha256 as netbaseSha256} from "@velocitron/netbase";
 import {IndexedDbJournal, InMemoryJournal, replayRecords} from "@velocitron/journal";
 import {DurableJournal, openDatabase, readEvents} from "../packages/journal/typescript/dist/node.js";
-import {compilePetrinetText, parseNet} from "@velocitron/petrinet";
+import {compilePetrinetText, mergeComposition, parseComposition, parseNet} from "@velocitron/petrinet";
 import {ReplayBase, ReplayCursor, replayRun} from "@velocitron/replay";
 import {Runtime, TokenArrival} from "@velocitron/runtime";
 
@@ -49,12 +49,20 @@ if (!canonical.endsWith("\n") || parseNet(JSON.parse(canonical)).name !== "move"
 const codegenDirectory = mkdtempSync(join(tmpdir(), "velocitron-deno-codegen-"));
 try {
   writeFileSync(join(codegenDirectory, "move.petrinet"), moveSource);
+  mkdirSync(join(codegenDirectory, "desk#west"));
+  writeFileSync(join(codegenDirectory, "desk#west", "move.petrinet"), moveSource);
+  const pairSource = 'composition pair\nuse "desk#west/move.petrinet" as worker\n';
+  writeFileSync(join(codegenDirectory, "pair.petrinet"), pairSource);
   const cli = new URL("../packages/cli/typescript/dist/bin.js", import.meta.url);
   const config = fileURLToPath(new URL("../deno.json", import.meta.url));
-  for (const flags of [[], ["--check"]]) {
+  for (const args of [
+    ["move.petrinet"],
+    ["move.petrinet", "--check"],
+    ["pair.petrinet", "--actor", "worker"],
+    ["pair.petrinet", "--actor", "worker", "--check"],
+  ]) {
     const result = new Deno.Command(Deno.execPath(), {
-      args: ["run", "--config", config, "--no-lock", "-A",
-        cli.href, "codegen", "move.petrinet", ...flags],
+      args: ["run", "--config", config, "--no-lock", "-A", cli.href, "codegen", ...args],
       cwd: codegenDirectory,
     }).outputSync();
     if (!result.success) throw new Error(new TextDecoder().decode(result.stderr));
@@ -63,9 +71,10 @@ try {
   writeFileSync(join(codegenDirectory, "consumer.ts"), `
 import {main} from "@velocitron/cli/node";
 import type {Marking, ReadonlyJsonObject} from "@velocitron/engine";
-import {bindRuntime, type Contract, type ExactHandlers} from "@velocitron/netbase";
+import {bindCompositionRuntime, bindRuntime, type Contract, type ExactHandlers} from "@velocitron/netbase";
 import type {RuntimeOptions} from "@velocitron/runtime";
 import {contract, type Handlers} from "./move.net.ts";
+import {contract as pair, defineHandlers as defineMemberHandlers} from "./pair.net.ts";
 
 const move: Contract<Handlers> = contract;
 const handlers = {
@@ -75,6 +84,11 @@ const handlers = {
 export function runtimeOptions(net: RuntimeOptions["net"], data: ReadonlyJsonObject): RuntimeOptions {
   const marking: Marking = {src: [{type: "job", data}]};
   return {...bindRuntime(move, net, {defaultLane: "main", handlers}), lanes: {main: 1}, marking};
+}
+
+export function compositionOptions(net: RuntimeOptions["net"]): RuntimeOptions {
+  const handlers = defineMemberHandlers({worker: {fire: {move: ({src}) => ({dst: src})}}});
+  return {...bindCompositionRuntime(pair, net, {defaultLane: "main", handlers}), lanes: {main: 1}};
 }
 
 export function runCodegen(args: string[]): number {
@@ -144,6 +158,22 @@ export function open(path: string): SqliteDatabase {
   if (SOURCE_SHA256 !== digest || fired.record.status !== "completed" ||
       fired.marking.dst?.[0]?.data.id !== 1) {
     throw new Error("codegen binding");
+  }
+
+  const parsedPair = parseComposition(compilePetrinetText(pairSource, "pair.petrinet").document, {
+    loadRef: () => compiled.document,
+  });
+  const pairNet = mergeComposition(parsedPair.document, parsedPair.parsedNets);
+  const {contract: pairContract, ACTOR} = await import(
+    pathToFileURL(join(codegenDirectory, "pair.net.ts")).href
+  );
+  const pairBinding = bindCompositionEngine(pairContract, pairNet, {
+    handlers: {worker: {fire: {move: ({src}) => ({dst: src})}}},
+  });
+  const pairFiring = pairBinding.fire({"worker.src": initial.src}, "worker.move", {attempt: 0});
+  if (ACTOR !== "worker" || pairFiring.record.status !== "completed" ||
+      pairFiring.marking["worker.dst"]?.[0]?.data.id !== 1) {
+    throw new Error("composition binding");
   }
 
   const runtimeBinding = bindRuntime(contract, net, {

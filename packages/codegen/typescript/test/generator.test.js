@@ -203,3 +203,31 @@ test("escapes unsafe file stems without changing the net name or digest", () => 
     assert.equal(sha256, netSha256(net));
   }
 });
+
+test("actor filtering applies a string transition owner before the net owner", () => {
+  const net = {
+    ...carryNet,
+    annotations: {actor: "desk"},
+    transitions: [
+      {name: "go", handler: "make", guard: "allow", annotations: {actor: 42}},
+      {name: "leave", handler: "exit", guard: "permit", annotations: {actor: "visitor"}},
+    ],
+    arcs: [
+      {...consume("in", "consume", "job"), consume: {
+        type: "job", mode: "consume", weight: 1, predicate: {handler: "match_job"},
+      }},
+      produce,
+    ],
+  };
+
+  const {text} = generateModule(net, {source, actor: "visitor"});
+  assert.match(text, /EXCLUDED_TRANSITIONS = \["go"\]/);
+  assert.match(text, /"leave": "exit"/);
+  assert.match(text, /"leave": "permit"/);
+  assert.doesNotMatch(text, /"make"|"allow"|"match_job"/);
+
+  const excluded = generateModule(net, {source, actor: "courier"}).text;
+  assert.match(excluded, /readonly fire\?: never;/);
+  assert.match(excluded, /readonly guard\?: never;/);
+  assert.match(excluded, /readonly predicate\?: never;/);
+});

@@ -225,3 +225,19 @@ test("a thrown fire handler returns a failed attempt with the original cause", (
   assert.deepEqual(result.record.error, {type: "RangeError", message: "out of range"});
   assert.throws(() => bound.fire(marking, "go", {attempt: 1, strict: true}), (failed) => failed.cause === error);
 });
+
+test("an excluded leaf transition fails without evaluating user conditions or consuming tokens", () => {
+  const source = net({handler: "remote.move", guard: "remote.allow"}, [
+    consume("input", "consume", {handler: "remote.ready"}), produce("output"),
+  ]);
+  const generated = contract(source, {actor: "local", excludedTransitions: ["go"]});
+  const marking = {input: [job(1)]};
+  const bound = bindEngine(generated, source);
+
+  assert.deepEqual(bound.enabledTransitions(marking), ["go"]);
+  const result = bound.fire(marking, "go", {attempt: 0});
+  assert.equal(result.marking, marking);
+  assert.equal(result.record.status, "failed");
+  assert.deepEqual(result.record.error, {type: "NotThisActor", message: "go belongs to another actor"});
+  assert.equal(source.transitions[0].handler, "remote.move");
+});

@@ -10,6 +10,7 @@ The registration layer for generated Velocitron nets:
 `handler_spec` declares an async method's lane. `HashMismatch` is the digest
 gate. TypeScript uses `bindEngine` or `bindRuntime` to check the same digest
 and bind a generated leaf net to the synchronous Engine or the async Runtime.
+Use `bindCompositionEngine` or `bindCompositionRuntime` for a merged net.
 `bindRuntime` accepts an optional `celAdapter` and returns the selected
 adapter with `net`, `registry`, and `handlers`. Pass these fields to
 `Runtime` so all CEL uses the same backend.
@@ -29,7 +30,7 @@ retired facade grows the base class back.
 - `VelocitronNet`, `Registration`, `HashMismatch`, and `handler_spec`
 - The sync adapter and the async `HandlerSpec` table
 - The `NotThisActor` synthesized handler
-- `Contract`, `ExactHandlers`, `bindEngine`, and `bindRuntime` for TypeScript
+- `Contract`, `CompositionContract`, and the four TypeScript binders
 
 ## What stays outside
 
