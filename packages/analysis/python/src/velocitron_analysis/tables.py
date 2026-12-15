@@ -499,7 +499,7 @@ class Rows:
                     "cap": (uid[f"fire:{tr.name}"], limit)
                     if limit is not None
                     else None,
-                    "record_move": tr.name in ex._record_moves,  # pyright: ignore[reportPrivateUsage]
+                    "record_move": tr.name in ex.record_moves,
                     "binding": [arc_row(a, i, False) for i, a in enumerate(binding)],
                     "inhibit": [
                         arc_row(a, i, True)

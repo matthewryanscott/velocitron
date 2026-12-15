@@ -142,6 +142,7 @@ class Explorer:
         saturate: bool = True,
         progress: Progress | None = None,
         observe_enabled: Callable[[Collection[str]], bool] | None = None,
+        find_pump: Callable[[Explorer, int], Finding | None] | None = None,
     ) -> None:
         self.net = net
         self.model = model
@@ -150,6 +151,11 @@ class Explorer:
         self.environment = environment
         self.max_states = max_states
         self.progress = progress
+        self._find_pump = find_pump
+        self.pump: Finding | None = None
+        self._reduce_moves = observe_enabled is None and find_pump is None
+        if find_pump is not None:
+            postpone = wait_arrivals = group_tokens = saturate = False
         self.postpone = postpone
         self.wait_arrivals = wait_arrivals
         self.group_tokens = group_tokens
@@ -159,8 +165,11 @@ class Explorer:
         self._views = views if group_tokens else {}
         self._counted = self._counted_places(views) if saturate else {}
         self.place_names = [place.name for place in net.places]
+        self._count_scope = (
+            (set(self.roles.open), set(self.place_names)) if find_pump else None
+        )
         self._marking_keys = MarkingKeys(
-            self.place_names, self._token_text, ordered=observe_enabled is not None
+            self.place_names, self._token_text, ordered=not self._reduce_moves
         )
         self.priority_mode = observe_enabled is None and any(
             tr.priority is not None for tr in net.transitions
@@ -217,7 +226,7 @@ class Explorer:
                 place for inputs in self._inputs.values() for place in inputs
             }
         records = self.roles.records
-        self._record_moves = {
+        self.record_moves = {
             name
             for name in self._inputs
             if self._inputs[name] | self._outputs[name]
@@ -239,7 +248,7 @@ class Explorer:
         """Each group of records that record moves join, and the net's
         transitions that read or write a record of the group."""
         group = {record: {record} for record in self.roles.records}
-        for name in self._record_moves:
+        for name in self.record_moves:
             touched: set[str] = set()
             for record in self._inputs[name] | self._outputs[name]:
                 touched |= group[record]
@@ -250,7 +259,7 @@ class Explorer:
             users[members] = [
                 name
                 for name in self._inputs
-                if name not in self._record_moves
+                if name not in self.record_moves
                 and (self._inputs[name] | self._outputs[name]) & members
             ]
         return users
@@ -434,6 +443,10 @@ class Explorer:
             state.expanded = True
             for _, target, _ in state.edges:
                 if target not in queued:
+                    if self._find_pump is not None:
+                        self.pump = self._find_pump(self, target)
+                        if self.pump is not None:
+                            return
                     queued.add(target)
                     queue.append(target)
             if progress is not None:
@@ -451,7 +464,7 @@ class Explorer:
         existing = self._ids.get(key)
         if existing is not None:
             return existing
-        if self._observe_enabled is not None and len(self.states) >= self.max_states:
+        if not self._reduce_moves and len(self.states) >= self.max_states:
             self.capped = True
             return None
         self._marking_keys.keep()
@@ -500,6 +513,9 @@ class Explorer:
         The answer depends only on ``marked`` (the places that hold tokens)
         and on the counts in ``used``, so it is kept per pair.
         """
+        # Even an unread place contributes to its own bound.
+        if self._count_scope is not None:
+            return *self._count_scope, used
         found = self._relevances.get((marked, used))
         if found is None:
             relevant, live = self._relevance_of(marked, dict(used))
@@ -576,11 +592,11 @@ class Explorer:
                 if name not in self.model.unsupported
             }
         all_enabled = list(firings)
-        enabled = [name for name in all_enabled if name not in self._record_moves]
+        enabled = [name for name in all_enabled if name not in self.record_moves]
         if self.priority_mode and enabled:
             top = max(self.priority[name] for name in enabled)
             enabled = [name for name in enabled if self.priority[name] == top]
-        record_moves = [name for name in all_enabled if name in self._record_moves]
+        record_moves = [name for name in all_enabled if name in self.record_moves]
         for name in enabled + record_moves:
             if self._used_up(name, used):
                 state.cut = True
@@ -622,9 +638,7 @@ class Explorer:
         # just after the start with the same effect, since nothing reads the
         # place before.
         writable = relevant - self.roles.clocks
-        if self._observe_enabled is None and not self._started(
-            marking, used, bool(enabled)
-        ):
+        if self._reduce_moves and not self._started(marking, used, bool(enabled)):
             writable &= self.roles.start | self._read_before_start(marking, state.used)
         for place in sorted(writable):
             if place not in held and self._can_arrive(place, used):
@@ -651,7 +665,7 @@ class Explorer:
                     # A replacement can reduce the count even if the data matches.
                     current = (
                         {self._class_of(place, token) for token in tokens}
-                        if self._observe_enabled is None or len(tokens) == 1
+                        if self._reduce_moves or len(tokens) == 1
                         else None
                     )
                     for token in self._env_tokens.get(place, ()):
@@ -804,7 +818,7 @@ class Explorer:
         ticks: list[tuple[str, Token]] = []
         withheld: list[tuple[str, int | float]] = []
         clocks = self.roles.clocks & relevant
-        if self._observe_enabled is None:
+        if self._reduce_moves:
             clocks &= self._timers_ready(marking)
         for clock in sorted(clocks):
             tokens = marking.get(clock)

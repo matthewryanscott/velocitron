@@ -6,7 +6,7 @@
  * The prover is the Python package `velocitron_analysis`.
  */
 
-export const FACTS = ["choice", "invariants", "soundness", "refinement"] as const;
+export const FACTS = ["choice", "invariants", "soundness", "boundedness", "refinement"] as const;
 
 /** A fact name passed to `prove` in Python. A stored fact uses `invariant`. */
 export type RequestedFact = (typeof FACTS)[number];
@@ -15,7 +15,7 @@ export const REPORT_VERSION = 1;
 
 export type ProofStatus = "proved" | "refuted" | "unknown";
 
-export type StoredFact = "choice" | "invariant" | "soundness" | "refinement";
+export type StoredFact = "choice" | "invariant" | "soundness" | "boundedness" | "refinement";
 
 export interface ProofToken {
   readonly type: string;
@@ -39,6 +39,7 @@ export interface ProofFinding {
   readonly count?: number;
   readonly enabled?: readonly string[];
   readonly transition?: string;
+  readonly place?: string;
   readonly path?: readonly ProofMove[];
   readonly cycle?: readonly ProofMove[];
   readonly marking?: Readonly<Record<string, readonly ProofToken[]>>;
@@ -80,6 +81,7 @@ const STORED_FACTS: ReadonlySet<string> = new Set([
   "choice",
   "invariant",
   "soundness",
+  "boundedness",
   "refinement",
 ]);
 const MOVE_KINDS: ReadonlySet<string> = new Set(["fire", "inject", "update", "advance"]);
@@ -170,6 +172,7 @@ function asFinding(value: unknown, where: string): ProofFinding {
     ...(value.transition === undefined
       ? {}
       : {transition: asString(value.transition, `${where}.transition`)}),
+    ...(value.place === undefined ? {} : {place: asString(value.place, `${where}.place`)}),
     ...(value.path === undefined ? {} : {path: asMoves(value.path, `${where}.path`)}),
     ...(value.cycle === undefined ? {} : {cycle: asMoves(value.cycle, `${where}.cycle`)}),
     ...(value.marking === undefined ? {} : {marking: asMarking(value.marking, `${where}.marking`)}),
@@ -188,7 +191,7 @@ function asFact(value: unknown, index: number): ProofFact {
   const where = `facts[${index}]`;
   if (!isRecord(value)) return fail(`${where} must be an object`);
   if (typeof value.fact !== "string" || !STORED_FACTS.has(value.fact)) {
-    return fail(`${where}.fact must be choice, invariant, soundness, or refinement`);
+    return fail(`${where}.fact must be choice, invariant, soundness, boundedness, or refinement`);
   }
   if (typeof value.subject !== "string" || typeof value.statement !== "string") {
     return fail(`${where} needs a subject and a statement`);

@@ -146,6 +146,7 @@ class Finding:
     marking: Mapping[str, Any] | None = None
     play: str | None = None
     count: int | None = None
+    place: str | None = None
 
     def as_json(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"kind": self.kind, "summary": self.summary}
@@ -161,7 +162,9 @@ class Finding:
             payload["enabled"] = list(self.enabled)
         if self.transition is not None:
             payload["transition"] = self.transition
-        if self.path:
+        if self.place is not None:
+            payload["place"] = self.place
+        if self.path or self.kind == "pump":
             payload["path"] = [move.as_json() for move in self.path]
         if self.cycle:
             payload["cycle"] = [move.as_json() for move in self.cycle]
@@ -176,7 +179,7 @@ class Finding:
 class Proof:
     """One fact about the net and what the prover could show about it."""
 
-    fact: Literal["choice", "invariant", "soundness", "refinement"]
+    fact: Literal["choice", "invariant", "soundness", "boundedness", "refinement"]
     subject: str
     status: Status
     statement: str
@@ -262,6 +265,7 @@ class ProofReport:
             ("choice", "choice coverage"),
             ("invariant", "place invariants"),
             ("soundness", "soundness"),
+            ("boundedness", "boundedness"),
             ("refinement", "refinement"),
         )
         for fact, heading in sections:
@@ -274,6 +278,10 @@ class ProofReport:
                 lines.append(f"  {proof.status.upper():8} {proof.subject}")
                 if proof.status != "proved" or proof.fact == "invariant":
                     lines.append(f"           {proof.statement}")
+                if proof.fact == "boundedness" and proof.status == "proved":
+                    bounds: Mapping[str, int] = proof.details["bounds"]
+                    for place, bound in bounds.items():
+                        lines.append(f"           ({place}) ≤ {bound}")
                 if proof.reason:
                     lines.append(f"           why unknown: {proof.reason}")
                 for assumption in proof.assumptions:
@@ -383,12 +391,16 @@ def _made_by_lines(made: Mapping[str, Any]) -> list[str]:
 def _finding_lines(finding: Finding) -> list[str]:
     label = "intended wait" if finding.kind == "wait" else finding.kind
     lines = [f"    - {label}: {finding.summary}"]
-    if finding.path and not finding.play:
-        lines.append("        path:")
-        for move in finding.path:
-            lines.append(f"          {move.text()}")
+    if not finding.play and (finding.path or finding.kind == "pump"):
+        if finding.path:
+            lines.append("        path:")
+            for move in finding.path:
+                lines.append(f"          {move.text()}")
         if finding.cycle:
-            lines.append("        then forever:")
+            if finding.kind == "pump":
+                lines.append(f"        repeat to grow ({finding.place}):")
+            else:
+                lines.append("        then forever:")
             for move in finding.cycle:
                 lines.append(f"          {move.text()}")
     if finding.play:

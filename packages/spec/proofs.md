@@ -1,4 +1,4 @@
-# Proofs: choice coverage, place invariants and soundness
+# Proofs: choice coverage, place invariants, soundness and boundedness
 
 ## Status and boundary
 
@@ -7,8 +7,8 @@ about a net or a composition, how it derives what the net does not say (data
 domains and an environment model), what the net can declare instead
 (`domain`, `final` and `invariant` facts), the command line, the domains file,
 and the JSON report. The Python implementation is the reference
-(`implementations/python/src/velocitron/prove/`); the TypeScript
-implementation does not prove facts, but its engine enforces declared domains
+(`packages/analysis/python/`). The TypeScript package reads the same JSON
+report but does not prove facts. Its engine enforces declared domains
 too. The rationale is
 [ADR 0036](../../docs/adr/0036-prove-facts-by-domain-abstraction-and-explicit-states.md)
 [ADR 0037](../../docs/adr/0037-declared-domains-are-a-runtime-contract-and-proofs-check-refinements.md),
@@ -42,6 +42,8 @@ only which tokens the prover tries and how it reads the results.
   changes.
 - **Soundness** (of one lifecycle instance): the instance can always
   complete, it completes cleanly, and every transition can fire.
+- **Boundedness**: each place has a finite maximum token count across all
+  reachable markings of the lifecycle.
 - The **Environment model** says which places the world outside the net
   writes, with which tokens, and how often.
 - A **Data domain** is the finite set of values the prover gives one token
@@ -49,7 +51,7 @@ only which tokens the prover tries and how it reads the results.
 - A **Refinement check** proves that the refining net of a composition's
   refinement is a sound block for the transition it replaces.
 - A **witness** is a concrete marking that shows a choice finding. A
-  **counterexample** is a shortest sequence of moves that shows a soundness
+  **counterexample** gives the moves that show a soundness or boundedness
   finding. Both can be written as `.play` files.
 
 ## Roles of places
@@ -111,8 +113,8 @@ is ambiguous. The reason lists the tied color names in name order, for example:
 Set `instance` in the domains file to resolve the tie.
 
 The prover reports one `unknown` fact for each requested group affected by
-the tie: `choice coverage`, `place invariants`, and `soundness`. It builds
-no model for the net and does not explore it. The JSON report has
+the tie: `choice coverage`, `place invariants`, `soundness` and `boundedness`.
+It builds no model for the net and does not explore it. The JSON report has
 `"model": {}` and no top-level `exploration`. Refinement checks still run
 when requested.
 
@@ -486,13 +488,44 @@ apart). The exploration covers one instance, started once or `starts` times
 with the same keys; two instances with different keys competing for a lock,
 or a resource another instance never returns, are outside it.
 
+## Boundedness
+
+`--fact boundedness` asks how many tokens each place can hold. It is opt-in
+because full counts can distinguish many more markings than soundness needs.
+Even with `--fast`, the Python reference explorer runs a separate search.
+It uses the same domains, environment, starts and stopping rule as soundness:
+it counts a finished marking but takes no moves from it.
+
+The search keeps every copy of a token, even beyond the largest read weight.
+It counts side outputs and keeps open places, their arrivals and their
+updates even when no remaining transition reads them. `--wait-arrivals`
+does not apply.
+
+- **Proved:** a complete search gives the maximum count for each place,
+  including zero for a place that stays empty. The maxima need not occur
+  together.
+- **Refuted:** the search stops as soon as it proves a **pump**. A path
+  from an ancestor marking `M` reaches `M'` that strictly covers `M`:
+  each place still holds at least as many copies of every token (color and
+  data), and some place holds more. The same moves must remain possible
+  on every repetition, adding the same extra tokens each time.
+- **Unknown:** the search is incomplete and has no proven pump. The report
+  gives the reason and omits bounds.
+
+Covering alone does not prove a pump. For example, an extra token can
+block a firing through an inhibitor, enable a higher-priority transition
+or finish the lifecycle. A prefix can use finite arrivals, updates and
+capped firings, but the pump cannot depend on repeating them. Neither
+`--max-states` nor `environment.firings` bounds the net. If either cap
+cuts the search, only a valid pump can settle the fact.
+
 ## Compositions
 
 `FILE` may be a composition, in `.petrinet` or JSON, whose references are
 `.petrinet` or `.json` nets, or other compositions, relative to its
 directory. The prover merges it (`spec/composition.md`), applying the
-refinements, and proves the choice, invariant and soundness facts on the
-merged net. A place the composition fused is closed: its producers are
+refinements, and proves the choice, invariant, soundness and boundedness
+facts on the merged net. A place the composition fused is closed: its producers are
 inside the merged net, so its `fusion` annotation no longer opens it. One
 exception keeps a split net provable: a place that a `share` fused stays
 open when one of its members is annotated `fusion: true`, because the
@@ -574,8 +607,8 @@ refinement check together give a sound composition when:
 ## Counterexamples as plays
 
 With a directory, the prover writes one `.play` per choice gap or
-overlap box and per soundness finding with a path, named after the net, the
-fact and the finding (`hold-lifecycle.choice-at-pending.gap-1.play`,
+overlap box, soundness finding with a path and boundedness pump. It names
+each file after the net, fact and finding (`hold-lifecycle.choice-at-pending.gap-1.play`,
 `hold-lifecycle.option-to-complete-1.play`), with a `net` line
 relative to that directory.
 
@@ -600,6 +633,9 @@ relative to that directory.
   where nothing reached them (a deadlock),
   the instance places before and after one round of the loop (a livelock), or
   the counts of the final and instance places (improper completion).
+- A pump counterexample uses the same initial marking and move syntax.
+  It plays the prefix, then one repetition of the pump, with `expect`
+  lines for the growing place's count before and after that repetition.
 
 A refinement finding plays against the refining net's own file, so its
 `net` line names that file
@@ -637,16 +673,17 @@ positive integer, and `injections` that name a start place, are errors.
 ## Command line
 
 ```text
-velocitron prove FILE [--json] [--fact choice|invariants|soundness|refinement]...
+velocitron prove FILE [--json] [--fact choice|invariants|soundness|boundedness|refinement]...
                       [--counterexamples DIR] [--domains FILE] [--max-states N]
-                      [--wait-arrivals]
+                      [--wait-arrivals] [--fast]
 ```
 
 `FILE` is a `.petrinet` or `.json` net or composition (merged). Without
-`--fact`, every fact runs (`refinement` only does something for a
-composition). `--max-states` bounds each exploration: the merged net's and
-each refining net's (default 50 000). `--wait-arrivals` turns on the
-arrival wait above, for the merged net and each refining net.
+`--fact`, the prover checks choice coverage, invariants, soundness and,
+for compositions, refinements. Repeat `--fact` to combine checks, for
+example `--fact soundness --fact boundedness`. `--max-states` applies
+separately to each exploration (default 50 000). `--wait-arrivals` turns
+on the arrival wait above for soundness and refinement.
 The text output prints each fact as `PROVED`, `REFUTED` or
 `UNKNOWN` with its findings, an `assumes:` line per firing cap and for the
 starts, then the exploration's line, what made the markings when it stopped
@@ -762,6 +799,19 @@ The same input, source path, domains file, options and tool version give
 the same report bytes. A different source path can change the report even
 for the same net: `source` records the file path as given. `tool` names the
 program and its version (`velocitron --version` prints the same text).
+
+When soundness and boundedness both run, `exploration` describes soundness.
+The boundedness fact then carries its own `details.exploration` in the same
+format. When only boundedness explores the merged net, its `exploration`
+is at the top level. `capped` indicates the state cap, not an early stop
+on a pump.
+
+For a proved boundedness fact, `details.bounds` maps every place name in
+name order to its integer maximum. A refutation has a `pump` finding:
+`place` names a place that grew, `path` is the prefix (possibly `[]`),
+`marking` is the marking at the start of the pump, and `cycle` gives one
+repetition.
+
 Version 1:
 
 ```text
@@ -771,7 +821,7 @@ Version 1:
   "net": "<net name>",
   "source": "<file as given>" | null,
   "status": "proved" | "refuted" | "unknown",     // refuted if any fact is, else unknown if any is
-  "facts": [ Fact, ... ],              // choices, invariants, soundness, refinements, in that order
+  "facts": [ Fact, ... ],              // choices, invariants, soundness, boundedness, refinements
   "model": {
     "roles": { "instanceColor", "start", "facts", "updatable", "records",
                "kept", "resources", "clocks", "final", "sideOutputs" },  // sorted place lists
@@ -780,7 +830,7 @@ Version 1:
     "unsupported": { "<transition>": ["<reason>", ...] }
   } | {},                           // empty when the instance color is ambiguous
   "exploration"?: { "states", "edges", "capped", "maxStates",
-                    "readOnlyProducers"?,    // when soundness ran; the list only when capped
+                    "readOnlyProducers"?,    // only when capped
                     "madeBy"?: MadeBy,       // only when capped
                     "firingCaps"?: { "<transition>": { "limit", "stopped" } },
                     // with firing caps; stopped: markings where the cap stopped it
@@ -789,10 +839,10 @@ Version 1:
 }
 
 Fact = {
-  "fact": "choice" | "invariant" | "soundness" | "refinement",
+  "fact": "choice" | "invariant" | "soundness" | "boundedness" | "refinement",
   "subject": "choice at (pending): [hold] | [skip]" | "place invariant 1"
            | "<declared name>" | "option to complete" | "proper completion"
-           | "no dead transitions" | "refinement lifecycle.[attempt] by attempt"
+           | "no dead transitions" | "boundedness" | "refinement lifecycle.[attempt] by attempt"
            | "choice coverage" | "place invariants" | "soundness",
   "status": "proved" | "refuted" | "unknown",
   "statement": "<the claim in plain English>",
@@ -802,6 +852,7 @@ Fact = {
                    // starts on soundness facts that use the model; firing caps not on a refutation
   "details"?: { ... },     // choice: place, color, transitions, cases, constituent?;
                            // invariant: weights, initial, open, colors, sharedKey?, arrivals?;
+                           // boundedness: bounds?, exploration?;
                            // refinement: net, transition, by, file, inputs, outputs,
                            //   sideOutputs, exploration?
   "findings": [ Finding, ... ]
@@ -810,15 +861,16 @@ Fact = {
 Finding = {
   "kind": "gap" | "overlap" | "resolved" | "waived" | "waived-gap"
         | "deadlock" | "vanished" | "livelock" | "improper" | "dead"
-        | "changes" | "initial",
+        | "pump" | "changes" | "initial",
   "summary": "<one sentence>",
   "witness"?: { "<place>": [Token, ...] },          // choice findings
   "cases"?: { "<field or (place)>": "<value>" | ["<value>", ...] },
   "count"?: <cases in this finding's group>,
   "enabled"?: ["<transition>", ...],
   "transition"?: "<transition>",                     // dead, changes
+  "place"?: "<place>",                               // pump
   "path"?: [Move, ...],                              // from the initial marking
-  "cycle"?: [Move, ...],                             // a livelock's loop
+  "cycle"?: [Move, ...],                             // livelock or pump
   "marking"?: { "<place>": [Token, ...] },           // where the path ends
   "play"?: "<file written>"
 }
@@ -848,7 +900,7 @@ from velocitron.prove import Invariant, ProofSettings, load, prove, read_setting
 net, composition = load("library-holds.petrinet")    # composition is None for a net
 report = prove(
     net,
-    facts=("choice", "invariants", "soundness", "refinement"),
+    facts=("choice", "invariants", "soundness", "boundedness", "refinement"),
     settings=read_settings("domains.json5"),          # or ProofSettings(...)
     invariants=[Invariant({"free": 1, "crit1": 1, "crit2": 1}, constant=1)],
     max_states=50_000,

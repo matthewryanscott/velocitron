@@ -1,5 +1,5 @@
 """Provable facts about a net: choice coverage, place invariants, soundness,
-and the soundness of each refinement of a composition.
+boundedness, and the soundness of each refinement of a composition.
 
 The property pass in ``velocitron_properties`` (ADR 0019)
 checks markings a system produced. This package checks markings a net *can*
@@ -62,6 +62,7 @@ from .lint import (
     lint_net,
     suppressed_rules,
 )
+from .boundedness import boundedness_proof
 from .choice import Cases, EngineCases, choice_proofs
 from .counterexample import write_counterexamples
 from .firing import Firing
@@ -82,7 +83,8 @@ from .fast import FastPathError, KernelCases
 from .soundness import Environment, Explorer, soundness_proofs
 from .tables import Untabled
 
-FACTS = ("choice", "invariants", "soundness", "refinement")
+DEFAULT_FACTS = ("choice", "invariants", "soundness", "refinement")
+FACTS = (*DEFAULT_FACTS, "boundedness")
 DEFAULT_MAX_STATES = 50_000
 
 
@@ -312,7 +314,7 @@ def co_enabled_pairs(
 def prove(
     net: Net,
     *,
-    facts: Iterable[str] = FACTS,
+    facts: Iterable[str] = DEFAULT_FACTS,
     settings: ProofSettings | None = None,
     invariants: Sequence[Invariant] = (),
     max_states: int = DEFAULT_MAX_STATES,
@@ -327,6 +329,9 @@ def prove(
     on_reference: Callable[[str], None] | None = None,
 ) -> ProofReport:
     """Prove the requested facts about ``net``.
+
+    Request ``boundedness`` explicitly to check token counts in a separate
+    reference exploration, even with ``fast`` or ``wait_arrivals``.
 
     ``invariants`` are author-declared place invariants, proved with the
     invariants fact next to the ones the net declares. With
@@ -372,11 +377,13 @@ def prove(
     except AmbiguousInstanceColor as error:
         model = None
         groups: tuple[
-            tuple[str, Literal["choice", "invariant", "soundness"], str], ...
+            tuple[str, Literal["choice", "invariant", "soundness", "boundedness"], str],
+            ...,
         ] = (
             ("choice", "choice", "choice coverage"),
             ("invariants", "invariant", "place invariants"),
             ("soundness", "soundness", "soundness"),
+            ("boundedness", "boundedness", "boundedness"),
         )
         proofs += [
             Proof(
@@ -442,29 +449,25 @@ def prove(
                 on_reference=on_reference,
             )
             proofs += found
-            markings, edges = explorer.size()
-            exploration = {
-                "states": markings,
-                "edges": edges,
-                "capped": explorer.capped,
-                "maxStates": max_states,
-            }
-            if settings.firings:
-                exploration["firingCaps"] = {
-                    name: {"limit": limit, "stopped": explorer.stopped.get(name, 0)}
-                    for name, limit in sorted(settings.firings.items())
-                }
-            if settings.starts != 1:
-                exploration["starts"] = settings.starts
-            if explorer.capped:
-                exploration["madeBy"] = explorer.made_by()
-                producers = sorted(
-                    finding.transition
-                    for finding in lint_net(net)
-                    if finding.rule == RULE_READ_ONLY_PRODUCER
+            exploration = _exploration_stats(explorer)
+            del explorer
+        if "boundedness" in wanted:
+            boundedness, explorer = boundedness_proof(
+                net,
+                model,
+                environment=environment,
+                max_states=max_states,
+                progress=progress,
+            )
+            stats = _exploration_stats(explorer)
+            del explorer
+            if exploration is None:
+                exploration = stats
+            else:
+                boundedness = replace(
+                    boundedness, details={**boundedness.details, "exploration": stats}
                 )
-                if producers:
-                    exploration["readOnlyProducers"] = producers
+            proofs.append(boundedness)
     checks: list[RefinementCheck] = []
     if "refinement" in wanted and composition is not None:
         for refinement in composition.refinements:
@@ -525,6 +528,34 @@ def prove(
             report, checks, Path(counterexamples)
         )
     return report
+
+
+def _exploration_stats(explorer: Explorer) -> dict[str, Any]:
+    markings, edges = explorer.size()
+    stats: dict[str, Any] = {
+        "states": markings,
+        "edges": edges,
+        "capped": explorer.capped,
+        "maxStates": explorer.max_states,
+    }
+    environment = explorer.environment
+    if environment.firings:
+        stats["firingCaps"] = {
+            name: {"limit": limit, "stopped": explorer.stopped.get(name, 0)}
+            for name, limit in sorted(environment.firings.items())
+        }
+    if environment.starts != 1:
+        stats["starts"] = environment.starts
+    if explorer.capped:
+        stats["madeBy"] = explorer.made_by()
+        producers = sorted(
+            finding.transition
+            for finding in lint_net(explorer.net)
+            if finding.rule == RULE_READ_ONLY_PRODUCER
+        )
+        if producers:
+            stats["readOnlyProducers"] = producers
+    return stats
 
 
 def _check_kept(net: Net, composition: Composed | None) -> None:
@@ -639,6 +670,7 @@ def _write_refinement_counterexamples(
 
 
 __all__ = [
+    "DEFAULT_FACTS",
     "DEFAULT_MAX_STATES",
     "FACTS",
     "RULE_CONSUME_WITHOUT_PRODUCE",

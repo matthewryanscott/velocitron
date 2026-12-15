@@ -126,7 +126,7 @@ class PlayWriter:
             return f"inject ({move.place}) <- {token_text(token)}", after
         return f"update ({move.place}) <- {token_text(token)}", after
 
-    def soundness(
+    def counterexample(
         self,
         proof: Proof,
         finding: Finding,
@@ -143,7 +143,17 @@ class PlayWriter:
         for move in finding.path:
             line, marking = self._step(move, marking)
             lines.append(line)
-        if finding.kind == "livelock":
+        if finding.kind == "pump":
+            place = finding.place
+            assert place is not None
+            lines.append(f"expect ({place}) count {len(marking.get(place, ()))}")
+            lines.append("")
+            lines += _prose(f"Each repetition adds tokens to ({place}).")
+            for move in finding.cycle:
+                line, marking = self._step(move, marking)
+                lines.append(line)
+            lines.append(f"expect ({place}) count {len(marking.get(place, ()))}")
+        elif finding.kind == "livelock":
             held = [p for p in instance if marking.get(p)]
             before = _expect_places(marking, held)
             if before:
@@ -223,7 +233,7 @@ def write_counterexamples(
     *,
     instance: Sequence[str],
     final: Sequence[str],
-    facts: Sequence[str] = ("choice", "soundness"),
+    facts: Sequence[str] = ("choice", "soundness", "boundedness"),
 ) -> ProofReport:
     """Write one ``.play`` per witness and counterexample of ``facts``
     into ``directory``; return the report with each finding's file name set.
@@ -242,8 +252,10 @@ def write_counterexamples(
         findings: list[Finding] = []
         for finding in proof.findings:
             text: str | None = None
-            if proof.fact in ("soundness", "refinement") and finding.path:
-                text = writer.soundness(proof, finding, instance, final)
+            if (
+                proof.fact in ("soundness", "refinement") and finding.path
+            ) or finding.kind == "pump":
+                text = writer.counterexample(proof, finding, instance, final)
             elif (
                 proof.fact == "choice"
                 and finding.witness

@@ -22,8 +22,8 @@ document's status rule: refuted if any fact is, otherwise unknown if any
 is, otherwise proved. `FACTS` names the facts the Python prover accepts
 (`invariants` plural). A stored fact uses `invariant`.
 
-This package does not explore a net. Choice coverage, place invariants,
-soundness, refinement, kept records, and lint are the Python package.
+This package reads `boundedness` facts, including place bounds and `pump`
+findings. Only the Python package explores a net.
 Porting that search would mean porting the firing engine's symbolic
 advance, the CEL scan, and the domain model. Those stay in Python for
 this extract, the same way composition diagrams stay in the Python viz

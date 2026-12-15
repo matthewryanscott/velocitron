@@ -73,6 +73,11 @@ A domains file still wins over the net, to try a value set first.
   - **proper completion**: when a final marking is reached, no other place
     of the instance holds a token.
   - **no dead transitions**: every transition fires somewhere.
+- **Boundedness** (opt-in): run `velocitron prove FILE.petrinet --fact boundedness`
+  to find each place's maximum token count, including side outputs. This
+  separate search keeps full counts. A **pump** shows how a repeatable
+  sequence of moves adds tokens without limit. If a state or firing cap
+  cuts the search without a pump, the result is `UNKNOWN`, not a bound.
 - **Refinement** (a composition with `refine lifecycle.[attempt] by
   attempt`): the refining net alone, from the input port wired from the
   refined transition's input place to the output ports wired into its
@@ -208,7 +213,7 @@ this reason with the tied names in name order:
 `instance color is ambiguous: coin, packet, signal tie; name "instance" in the domains file`.
 Set `instance` in the domains file to resolve the tie. Until then, the
 prover reports one `UNKNOWN` fact per requested group: `choice coverage`,
-`place invariants`, or `soundness`. It builds no model for the net and
+`place invariants`, `soundness` or `boundedness`. It builds no model for the net and
 does not explore it.
 The JSON report has `"model": {}` and no top-level `exploration`.
 Requested refinement checks still run.
@@ -245,8 +250,9 @@ business rule, cap it in the domains file (`firings`) instead.
 
 ## Counterexamples
 
-`--counterexamples DIR` writes each gap, overlap and soundness finding as a
-`.play` that ends with `expect` lines stating the finding. Check it with
+`--counterexamples DIR` writes `.play` files for gaps, overlaps, soundness
+paths and pumps. A pump play checks the growing place's count before and
+after one repetition. Check the file with
 `velocitron play check` and draw it with `velocitron play walk`.
 When a kept record's start reads `instance`, the play has an `instance`
 line with the check's instance token, so it starts from the same record. In

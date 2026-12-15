@@ -29,6 +29,11 @@ report = prove(
 report.status, report.as_json(), report.text()
 ```
 
+Pass `facts=("boundedness",)` to check token counts. This separate search
+keeps all copies of each token, so it does not run by default. A proof
+gives each place's maximum in `details.bounds`. A `pump` finding shows
+how to add tokens without limit.
+
 `load` reads a `.petrinet` or `.json` net. A composition is merged, then
 revalidated with `velocitron_petrinet.validate_net`. `lint_net` returns
 advisory findings. `kept_records`, `kept_problems`, and `share_problems`

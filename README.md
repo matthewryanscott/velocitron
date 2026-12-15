@@ -97,9 +97,11 @@ high-consequence workloads. Support is best-effort only.
   `packages/runtime/python/README.md` and
   `packages/runtime/typescript/README.md`.
 - `packages/analysis/` (`@velocitron/analysis`, Python `velocitron-analysis`)
-  proves choice coverage, place invariants, soundness, and refinement, and
-  checks kept records and opt-in lint. The `velocitron prove` command lives
-  in `packages/cli`.   The TypeScript package does not explore a net. Install snippets for
+  proves choice coverage, place invariants, soundness and refinement.
+  Use [`--fact boundedness`](packages/spec/proofs.md#boundedness) to check
+  how many tokens each place can hold. The package also checks kept records
+  and opt-in lint. The `velocitron prove` command lives in `packages/cli`.
+  The TypeScript package reads reports only. Install snippets for
   this repository are in `packages/analysis/python/README.md` and
   `packages/analysis/typescript/README.md`.
 - `packages/properties/` (`@velocitron/properties`, Python `velocitron-properties`)
