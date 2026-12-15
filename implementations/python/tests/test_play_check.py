@@ -208,6 +208,24 @@ def test_with_picks_the_meant_token(tmp_path: Path, clause: str) -> None:
     assert trace.steps[1].consumed["inbox"][0].data["id"] == "o-2"
 
 
+def test_with_index_binds_the_number_not_the_boolean(tmp_path: Path) -> None:
+    # given: two purchases that Python considers equal
+    body = (
+        'inject (inbox) <- purchase {"item": {"id": true}}, '
+        'purchase {"item": {"id": 1}}\n'
+        "fire [accept] with (inbox) #1\n"
+    )
+
+    # when
+    (trace,) = _check(tmp_path, body, _HEADER + "marking none\n").traces
+
+    # then: the second purchase supplies the numeric ID
+    assert trace.passed
+    value = trace.steps[1].consumed["inbox"][0].data["item"]["id"]
+    assert type(value) is int
+    assert value == 1
+
+
 def test_with_that_matches_nothing_is_sc302(tmp_path: Path) -> None:
     report = _check(tmp_path, 'fire [accept] with (inbox) {"id": "o-9"}\n')
     (diagnostic,) = report.diagnostics()

@@ -134,6 +134,45 @@ def test_a_pump_play_leaves_the_ready_job_for_the_cycle(tmp_path: Path):
     assert result.passed, [d.render() for d in result.diagnostics()]
 
 
+def test_a_pump_play_reads_the_integer_job_instead_of_the_boolean(tmp_path: Path):
+    # given: only the second job produces the label "1"
+    path = tmp_path / "labels.petrinet"
+    path.write_text(
+        "net labels\n\n"
+        "(pending) -permit-> [label] -> (active)\n"
+        "(jobs) -job->? [label]\n"
+        "@out: [label] -tag-> (labels)\n"
+        """@out data cel "{'value': string(binding.jobs[0].x)}"\n"""
+        "(active) -> [record] -> (active)\n"
+        "@one: (labels) -tag->? [record]\n"
+        """@one predicate cel "value == '1'"\n"""
+        "[record] -memo-> (notes)\n"
+        "marking initial (pending) <- $permit\n"
+        "marking initial (jobs) <- $boolean\n"
+        "marking initial (jobs) <- $integer\n"
+        "marking initial (labels) <- $other\n"
+        "$permit: permit {}\n"
+        '$boolean: job {"x": true}\n'
+        '$integer: job {"x": 1}\n'
+        '$other: tag {"value": "0"}\n',
+        encoding="utf-8",
+    )
+    # when:
+    (proof,) = prove(
+        load_net(path),
+        facts=["boundedness"],
+        settings=ProofSettings(instance_color="permit"),
+        counterexamples=tmp_path,
+        net_file=path,
+    ).proofs
+    # then: replay selects the integer job and the label it produced
+    (pump,) = proof.findings
+    assert pump.kind == "pump"
+    assert pump.play is not None
+    result = check_play(read_play(pump.play))
+    assert result.passed, [d.render() for d in result.diagnostics()]
+
+
 def test_an_inhibitor_blocks_the_second_turn_of_a_covering_path():
     # given: the first stamp prevents another stamp
     net = parse_petrinet_text(

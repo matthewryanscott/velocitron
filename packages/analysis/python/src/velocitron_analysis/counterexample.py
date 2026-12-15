@@ -24,7 +24,7 @@ from typing import Any
 
 from velocitron_engine import Marking, Net, Token
 
-from .firing import Firing
+from .firing import Firing, token_key
 from .report import Finding, Move, Proof, ProofReport
 
 
@@ -104,12 +104,17 @@ class PlayWriter:
             parts = [f"fire [{move.transition}]"]
             for place, tokens in sorted(move.binding, key=lambda entry: entry[0]):
                 available = marking.get(place, ())
-                if len(available) > len(tokens):
-                    for token in tokens:
-                        selector = (
-                            f"#{available.index(token)}" if exact else _json(token.data)
+                if len(available) <= len(tokens):
+                    continue
+                for token in tokens:
+                    if exact:
+                        key = token_key(token)
+                        index = next(
+                            i for i, t in enumerate(available) if token_key(t) == key
                         )
-                        parts.append(f"with ({place}) {selector}")
+                        parts.append(f"with ({place}) #{index}")
+                    else:
+                        parts.append(f"with ({place}) {_json(token.data)}")
             binding = {place: list(tokens) for place, tokens in move.binding}
             consumed = [
                 token
@@ -120,7 +125,11 @@ class PlayWriter:
             ]
             for place, tokens in sorted(move.outputs, key=lambda entry: entry[0]):
                 carried = [t for t in consumed if t.type == tokens[0].type]
-                if len(tokens) == 1 and len(carried) == 1 and carried[0] == tokens[0]:
+                if (
+                    len(tokens) == 1
+                    and len(carried) == 1
+                    and token_key(carried[0]) == token_key(tokens[0])
+                ):
                     continue  # the play's carry rule gives this output
                 parts.append(f"-> ({place}) " + ", ".join(map(_play_token, tokens)))
             fired = self.firing.fire(marking, move.transition, binding, move.outputs)
