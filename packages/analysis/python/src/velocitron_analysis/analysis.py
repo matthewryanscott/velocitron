@@ -213,22 +213,26 @@ class PlaceRoles:
         markings = self.final_markings
         left = {place: len(marking.get(place) or ()) for place in self.final}
 
+        # Try copies of one final marking together. A large start count
+        # must not require one recursive call per start.
         def fits(need: int, first: int) -> bool:
-            if need == 0:
-                return True
             for i in range(first, len(markings)):
-                final_marking = markings[i]
-                if all(left[place] > 0 for place in final_marking):
-                    for place in final_marking:
-                        left[place] -= 1
-                    found = fits(need - 1, i)
-                    for place in final_marking:
-                        left[place] += 1
-                    if found:
+                final = markings[i]
+                copies = min((left[place] for place in final), default=need)
+                if copies >= need:
+                    return True
+                if not copies or i + 1 == len(markings):
+                    continue
+                for place in final:
+                    left[place] -= copies
+                for count in range(copies, 0, -1):
+                    if fits(need - count, i + 1):
                         return True
+                    for place in final:
+                        left[place] += 1
             return False
 
-        return fits(times, 0)
+        return times == 0 or fits(times, 0)
 
     def as_json(self) -> dict[str, Any]:
         return {

@@ -54,6 +54,41 @@ def test_a_workflow_net_proves_without_the_umbrella() -> None:
     assert kept_records(net) == {}
 
 
+def test_higher_priority_steps_cannot_use_the_tokens_a_pump_adds() -> None:
+    # given: each turn adds a red token that fails both the filter and the join
+    source = """
+net red_tokens
+
+(active) -job-> [add]
+@again: [add] -job-> (active)
+@again data {"id": 1}
+@red: [add] -red-> (tokens)
+@red data {"ready": false, "id": 2}
+(active) -job-> [take_blue] -job-> (done)
+(tokens) -blue-> [take_blue]
+@ready: (tokens) -red-> [take_ready]
+@ready predicate cel "ready"
+@ready weight 3
+(active) -job->? [take_related]
+@related: (tokens) -red-> [take_related]
+@related correlate cel "token.id == binding.active[0].id"
+[add] priority 1
+[take_blue] priority 2
+[take_ready] priority 2
+[take_related] priority 2
+marking initial (active) <- $job
+$job: job {"id": 1}
+"""
+    net = parse_net(compile_petrinet_text(source, "red.petrinet"))
+    # when: the search sees only the first few turns
+    (proof,) = prove(net, facts=["boundedness"], max_states=3).proofs
+    # then: none of the higher priority steps can stop the pump
+    assert proof.status == "refuted"
+    (pump,) = proof.findings
+    assert pump.place == "tokens"
+    assert [step.transition for step in pump.cycle] == ["add"]
+
+
 def test_load_reads_a_petrinet_file(tmp_path: Path) -> None:
     # given: the workflow written to a file
     path = tmp_path / "sound.petrinet"

@@ -25,11 +25,18 @@ from typing import Any
 from velocitron_engine import Marking, Net, Token
 
 from .firing import Firing
-from .report import Finding, Move, Proof, ProofReport, token_text
+from .report import Finding, Move, Proof, ProofReport
 
 
 def _json(data: Any) -> str:
     return json.dumps(data, sort_keys=True, ensure_ascii=False)
+
+
+def _play_token(token: Token) -> str:
+    color = token.type
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", color):
+        color = _json(color)
+    return f"{color} {_json(token.data)}"
 
 
 def _ident(text: str) -> str:
@@ -57,7 +64,7 @@ def _expect_places(
 ) -> list[str]:
     conditions: list[str] = []
     for place in places:
-        tokens = sorted(map(token_text, marking.get(place, ())))
+        tokens = sorted(map(_play_token, marking.get(place, ())))
         if tokens:
             conditions.append(f"({place}) == " + ", ".join(tokens))
         else:
@@ -87,16 +94,22 @@ class PlayWriter:
         if not any(record.reads_instance for record in model.kept.values()):
             return []
         token = Token(model.roles.instance_color, model.instance_data())
-        return [f"instance {token_text(token)}"]
+        return [f"instance {_play_token(token)}"]
 
-    def _step(self, move: Move, marking: Marking) -> tuple[str, Marking]:
+    def _step(
+        self, move: Move, marking: Marking, *, exact: bool = False
+    ) -> tuple[str, Marking]:
         if move.kind == "fire":
             assert move.transition is not None
             parts = [f"fire [{move.transition}]"]
             for place, tokens in sorted(move.binding, key=lambda entry: entry[0]):
-                if len(marking.get(place, ())) > len(tokens):
+                available = marking.get(place, ())
+                if len(available) > len(tokens):
                     for token in tokens:
-                        parts.append(f"with ({place}) {_json(token.data)}")
+                        selector = (
+                            f"#{available.index(token)}" if exact else _json(token.data)
+                        )
+                        parts.append(f"with ({place}) {selector}")
             binding = {place: list(tokens) for place, tokens in move.binding}
             consumed = [
                 token
@@ -109,22 +122,22 @@ class PlayWriter:
                 carried = [t for t in consumed if t.type == tokens[0].type]
                 if len(tokens) == 1 and len(carried) == 1 and carried[0] == tokens[0]:
                     continue  # the play's carry rule gives this output
-                parts.append(f"-> ({place}) " + ", ".join(map(token_text, tokens)))
+                parts.append(f"-> ({place}) " + ", ".join(map(_play_token, tokens)))
             fired = self.firing.fire(marking, move.transition, binding, move.outputs)
             return " ".join(parts), fired.marking
         assert move.place is not None and move.token is not None
         token = move.token
         if move.kind == "inject":
             after = marking.set(move.place, [*marking.get(move.place, ()), token])
-            return f"inject ({move.place}) <- {token_text(token)}", after
+            return f"inject ({move.place}) <- {_play_token(token)}", after
         # Machine artifacts only: clock moves are written as ``update``
         # statements (replace semantics) rather than ``advance`` so the
         # written play is immune to the advance statement's maturation and
         # replays the walk's move order exactly.
         after = marking.set(move.place, [token])
         if move.kind == "advance" and not marking.get(move.place):
-            return f"inject ({move.place}) <- {token_text(token)}", after
-        return f"update ({move.place}) <- {token_text(token)}", after
+            return f"inject ({move.place}) <- {_play_token(token)}", after
+        return f"update ({move.place}) <- {_play_token(token)}", after
 
     def counterexample(
         self,
@@ -141,7 +154,7 @@ class PlayWriter:
         lines += ["///"] + _prose(_sentence(finding.summary)) + [""]
         marking = self.firing.model.initial_marking()
         for move in finding.path:
-            line, marking = self._step(move, marking)
+            line, marking = self._step(move, marking, exact=finding.kind == "pump")
             lines.append(line)
         if finding.kind == "pump":
             place = finding.place
@@ -150,7 +163,7 @@ class PlayWriter:
             lines.append("")
             lines += _prose(f"Each repetition adds tokens to ({place}).")
             for move in finding.cycle:
-                line, marking = self._step(move, marking)
+                line, marking = self._step(move, marking, exact=True)
                 lines.append(line)
             lines.append(f"expect ({place}) count {len(marking.get(place, ()))}")
         elif finding.kind == "livelock":
@@ -211,7 +224,7 @@ class PlayWriter:
                 and len(tokens) == 1
                 else "inject"
             )
-            lines.append(f"{verb} ({target}) <- " + ", ".join(map(token_text, tokens)))
+            lines.append(f"{verb} ({target}) <- " + ", ".join(map(_play_token, tokens)))
         if finding.kind in ("gap", "waived-gap"):
             lines.append("expect not enabled " + " ".join(f"[{n}]" for n in names))
         else:

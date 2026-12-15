@@ -164,18 +164,54 @@ def _can_gain_binding(
     changed: set[str],
 ) -> bool:
     """Could later turns enable a higher priority transition?"""
-    # A rival can need many turns to meet a weight. Treat every growing
-    # input as unlimited. Inhibitors alone can only remove bindings.
-    possible = False
+    augmented = marking
+    sources: set[str] = set()
+    for arc in explorer.model.inputs.get(rival, ()):
+        place, pattern = arc.from_place, arc.consume
+        assert place is not None and pattern is not None
+        if pattern.mode == "inhibit" or place not in changed:
+            continue
+        if pattern.weight > 1 or place in sources:
+            # Later turns can supply more copies or change their binding order.
+            return _can_meet_weights(explorer, rival, marking, growth)
+        sources.add(place)
+        if place in growth:
+            augmented = augmented.set(
+                place, chain(marking.get(place, ()), growth[place])
+            )
+
+    # With one token per changed source, one turn supplies every future
+    # choice. Let the engine check predicates, joins and timers together.
+    return augmented is not marking and explorer.firing.can_fire(augmented, rival)
+
+
+def _can_meet_weights(
+    explorer: Explorer,
+    rival: str,
+    marking: Marking,
+    growth: dict[str, list[Token]],
+) -> bool:
+    """Treat only matching surplus tokens as unlimited, regardless of order."""
+
+    def matches(token: Token, color: str, cel: str | None) -> bool:
+        return token.type == color and (
+            not cel or explorer.firing.predicate_holds(cel, token)
+        )
+
     for arc in explorer.model.inputs.get(rival, ()):
         place, pattern = arc.from_place, arc.consume
         assert place is not None and pattern is not None
         if pattern.mode == "inhibit":
             continue
-        if place in growth:
-            possible = True
-        elif len(marking.get(place, ())) < pattern.weight:
+        cel = pattern.predicate.cel if pattern.predicate else None
+        if any(matches(token, pattern.type, cel) for token in growth.get(place, ())):
+            continue
+        needed = pattern.weight
+        for token in marking.get(place, ()):
+            if matches(token, pattern.type, cel):
+                needed -= 1
+                if not needed:
+                    break
+        if needed:
             return False
-        elif pattern.weight > 1 and place in changed:
-            possible = True
-    return possible
+    return True

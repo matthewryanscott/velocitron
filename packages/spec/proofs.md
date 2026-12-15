@@ -636,6 +636,10 @@ relative to that directory.
 - A pump counterexample uses the same initial marking and move syntax.
   It plays the prefix, then one repetition of the pump, with `expect`
   lines for the growing place's count before and after that repetition.
+  In both parts, if a binding takes only some tokens from a place, the
+  prover writes `with (p) #k` for each selected token. The zero-based
+  index refers to the marking before that step. A data subset such as
+  `{}` could select a different token.
 
 A refinement finding plays against the refining net's own file, so its
 `net` line names that file

@@ -99,6 +99,41 @@ def test_a_pump_play_reaches_the_ancestor_then_shows_one_turn(tmp_path: Path):
     assert result.passed, [d.render() for d in result.diagnostics()]
 
 
+def test_a_pump_play_leaves_the_ready_job_for_the_cycle(tmp_path: Path):
+    # given: starting the phase must leave the ready job for the next step
+    path = tmp_path / "audit.petrinet"
+    path.write_text(
+        "net audit\n\n"
+        "(jobs) -job-> [start] -> (phase)\n"
+        "(phase) -> [record] -> (phase)\n"
+        "(phase) -> [finish] -> (done)\n"
+        "@ready: (jobs) -job->? [record]\n"
+        '@ready predicate cel "ready"\n'
+        '[record] -"audit event"-> (events)\n'
+        "marking initial (jobs) <- $ready\n"
+        "marking initial (jobs) <- 2 * $empty\n"
+        '$ready: job {"ready": true}\n'
+        "$empty: job {}\n",
+        encoding="utf-8",
+    )
+    # when:
+    (proof,) = prove(
+        load_net(path), facts=["boundedness"], counterexamples=tmp_path, net_file=path
+    ).proofs
+    # then: the prefix takes the empty job, even though {} also matches the first job
+    (pump,) = proof.findings
+    assert pump.kind == "pump"
+    assert [m.transition for m in pump.path] == ["start"]
+    assert [m.transition for m in pump.cycle] == ["record"]
+    assert pump.play is not None
+    text = Path(pump.play).read_text(encoding="utf-8")
+    assert "fire [start] with (jobs) #1" in text
+    assert "fire [record] with (jobs) #0" in text
+    assert '-> (events) "audit event" {}' in text
+    result = check_play(read_play(pump.play))
+    assert result.passed, [d.render() for d in result.diagnostics()]
+
+
 def test_an_inhibitor_blocks_the_second_turn_of_a_covering_path():
     # given: the first stamp prevents another stamp
     net = parse_petrinet_text(

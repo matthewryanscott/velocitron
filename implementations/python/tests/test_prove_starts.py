@@ -82,6 +82,24 @@ def test_the_check_stops_only_when_every_start_has_finished():
     assert any(len(s.marking.get("done", ())) == 1 for s in explorer.states)
 
 
+def test_many_starts_eventually_stop_a_growing_final_place():
+    # given: each firing adds one token toward completion
+    net = parse_petrinet_text(
+        "net copies\n\n"
+        "(active) -job->? [copy] -job-> (done)\n"
+        "marking initial (active) <- $job\n"
+        "$job: job {}\n"
+        "final (done)\n"
+    )
+    # when: a second turn is possible, but not arbitrarily many turns
+    report = prove(
+        net, facts=["boundedness"], settings=ProofSettings(starts=2000), max_states=2
+    )
+    # then:
+    assert report.status == "unknown"
+    assert report.exploration and report.exploration["capped"]
+
+
 def test_a_final_marking_counts_once_per_start():
     # given: two final markings, one of them needs two places
     net = parse_petrinet_text(
