@@ -205,6 +205,7 @@ def place_invariant_proofs(
             for color, places in colors.items()
         )
         details: dict[str, Any] = {
+            "method": "incidence-matrix",
             "weights": flow,
             "initial": constant,
             "open": opened,
@@ -356,6 +357,8 @@ def declared_invariant_proofs(
             and invariant.constant is not None
         ):
             status, reason = "unknown", ambiguous
+        if status == "proved":
+            details["method"] = "incidence-matrix"
         if not findings and opened:
             statement += " once the environment has put its tokens into " + ", ".join(
                 f"({p})" for p in opened

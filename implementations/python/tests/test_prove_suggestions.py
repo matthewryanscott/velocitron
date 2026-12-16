@@ -18,28 +18,74 @@ LOCK = (
 )
 
 
-def test_prove_suggests_the_lock_in_text_and_json_without_editing_the_net(
+def test_prove_reports_lock_methods_and_only_suggests_the_undeclared_invariant(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
     # given:
     path = tmp_path / "lock.petrinet"
-    path.write_bytes(LOCK.encode())
+    source = (
+        "net lock\n"
+        "(idle) -> [acquire] -> (busy)\n"
+        "(free) -> [acquire]\n"
+        "(busy) -> [release] -> (idle)\n"
+        "[release] -> (free)\n"
+        "marking initial (idle) <- 1\n"
+        "marking initial (free) <- 1\n"
+        'invariant "lock" (free) + (busy) = 1\n'
+    )
+    path.write_bytes(source.encode())
     args = ["prove", str(path), "--fact", "invariants"]
     # when:
     text_code = main(args)
-    lines = [line.strip() for line in capsys.readouterr().out.splitlines()]
+    text = capsys.readouterr().out
     json_code = main([*args, "--json"])
     report = json.loads(capsys.readouterr().out)
     # then:
     assert text_code == json_code == 0
-    (fact,) = report["facts"]
-    assert fact["fact"] == "invariant"
-    assert fact["status"] == report["status"] == "proved"
-    assert fact["details"]["suggestion"] == "invariant (busy) + (free) = 1"
-    assert lines[lines.index(fact["statement"]) + 1] == (
-        "suggestion: invariant (busy) + (free) = 1"
+    free, idle, declared = report["facts"]
+    assert free["details"]["weights"] == {"busy": 1, "free": 1}
+    assert idle["details"]["weights"] == {"busy": 1, "idle": 1}
+    assert declared["subject"] == "lock"
+    for fact in report["facts"]:
+        assert fact["fact"] == "invariant"
+        assert fact["status"] == report["status"] == "proved"
+        assert fact["details"]["method"] == "incidence-matrix"
+        assert f"{fact['statement']}\n           method: incidence matrix\n" in text
+    assert "suggestion" not in free["details"]
+    assert "suggestion" not in declared["details"]
+    assert idle["details"]["suggestion"] == "invariant (busy) + (idle) = 1"
+    assert text.count("suggestion:") == 1
+    assert (
+        f"{idle['statement']}\n           method: incidence matrix\n"
+        "           suggestion: invariant (busy) + (idle) = 1\n"
+    ) in text
+    assert path.read_bytes() == source.encode()
+
+
+def test_an_unbounded_net_reports_the_method_only_for_the_conserved_sum():
+    # given:
+    net = parse_petrinet_text(
+        "net growth\n"
+        "(active) -> [grow] -> (active)\n"
+        "[grow] -> (pile)\n"
+        "marking initial (active) <- 1\n"
+        'invariant "active" (active) = 1\n'
+        'invariant "pile" (pile) = 0\n'
     )
-    assert path.read_bytes() == LOCK.encode()
+    # when:
+    report = prove(net, facts=["invariants"])
+    active, pile = report.as_json()["facts"]
+    text = report.text()
+    # then:
+    assert active["status"] == "proved"
+    assert active["details"]["method"] == "incidence-matrix"
+    assert pile["status"] == report.status == "refuted"
+    assert "method" not in pile["details"]
+    (finding,) = pile["findings"]
+    assert finding["summary"] == "[grow] changes the sum by +1."
+    assert finding["summary"] in text
+    assert text.count("method:") == 1
+    assert "active = 1\n           method: incidence matrix\n" in text
 
 
 def test_an_open_workflow_counts_the_request_the_environment_supplies():
@@ -155,6 +201,12 @@ def test_a_composition_proves_merged_invariants_without_suggesting_declarations(
     # when:
     report = prove(net, facts=["invariants"], composition=composition)
     # then:
-    assert any(p.fact == "invariant" and p.status == "proved" for p in report.proofs)
+    facts = report.as_json()["facts"]
+    assert facts
+    for fact in facts:
+        assert fact["fact"] == "invariant" and fact["status"] == "proved"
+        assert fact["details"]["method"] == "incidence-matrix"
+    text = report.text()
+    assert text.count("method: incidence matrix") == len(facts)
     assert all("suggestion" not in p.details for p in report.proofs)
-    assert "suggestion:" not in report.text()
+    assert "suggestion:" not in text

@@ -200,7 +200,10 @@ def test_alternative_starts_leave_the_constant_out_of_the_suggestion():
     # when:
     report = prove(net, facts=["invariants"], invariants=[left])
     # then: the unknown declaration still covers the left path
-    assert _proof(report, "left path").status == "unknown"
+    declared = _proof(report, "left path")
+    assert declared.status == "unknown"
+    assert "method" not in declared.as_json()["details"]
+    assert report.text().count("method: incidence matrix") == 2
     flows = [p for p in report.proofs if p.subject.startswith("place invariant")]
     (left_flow,) = [p for p in flows if "left" in p.details["weights"]]
     (right_flow,) = [p for p in flows if "right" in p.details["weights"]]

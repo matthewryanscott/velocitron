@@ -206,6 +206,9 @@ def test_the_cli_proves_a_composition(
     report = json.loads(capsys.readouterr().out)
     assert [f["fact"] for f in report["facts"]][-1] == "refinement"
     assert report["facts"][-1]["details"]["file"] == str(SHOP / "inner.petrinet")
+    for fact in report["facts"]:
+        if fact["fact"] != "invariant":
+            assert "method" not in fact.get("details", {})
 
 
 def _switched(tmp_path: Path, extra: str = "") -> Path:
@@ -215,6 +218,25 @@ def _switched(tmp_path: Path, extra: str = "") -> Path:
             text += extra
         (tmp_path / f"{name}.petrinet").write_text(text, encoding="utf-8")
     return tmp_path / "switched.petrinet"
+
+
+def test_merged_declarations_report_the_method_for_the_shared_switch(tmp_path: Path):
+    # given:
+    path = _switched(tmp_path, '\ninvariant "setting" (switch) = 0\n')
+    net, composed = load(path)
+    # when:
+    report = prove(net, composition=composed, facts=["invariants"])
+    text = report.text()
+    # then:
+    for name in ("flips.setting", "slots.setting"):
+        proof = _proof(report, name)
+        assert proof.status == "proved"
+        assert proof.as_json()["details"]["method"] == "incidence-matrix"
+        assert (
+            f"{name}\n           {proof.statement}\n"
+            "           method: incidence matrix\n"
+        ) in text
+    assert "suggestion:" not in text
 
 
 def test_a_wired_switch_is_closed_and_never_seeded(tmp_path: Path):

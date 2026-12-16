@@ -278,6 +278,9 @@ class ProofReport:
                 lines.append(f"  {proof.status.upper():8} {proof.subject}")
                 if proof.status != "proved" or proof.fact == "invariant":
                     lines.append(f"           {proof.statement}")
+                if proof.fact == "invariant" and "method" in proof.details:
+                    method = proof.details["method"].replace("-", " ")
+                    lines.append(f"           method: {method}")
                 if proof.fact == "invariant" and "suggestion" in proof.details:
                     lines.append(
                         f"           suggestion: {proof.details['suggestion']}"

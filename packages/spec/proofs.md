@@ -291,6 +291,17 @@ by how much, or with the sum the initial marking and the arrivals give. When
 the start places have different weights, the constant has no single value
 and the fact is `unknown`.
 
+For each `proved` invariant, computed or declared, the text report shows
+`method: incidence matrix` below the statement. The JSON fact records
+`"method": "incidence-matrix"` in `details`. For a composition, the matrix
+is that of the merged net. The prover does not explore markings to prove
+invariants, so a state cap cannot invalidate these proofs.
+
+The report reserves `method: state space` (`"state-space"` in JSON) for a
+proof that checks every reachable marking in a complete exploration.
+`refuted` and `unknown` facts omit the method. Older reports can omit it
+even for `proved` invariants.
+
 For each minimal semiflow that the net or Python caller has not declared,
 the report suggests an unnamed `invariant` line. A declaration matches if
 it uses the same places in the same weight ratios, regardless of term order,
@@ -871,7 +882,8 @@ Fact = {
                    "[t] fires at most 2 times on a path", ...],
                    // starts on soundness facts that use the model; firing caps not on a refutation
   "details"?: { ... },     // choice: place, color, transitions, cases, constituent?;
-                           // invariant: weights, initial, open, colors, sharedKey?, arrivals?, suggestion?;
+                           // invariant: weights, initial, open, colors, sharedKey?, arrivals?,
+                           //   method? ("incidence-matrix" | "state-space"), suggestion?;
                            // boundedness: bounds?, exploration?;
                            // refinement: net, transition, by, file, inputs, outputs,
                            //   sideOutputs, exploration?
