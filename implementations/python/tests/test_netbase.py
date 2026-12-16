@@ -23,6 +23,8 @@ from typing import Any, ClassVar, cast
 import pytest
 
 import velocitron_analysis as prove_module
+from velocitron_codegen import generate_module
+from velocitron_dsl import lower_petrinet_text
 from velocitron_engine import (
     FiringContext,
     FiringTimestamps,
@@ -31,9 +33,10 @@ from velocitron_engine import (
 from velocitron_journal import (
     NET_REVISION,
     DurableJournal,
+    JsonlJournal,
     open_database,
 )
-from velocitron_runtime import Engine
+from velocitron_runtime import Engine, Runtime, RuntimeContext
 from velocitron_netbase import (
     SYNTH_HANDLER,
     HashMismatch,
@@ -42,12 +45,11 @@ from velocitron_netbase import (
     handler_spec,
     net_sha256,
 )
-from velocitron_petrinet import parse_net
+from velocitron_petrinet import compile_petrinet_text, parse_net
 from velocitron_engine import (
     HandlerNotFound,
     HandlerRegistry,
 )
-from velocitron_runtime import RuntimeContext
 from velocitron_engine import (
     Arc,
     ConsumePattern,
@@ -436,6 +438,189 @@ def test_foreign_transition_fails_not_this_actor() -> None:
     assert record["status"] == "failed"
     assert record["error"] is not None and record["error"]["type"] == "NotThisActor"
     assert new_marking.get("request_in", []) == marking.get("request_in", [])
+
+
+def _async_desk() -> tuple[Net, VelocitronNet]:
+    source = "pickup.petrinet"
+    text = """\
+net pickup
+system Desk
+person Patron
+(pending) -parcel-> [dispatch] -parcel-> (ready)
+(ready) -parcel-> [collect] -parcel-> (collected)
+[dispatch] actor Desk
+[dispatch] handler "dispatch@desk"
+[collect] actor Patron
+[collect] handler "collect@patron"
+"""
+    net = parse_net(compile_petrinet_text(text, source))
+    module = generate_module(
+        net,
+        source=source,
+        source_name=source,
+        text=text,
+        contributions=lower_petrinet_text(text, source)["contributions"],
+        actor="Desk",
+        is_async=True,
+    )
+    namespace: dict[str, Any] = {"__name__": "pickup"}
+    exec(compile(module.text, "pickup.py", "exec"), namespace)  # noqa: S102
+    base = namespace["PickupNet"]
+
+    class Desk(base):
+        @handler_spec(lane="dispatch")
+        async def fire_dispatch(
+            self, *, pending: list[Token], context: RuntimeContext
+        ) -> dict[str, list[Token]]:
+            return {"ready": pending}
+
+    return net, Desk()
+
+
+def _run_until_idle(runtime: Runtime) -> None:
+    async def play() -> None:
+        await runtime.start()
+        try:
+            await asyncio.wait_for(runtime.wait_idle(), timeout=1)
+        finally:
+            await runtime.stop()
+
+    asyncio.run(play())
+
+
+def test_async_desk_runtime_rejects_patron_collection() -> None:
+    # given: a parcel ready for the patron and a default lane for excluded handlers
+    net, desk = _async_desk()
+    marking = Marking({"ready": [_token("parcel", id=1)]})
+    journal = JsonlJournal()
+    registration = desk.register_into(_registry(), net, default_lane="fallback")
+
+    # when: the runtime fires collect on behalf of the desk
+    runtime = Runtime(
+        net=registration.net,
+        registry=registration.registry,
+        handlers=registration.handler_specs,
+        lanes={"dispatch": 1, "fallback": 1},
+        marking=marking,
+        journal=journal,
+    )
+    _run_until_idle(runtime)
+
+    # then: collect uses the default lane and fails without taking the parcel
+    assert registration.handler_specs["collect@patron"].lane == "fallback"
+    (record,) = (r for r in journal.records() if "attempt" in r)
+    assert record["transition"] == "collect"
+    assert record["status"] == "failed"
+    assert record["error"]["type"] == "NotThisActor"
+    assert runtime.marking == marking
+
+
+def test_async_desk_keeps_the_sync_rejection_for_collect() -> None:
+    # given: the synchronous registry from an async registration
+    net, desk = _async_desk()
+    registry = _registry()
+    registration = desk.register_into(registry, net, default_lane="fallback")
+    marking = Marking({"ready": [_token("parcel", id=1)]})
+
+    # when: the engine fires the patron's transition
+    after, record = Engine(registry).fire(
+        registration.net, marking, "collect", attempt=1
+    )
+
+    # then: the engine rejects collect and leaves the parcel ready
+    assert record["status"] == "failed"
+    assert record["error"] is not None and record["error"]["type"] == "NotThisActor"
+    assert after == marking
+
+
+def test_async_desk_requires_a_default_lane_for_collect() -> None:
+    # given: dispatch has its own lane, but the desk does not implement collect
+    net, desk = _async_desk()
+
+    # when: the caller omits the default lane
+    # then: registration names the excluded transition that needs it
+    with pytest.raises(ValueError, match="collect.*default_lane"):
+        desk.register_into(_registry(), net)
+
+
+def test_async_desk_composition_rejects_patron_collection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import importlib
+    import sys
+
+    from velocitron_cli import build_parser, codegen as codegen_cli
+
+    # given: two members generated for Desk, with only Patron's collect enabled
+    (tmp_path / "delivery.petrinet").write_text(
+        'net delivery "Delivery"\n'
+        "(pending) -item-> [dispatch] -item-> (sent)\n"
+        "[dispatch] actor Desk\n"
+        '[dispatch] handler "dispatch@desk"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "pickup.petrinet").write_text(
+        'net pickup "Pickup"\n'
+        "(ready) -item-> [collect] -item-> (collected)\n"
+        "[collect] actor Patron\n"
+        '[collect] handler "collect@patron"\n',
+        encoding="utf-8",
+    )
+    source = tmp_path / "handoff.petrinet"
+    source.write_text(
+        "composition handoff\n"
+        'use "delivery.petrinet" as delivery\n'
+        'use "pickup.petrinet" as pickup\n',
+        encoding="utf-8",
+    )
+    net, _ = prove_module.load(source)
+    args = build_parser().parse_args(
+        ["codegen", str(source), "--async", "--actor", "Desk"]
+    )
+    assert codegen_cli.main(args) == 0
+    monkeypatch.syspath_prepend(tmp_path)
+    try:
+        loaded: Any = importlib.import_module("handoff_net")
+    finally:
+        for name in ("handoff_net", "delivery_net", "pickup_net"):
+            sys.modules.pop(name, None)
+
+    class Delivery(loaded.DeliveryNet):
+        async def fire_dispatch(
+            self, pending: list[Token], *, context: Any
+        ) -> dict[str, list[Token]]:
+            return {"sent": pending}
+
+    composition = loaded.HandoffComposition(
+        delivery=Delivery(), pickup=loaded.PickupNet()
+    )
+    item = Token("item", {"id": 1})
+    journal = JsonlJournal()
+
+    # when: the merged Runtime runs with the specs from both members
+    registration = composition.build_registry(net, default_lane="desk")
+    specs = registration.handler_specs
+    runtime = Runtime(
+        net=registration.net,
+        handlers=specs,
+        lanes={"desk": 1},
+        journal=journal,
+        marking=Marking({"pickup.ready": [item]}),
+    )
+    _run_until_idle(runtime)
+
+    # then: both handlers use the configured lane, but collect leaves the item in place
+    assert {ref: spec.lane for ref, spec in specs.items()} == {
+        "dispatch@desk": "desk",
+        "collect@patron": "desk",
+    }
+    (record,) = [r for r in journal.records() if r.get("attempt") is not None]
+    assert record["transition"] == "pickup.collect"
+    assert record["status"] == "failed"
+    assert record["error"]["type"] == "NotThisActor"
+    assert {p: list(ts) for p, ts in runtime.marking.items() if ts} == {
+        "pickup.ready": [item]
+    }
 
 
 # ── 9. Engine.validate runs through register_into ─────────────────────────
