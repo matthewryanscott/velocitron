@@ -291,6 +291,22 @@ by how much, or with the sum the initial marking and the arrivals give. When
 the start places have different weights, the constant has no single value
 and the fact is `unknown`.
 
+For each minimal semiflow that the net or Python caller has not declared,
+the report suggests an unnamed `invariant` line. A declaration matches if
+it uses the same places in the same weight ratios, regardless of term order,
+name or constant. The suggestion lists places in name order and uses the
+same initial sum and environment additions as the declaration check. If the
+start choice changes the sum or the total exceeds the language's integer
+limit, the line omits `= N`. If a minimal weight exceeds that limit
+(`9007199254740991`), no declaration can express the ratio, so the report
+omits the suggestion.
+
+Text shows `suggestion: invariant (busy) + (idle) = 1` below the computed
+statement. JSON puts the line without the `suggestion:` prefix in
+`details.suggestion`. The note changes no status and does not edit the net.
+Composition reports omit suggestions because a composition cannot declare
+an invariant over the merged places.
+
 ## Soundness
 
 The prover explores every marking one instance can reach, breadth first,
@@ -855,7 +871,7 @@ Fact = {
                    "[t] fires at most 2 times on a path", ...],
                    // starts on soundness facts that use the model; firing caps not on a refutation
   "details"?: { ... },     // choice: place, color, transitions, cases, constituent?;
-                           // invariant: weights, initial, open, colors, sharedKey?, arrivals?;
+                           // invariant: weights, initial, open, colors, sharedKey?, arrivals?, suggestion?;
                            // boundedness: bounds?, exploration?;
                            // refinement: net, transition, by, file, inputs, outputs,
                            //   sideOutputs, exploration?

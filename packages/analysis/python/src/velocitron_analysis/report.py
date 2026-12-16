@@ -278,6 +278,10 @@ class ProofReport:
                 lines.append(f"  {proof.status.upper():8} {proof.subject}")
                 if proof.status != "proved" or proof.fact == "invariant":
                     lines.append(f"           {proof.statement}")
+                if proof.fact == "invariant" and "suggestion" in proof.details:
+                    lines.append(
+                        f"           suggestion: {proof.details['suggestion']}"
+                    )
                 if proof.fact == "boundedness" and proof.status == "proved":
                     bounds: Mapping[str, int] = proof.details["bounds"]
                     for place, bound in bounds.items():
