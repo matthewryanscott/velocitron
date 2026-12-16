@@ -6,8 +6,10 @@ import {
   type Context,
   type ParseResult,
 } from "@marcbachmann/cel-js";
+import {UnsignedInt} from "@marcbachmann/cel-js/evaluator";
 import {CelCompileError, CelEvaluationError, normalizeCelError} from "./errors.js";
 import {snapshotJson} from "./json.js";
+import {parseNumericExpression} from "./numeric.js";
 import type {CelAdapter, ReadonlyJsonObject} from "./types.js";
 
 function promoteJsonIntegers(value: unknown): unknown {
@@ -27,14 +29,8 @@ function promoteJsonIntegers(value: unknown): unknown {
 
 const INT64_MAX = 9223372036854775807n;
 
-/** cel-js uints are objects. The class is not a public export, so the name is the check. */
 function unsignedBits(value: object): bigint | undefined {
-  const ctor: unknown = value.constructor;
-  if (typeof ctor !== "function" || ctor.name !== "UnsignedInt") return undefined;
-  const read = (value as {valueOf?: () => unknown}).valueOf;
-  if (typeof read !== "function") return undefined;
-  const bits = read.call(value);
-  return typeof bits === "bigint" ? bits : undefined;
+  return value instanceof UnsignedInt ? value.valueOf() : undefined;
 }
 
 function jsonSafeInteger(bits: bigint): number {
@@ -170,7 +166,7 @@ export class DefaultCelAdapter implements CelAdapter {
     if (cached !== undefined) return cached;
 
     try {
-      const run = this.#environment.parse(source);
+      const run = parseNumericExpression(this.#environment, source);
       const program = Object.freeze(Object.create(null)) as object;
       this.#programsBySource.set(source, program);
       this.#runsByProgram.set(program, run);

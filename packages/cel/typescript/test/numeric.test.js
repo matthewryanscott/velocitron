@@ -58,6 +58,23 @@ function matches(outcome, spec) {
   return false;
 }
 
+describe("literal ordering", () => {
+  it("rounds only mixed comparisons, in either direction", () => {
+    // given: adjacent integers that round to the same double
+    const adapter = createDefaultCelAdapter();
+    const source = `[
+      9007199254740992.0 < (9007199254740993u),
+      -(9007199254740993) >= -9007199254740992.0,
+      9007199254740993u > 9007199254740992,
+      9007199254740993 - 9007199254740992
+    ]`;
+    // when: the same expression also uses exact integer arithmetic
+    const values = adapter.evaluate(adapter.compile(source), {});
+    // then: integer comparisons and subtraction retain the low bit
+    assert.deepEqual(values, [false, true, true, 1]);
+  });
+});
+
 describe("shared numeric cases", () => {
   const document = JSON.parse(readFileSync(TABLE, "utf8"));
 

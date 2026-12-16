@@ -130,20 +130,62 @@ describe("DefaultCelAdapter", () => {
     assert.equal(adapter.evaluate(adapter.compile("uint(5)"), {}), 5);
   });
 
-  it("rejects mixed list, nested, and map literals as evaluation errors", () => {
-    // given: forms that cannot be registered without breaking equality that already works
+  it("compares nested lists and promotes only the pairs that contain doubles", () => {
+    // given: adjacent integers that round to the same double
     const adapter = createDefaultCelAdapter();
-    const sources = ["[1] == [1.0]", "3.0 in [1, 2, 3]", "[[1]] == [[1.0]]", "1u in {1: 'a'}", "{1: 'a'} == {1u: 'a'}"];
+    const cases = [
+      ["[1] == [1.0]", true],
+      ["[[1]] == [[1.0]]", true],
+      ["[[1]] == [[1]]", true],
+      ["[['a']] == [['a']]", true],
+      ["([[-1, 2u], [3.5]]) != [[-1.0, 2], [3.5]]", false],
+      ["[1u, 2.0] != [2, 1]", true],
+      ["[1] == [1.0, 2.0]", false],
+      ["[9007199254740993, 1u] == [9007199254740992.0, 1]", true],
+      ["[9007199254740993, 1] == [9007199254740992u, 1.0]", false],
+    ];
+    // when: each list comparison runs
+    for (const [source, expected] of cases) {
+      // then: each pair uses scalar numeric equality without changing list order or length
+      assert.equal(adapter.evaluate(adapter.compile(source), {}), expected, source);
+    }
+  });
+
+  it("checks numeric membership against each candidate without rounding integer pairs", () => {
+    // given: literal and bound values in lists of different numeric types
+    const adapter = createDefaultCelAdapter();
+    const cases = [
+      ["x in [1.0, 2.0]", true],
+      ["3.0 in [1, 2, 3]", true],
+      ["-(2) in [1u, -2.0]", true],
+      ["2u in [1.0, 3]", false],
+      ["[1u] in [[2], [1.0]]", true],
+      ["-0 in [0, 18446744073709551615u]", true],
+      ["-1 in [18446744073709551615u, 1]", false],
+      ["9223372036854775808u in [1u, 9223372036854775807]", false],
+      ["9007199254740993 in [0, 9007199254740992.0]", true],
+      ["9007199254740993 in [9007199254740992u, 1.0]", false],
+      ["9007199254740993u in [9007199254740992.0]", true],
+    ];
+    // when: each membership test runs
+    for (const [source, expected] of cases) {
+      // then: a single numeric match suffices
+      assert.equal(adapter.evaluate(adapter.compile(source), {x: 2}), expected, source);
+    }
+  });
+
+  it("rejects mixed map keys as evaluation errors", () => {
+    // given: map membership and equality with different numeric key types
+    const adapter = createDefaultCelAdapter();
+    const sources = ["1u in {1: 'a'}", "{1: 'a'} == {1u: 'a'}"];
     // when: each is evaluated
     for (const source of sources) {
-      // then: the failure is a normalized evaluation error, and same-type nested lists still compare
+      // then: the adapter reports an evaluation error
       assert.throws(
         () => adapter.evaluate(adapter.compile(source), {}),
         (error) => error instanceof CelEvaluationError,
       );
     }
-    assert.equal(adapter.evaluate(adapter.compile("[[1]] == [[1]]"), {}), true);
-    assert.equal(adapter.evaluate(adapter.compile("[['a']] == [['a']]"), {}), true);
   });
 
   it("preserves an own __proto__ data member", () => {

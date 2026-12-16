@@ -785,12 +785,11 @@ is blessed and backend-portable.
 `1 + 1.0`, `1.0 + 1`, and `1u + 1` are evaluation errors on every Python backend.
 Equality and ordering do cross the numeric types: `1 == 1.0` is true, and past 2^53
 an integer compared with a double is converted to double first, as the CEL
-conformance suite does. TypeScript orders those values exactly; that ordering is
-outside the portable range, so a net does not rely on it. TypeScript still errors
-on a mixed list literal (`[1] == [1.0]`), on mixed list membership written with
-literals (`3.0 in [1, 2, 3]`), and on mixed map keys (`1u in {1: 'a'}`).
-Registering those operators makes equality that already works throw. A variable
-on one side (`x == 1.0`, `x in [1.0, 2.0]`) already agrees.
+conformance suite does. TypeScript applies that ordering to numeric literals.
+For computed operands, it can still order an integer and a double exactly
+outside the portable range. Mixed numeric list literals compare across types:
+`[1] == [1.0]`, `[[1]] == [[1u]]`, and `3.0 in [1, 2, 3]` are true.
+Mixed map keys (`1u in {1: 'a'}`) still cause errors in TypeScript.
 
 A JSON number keeps the form the file wrote on the Python side: `1` is an int and
 `1.0` is a double. TypeScript has one number type, so every integral JSON number
