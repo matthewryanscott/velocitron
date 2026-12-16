@@ -7,7 +7,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "61197c46a01553ab3de3fbb54956e115cebc8d8f9765912c1b350add01fabe80",
+    "report": "67d6baa36042d2c66693df1b145eb828fccfc2b41cb4d6bca87995485552abe9",
     "states": 2
   },
   "examples/capability-ladder/02-coin-choice/coin-choice-order-free.petrinet": {
@@ -52,7 +52,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "5763a6ff0713e9dd7250ad2830bbbe82943aa6acfa269eb7b0c67dbe5b221898",
+    "report": "2d1799d28bd8304a1335b52fb1a695f4789e7654a3918a889bfa5ad840e344c0",
     "states": 1
   },
   "examples/capability-ladder/04-source-router/source-router.petrinet": {
@@ -64,7 +64,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "6468b092c3388c95a4266086059b89cdb29dd4a48f28047fabafbab0de2b6afa",
+    "report": "db899e9a00887cb3d686b10c5d887dbac05e4f84003fdb012478cc2d14397172",
     "states": 2
   },
   "examples/capability-ladder/05-crossing-window/crossing-window.petrinet": {
@@ -75,7 +75,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "bb24b17e4b257cb3cf4bad39b7e34f4f12351c07245ebd0513c91237ea3c585f",
+    "report": "c8b6558d558db90f345b1b480d4ea6904d520c1c59b213271e77423351805f5b",
     "states": 5
   },
   "examples/capability-ladder/06-batch-gate/batch-gate.petrinet": {
@@ -86,7 +86,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "14b6e5c4e6ea3ba3aca70600e63ee3df6423c3bed805f2594dde0c99c12f8d76",
+    "report": "5de36573f88429493ea6ad0f2c1a6f5952eec996bb2a4266c44526bf65bdf958",
     "states": 1
   },
   "examples/capability-ladder/07-per-key-suppression/per-key-suppression.petrinet": {
@@ -97,7 +97,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "4e859696cc957c37a7d36e5a417ba41fa7ba488fc942b6788f708a19a4c3cc47",
+    "report": "d1ed7cffa7c3414c27e743066a5fc7af47af7f766d5cf9077046e7bf5f7b98d7",
     "states": 13
   },
   "examples/capability-ladder/08-guarded-curation-choice/guarded-curation-choice.petrinet": {
@@ -109,7 +109,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "8f0a0be3bf7d5fc0f3692083cd4c2da83464272d87c45c3e27f99f9886e5a613",
+    "report": "b34069a96b0ecb19d27947dbc3bd2a4643ebe2acd5d18c51607791066da1628e",
     "states": 1
   },
   "examples/capability-ladder/09-cadence-tick/cadence-tick.petrinet": {
@@ -131,7 +131,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "88332ec7d49d783ee7d455798d0342f39588e23ff403b816f1cd1646d3a785ba",
+    "report": "d2bf8c1ddf33a0087c08f11da16d1b0a40f1b21fe2327aa07cdefda1b5f530ad",
     "states": 3
   },
   "examples/capability-ladder/10-wired-pulse/pulse_source.petrinet": {
@@ -142,7 +142,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "7e6cf3890eb5dc28e29ef65f4d9e83d3d65e320cc7a2fb2759f6a0b55f9ba048",
+    "report": "f8e7b6181aa51e9329c8f7c0ef0f3856c62e35d9f28e5d990fc00c7d19b3b508",
     "states": 2
   },
   "examples/capability-ladder/10-wired-pulse/wired_pulse.petrinet": {
@@ -165,7 +165,7 @@
       "soundness: option to complete": "refuted",
       "soundness: proper completion": "proved"
     },
-    "report": "2522f5a456a68eb04b5cc4741e814e617cecf31ee59349ccc9aec8b84ad98bf3",
+    "report": "d6bbf6308c6bc264ca2cfe680e3eb0e04bf98b6bee0fb3fe68321150cee12747",
     "states": 6
   },
   "examples/capability-ladder/12-reading-hour-fragment/reading_cadence.petrinet": {
@@ -196,7 +196,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "893497ec53d174fd0a6ddc5d9d9c4e457494ed49d032b5b63b201a2b8e77dd29",
+    "report": "7912ab24cd6969a848c8225ca1201cd2296d9ec0ca884b21c4835e1d7490a53c",
     "states": 3
   },
   "examples/capability-ladder/12-reading-hour-fragment/reading_voice.petrinet": {
@@ -208,7 +208,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "a31614bdff0a331f1f4dac4a6855cc149bc51f83c204943263086f20e3c321c1",
+    "report": "05ee6eaad7eccd368f0ba4865d3116bb16b7ceb747d8bd26a8d36f22f1f9bf1f",
     "states": 4
   },
   "examples/capability-ladder/13-museum-loan/museum-loan.petrinet": {
@@ -222,7 +222,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "7512b0a97269afa68a76761f6bd52d0c53a8a8914bb0716f20ac97b713e19e32",
+    "report": "1b3af720e158a9724f47832d969fcbae67e30191671e659ff6c79fbdb9832792",
     "states": 302
   },
   "examples/contrived/beside-pinned.petrinet": {
@@ -235,7 +235,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "1d7ea95d44332b8331d183336dd92310d0650bb727c507ee24acf09b212f7367",
+    "report": "91912aad6ef3559167a6a0afd421fd78740d7f0fcc02f3cf2ced5eecdf76f255",
     "states": 9
   },
   "implementations/python/tests/fixtures/codegen/library_holds/branch-policy-as-is.petrinet": {
@@ -247,7 +247,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "b7895081bb87589bc67a46946853cd2ae8f7b3382d03b365298786b4bc2f37ca",
+    "report": "9849f5883fcdd3b07137cf7f9fabe1fcb735a32faf9eb362d143c45ac3c11ca4",
     "states": 301
   },
   "implementations/python/tests/fixtures/codegen/library_holds/branch-policy.petrinet": {
@@ -259,7 +259,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "refuted"
     },
-    "report": "916611bf6aca1da4f01f5bef60f03a6209216c7e9c0914212b8a389748f8a68b",
+    "report": "68d55b085aab5285d128fc95e8701af332e9549d991b9e2137598ccfcf372489",
     "states": 304
   },
   "implementations/python/tests/fixtures/codegen/library_holds/desk/checkout.petrinet": {
@@ -273,7 +273,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "2c3ecfaeba6ae6d41405040230c0e74dfd72225830f427af275fb3af1e7e30b7",
+    "report": "ae5c3119d8c46ed0b032d9ed35c4f59a32c057f167cb6a6fda48a740f0e6bd12",
     "states": 47
   },
   "implementations/python/tests/fixtures/codegen/library_holds/desk/edition.petrinet": {
@@ -285,7 +285,7 @@
       "soundness: option to complete": "refuted",
       "soundness: proper completion": "proved"
     },
-    "report": "fe15c63cdff0f39f99a38ff720aa6880361ed33ded2c378440807cc68b38f748",
+    "report": "e0e4b29e9e477f3e2ba60144caf93128c61d99fd8005a43409f4891403cad5ed",
     "states": 31
   },
   "implementations/python/tests/fixtures/codegen/library_holds/desk/notice.petrinet": {
@@ -299,7 +299,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "7473ee32b90b7ff2f3d193e8e073c8259f727a12b12229a84353ccc0303d4c32",
+    "report": "91748d9f4486e0183025cc4f14f0c2011002708e7126b7897f67d9f6faf8678c",
     "states": 18
   },
   "implementations/python/tests/fixtures/codegen/library_holds/desk/request.petrinet": {
@@ -311,7 +311,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "b94bb3dc1744c4ef2a0318bcdae4c0a8633c3084a546887bf71cb070f9366fc1",
+    "report": "c71b11b5cf6a34aac04e77b5948b7f2e4518232edd66a9289bc752e658e16e7a",
     "states": 6
   },
   "implementations/python/tests/fixtures/codegen/library_holds/desk/shelf.petrinet": {
@@ -325,7 +325,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "refuted"
     },
-    "report": "04eb1f81364f9596cf295240ec0d5259940ed09c8e03b5db911c5de5e2aef500",
+    "report": "84922a6c30849e84ad394ac7ed48c687b834d9a522712f38ed2bc23e99fe66e9",
     "states": 300
   },
   "implementations/python/tests/fixtures/codegen/library_holds/hold-lifecycle.petrinet": {
@@ -387,7 +387,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "refuted"
     },
-    "report": "b8d40f1cec1d19267a74201d190e6f0ffab541ff7299053acd46d4014e965f2b",
+    "report": "4812b29f70293a37e9d0bc0c3e9343defaea86eaead1ad31fc85d24f63264a45",
     "states": 270
   },
   "implementations/python/tests/fixtures/codegen/library_holds/union-catalog.petrinet": {
@@ -402,7 +402,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "befc0a907ca88ee2b5a220de1d91833d118afb62d874ce6e38d703c40c0f5c73",
+    "report": "e87acf94b773e4cb4faff8e7b6a02919011a70a885793315db33e51e187e45bc",
     "states": 2
   },
   "implementations/python/tests/fixtures/codegen/small_guarded.petrinet": {
@@ -413,7 +413,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "8626be7b702d56127b80e2cf17dc0023e7e6f970b24eef4d401d1257496bb70d",
+    "report": "0faaab88dca639a0cd8615035353b2c4bde8efe6b732cb3333e0dafb10ea9d8e",
     "states": 2
   },
   "implementations/python/tests/fixtures/lock/flat.petrinet": {
@@ -438,7 +438,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "17731e2a9f46e30261a03f876214922df7eb3ad46a51958279c7741d7f8d34bc",
+    "report": "4c16ca6510fb916427f12ea6330005593bf30202e06fc14f1776ea5775744be2",
     "states": 4
   },
   "implementations/python/tests/fixtures/lock/nested.petrinet": {
@@ -475,7 +475,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "84988620f24b1f4afda9c625677ae8406dc96ff6a9c8a2d0855022f2ff3e5c91",
+    "report": "a1d696287ac465390a985ebe549dd054329c63354246ba9281c15b8e119f00c1",
     "states": 6
   },
   "implementations/python/tests/fixtures/lock/take.petrinet": {
@@ -487,7 +487,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "fb33d3fbab3b60e761ad39dce2db809c841061cd0bdd7402c466610e979e4caa",
+    "report": "b2b169f7fa57cfdcd93970a01a1256e9f1f2c5496f045fa610b370a3b6558737",
     "states": 4
   },
   "implementations/python/tests/fixtures/lock/worker.petrinet": {
@@ -498,7 +498,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "6783b8474f3b90e80219bcfe18deafba0ec05ed919db4e789fa785fa338edd5a",
+    "report": "ad608bf9e95beb8c3b524d5b03a7b5eaa3c5bd52e40123e97ed4c45bda2b63ec",
     "states": 3
   },
   "implementations/python/tests/fixtures/play/evening-shift.petrinet": {
@@ -510,7 +510,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "f680e64d13e1a5c08e4b097d5247531160d636060316cad067ecd6e987aef62c",
+    "report": "27ec68d194982ca42e194a1c0385947dd8e5a07b1fcd5eb5fb0808f23c620875",
     "states": 300
   },
   "implementations/python/tests/fixtures/play/shop.petrinet": {
@@ -525,7 +525,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "c5b0bf7534b60e45de47603e9464697093839f8b42494d240d959210537a6b44",
+    "report": "891eaacbd218c5f8aebdccd05150fd714e32d0db61995b8fc8531f4fe4fb0c32",
     "states": 39
   },
   "implementations/python/tests/fixtures/prove/arithmetic-timer.petrinet": {
@@ -536,7 +536,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "unknown"
     },
-    "report": "b4a63462255514b1e35d5bb10f3932c3685b2f5c43d1f09d6f05f2d6c1942655",
+    "report": "d5eda63af1c3df384724401ce5c01b1683e8b6d0a4ded7a104fea022898f9780",
     "states": 2
   },
   "implementations/python/tests/fixtures/prove/asked-before-opening.petrinet": {
@@ -548,7 +548,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "e095a9e7e7cd80528960358e5001477dd82650b44ed89fee7c2daaccdf7ec407",
+    "report": "de292ed86e0ae8171f7efa9863ef49497c82ecbe82e83e28d03c7a3fc5939af3",
     "states": 27
   },
   "implementations/python/tests/fixtures/prove/compare.petrinet": {
@@ -559,7 +559,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "06ada8f80fbc8ee829c2450cf71c3706748c58d804c4e571c18bedc0ddfaca6b",
+    "report": "b8ab3e7f79051810eb0522fd65bbbe120f9af90328e0103838b57e11847bbaaa",
     "states": 3
   },
   "implementations/python/tests/fixtures/prove/deadline.petrinet": {
@@ -571,7 +571,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "0528ad6b2c275266899506ea087438c0cbc61575ad2b2c116e0a589a815453d3",
+    "report": "e5119163dc9082e5694a05fce6eee0ced311627765aba173ed773c077c1962ba",
     "states": 5
   },
   "implementations/python/tests/fixtures/prove/deadlock-workflow.petrinet": {
@@ -583,7 +583,7 @@
       "soundness: option to complete": "refuted",
       "soundness: proper completion": "proved"
     },
-    "report": "8b3b298c035fea2245bd6bccf724b05f8146ff5d4ef729bbe46ca76d38e7cb96",
+    "report": "41f376419751ec75110e504180cdac585cfcf46661e6e1e3bc7986cca7237f64",
     "states": 3
   },
   "implementations/python/tests/fixtures/prove/held-verdict.petrinet": {
@@ -596,7 +596,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "f51b3321b7bdc104816d5ef6ba2bd3aeb7ce313d9c8ce225d69246c2b5d972aa",
+    "report": "2b6848435f768924e96d72fd06035a3ca49f575ed51203975562a777e40ece40",
     "states": 8
   },
   "implementations/python/tests/fixtures/prove/idle-latch.petrinet": {
@@ -609,7 +609,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "f82fc3bbf3d466ec617c979a188f60ef15b64d5b467b8f1f5b29bc9e65f423f2",
+    "report": "9d6768c1031c448df9bd7f5b22ff68400c7e4f3bd7643291e91d30f6b94b2f3b",
     "states": 42
   },
   "implementations/python/tests/fixtures/prove/idle-since.petrinet": {
@@ -621,7 +621,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "ed3ccfe02d67391060f3721e632bf7d83d34e1f912d1249000a316b5e9a28baa",
+    "report": "f6ccf6411cb82c3203fb2839dfcd209a5a60e33ba36b05b1335406c6a44cc191",
     "states": 12
   },
   "implementations/python/tests/fixtures/prove/improper-workflow.petrinet": {
@@ -633,7 +633,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "refuted"
     },
-    "report": "43ea7d6b1e255c903ce74050eeac81578df3dc8500b2150263c477e339fe04b6",
+    "report": "300d8902f7376419531b6240e5c59339baae3345595c5cffb97908de4776b212",
     "states": 3
   },
   "implementations/python/tests/fixtures/prove/kept-record.petrinet": {
@@ -645,7 +645,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "21c936d222fc37eb189d0daafd5503a654fffeb98f1b162ea5ec1039001de4d4",
+    "report": "0035093beed2db727ff484ab33d2a2758dc8ed1af26ae241c3ad9729b1be7757",
     "states": 5
   },
   "implementations/python/tests/fixtures/prove/kept/alerter.petrinet": {
@@ -656,7 +656,7 @@
       "soundness: option to complete": "refuted",
       "soundness: proper completion": "proved"
     },
-    "report": "ac9df99e208c0883ad4ea3c2aee6ce666c74bdadbfa58a144ca25e447d3ad939",
+    "report": "1e95c9ac8160db1c2dcb7c07769450bf4446d13efaed2d7b148f82f5182b9b74",
     "states": 2
   },
   "implementations/python/tests/fixtures/prove/kept/poller.petrinet": {
@@ -668,7 +668,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "4c1a8184d1fa31e8ca46588c056f3ea84cc01bc762018fae99f2c6f4e4aa4fa1",
+    "report": "f7c15d063175b5fc0d2959021cb82b216f065abd66f89e07faaca77e8462a17c",
     "states": 5
   },
   "implementations/python/tests/fixtures/prove/kept/watched.petrinet": {
@@ -691,7 +691,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "57699fca545e37ce15d7c43f7a87ad1aae381e84c7219973e4e822a56bdc18c6",
+    "report": "296dc7ba807bfca87212d87e402e241a82e02adf2d6283f52d7b6b60d22f1620",
     "states": 10
   },
   "implementations/python/tests/fixtures/prove/latch-loop.petrinet": {
@@ -703,7 +703,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "proved"
     },
-    "report": "d3ce0be07004ec1c1c3012bb7f29156bfb7b0adb24309949a16fc6a06cbcfffa",
+    "report": "212ef4fbd349e63cca437ca8f7388c56b26bdea122473c4a2bb1110da62d6afa",
     "states": 27
   },
   "implementations/python/tests/fixtures/prove/late-approval.petrinet": {
@@ -715,7 +715,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "7f04cab057da1a0bf0142be2c390fb498cbbf78de556050a43a731e4d1e825c5",
+    "report": "65c35641898c716ccc1e4941eb591b5fd12217f73c7fe1852e330240221e3f46",
     "states": 23
   },
   "implementations/python/tests/fixtures/prove/late-gate.petrinet": {
@@ -728,7 +728,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "7948e0ea94d64dae569b5d10575988e0266b078488e12f5d67cb96f93dbecf48",
+    "report": "d0c11415f424854d5e827d7be58e39046cf6940a64f390d2d8bb93365cbce2db",
     "states": 13
   },
   "implementations/python/tests/fixtures/prove/mutex.petrinet": {
@@ -742,7 +742,7 @@
       "soundness: option to complete": "unknown",
       "soundness: proper completion": "proved"
     },
-    "report": "d9aec938f66d73e25cbf995540197f498df0d4ba7fc656f4bd18659ff844e3c0",
+    "report": "b6102f804cd9307c133ec3a9c8c5fdf3b483dfb108f41e6a8f00a9902972d61a",
     "states": 3
   },
   "implementations/python/tests/fixtures/prove/never-due.petrinet": {
@@ -754,7 +754,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "02919cf52386e7664129f559f4d6b0933fd3001db9a1cf0e4472ccc8d9f5df20",
+    "report": "1a69ad4bba63569eaf3f504a9f5d141310e3d506d37f1ee2f26649a24ffdc455",
     "states": 9
   },
   "implementations/python/tests/fixtures/prove/orders.petrinet": {
@@ -766,7 +766,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "a6e1a3b1aba4b5a30506c6ca541ff1bee31e2a761cf8ed2075e84f1da55b9e2c",
+    "report": "b634e16cc182a0ff8dd24118990bf65801d16577b2752d2bd9f0e843307a8ea1",
     "states": 20
   },
   "implementations/python/tests/fixtures/prove/owner-switch.petrinet": {
@@ -778,7 +778,7 @@
       "soundness: option to complete": "refuted",
       "soundness: proper completion": "proved"
     },
-    "report": "800da86126a5c10322c543441cf22bd3fb48728b686371a6976035bc4c71906a",
+    "report": "3c070e3407375f6c8c69855a665efbb1d30bfdea06a621046fb3fbf224943638",
     "states": 16
   },
   "implementations/python/tests/fixtures/prove/polled.petrinet": {
@@ -790,7 +790,7 @@
       "soundness: option to complete": "refuted",
       "soundness: proper completion": "proved"
     },
-    "report": "407626fcac82b42ed37a71cb92a9c71c664113d7e0988292f48b5e99c3eaf278",
+    "report": "96ab669ead4e8d6d80dc9d1e408e7dcfe4f7a154bf205ec023915b864da0fecc",
     "states": 35
   },
   "implementations/python/tests/fixtures/prove/port-choice.petrinet": {
@@ -802,7 +802,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "80018e4d23f34e0a13ecfdaad5b5dd3616f4e6751a3e594e2c3d0fd430487177",
+    "report": "40ece44ae8fd0ad378cb881d98682d4891ac62264e7cbd426451c88e67e5c210",
     "states": 8
   },
   "implementations/python/tests/fixtures/prove/redelivery.petrinet": {
@@ -814,7 +814,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "refuted"
     },
-    "report": "00642db3c491047865b6e2932c80fca031f0be1713a8ebb7616bfa51313fd332",
+    "report": "60b406b5f4aa207965d84acb11f3c5b8bad6938c0b72f6eca7cb72e0e6e6edf9",
     "states": 12
   },
   "implementations/python/tests/fixtures/prove/release.petrinet": {
@@ -826,7 +826,7 @@
       "soundness: option to complete": "refuted",
       "soundness: proper completion": "proved"
     },
-    "report": "cd166347faf1a37f7321f445f118b538fc431743e1161b83b531a6fe87bfd1cc",
+    "report": "92d445255bf89ca532abcfe4c9993312f74026a97db218b9d04d0a15325b1aa4",
     "states": 11
   },
   "implementations/python/tests/fixtures/prove/repeat-start.petrinet": {
@@ -838,7 +838,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "0ba3b8a289471f7190e9ccd12498993d9966890a9e083983448f91f5c8f94806",
+    "report": "7c907ba39844588b5612f5fee23d07de347adb07a08a22e8528e9d54b9fdc102",
     "states": 3
   },
   "implementations/python/tests/fixtures/prove/retry-after.petrinet": {
@@ -849,7 +849,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "9c9e437c510709ecd00a91d6b227dfe13e84e5f2ee4f611deecde2609ef0ebe8",
+    "report": "babd0a424b6c72be7a4ce81a5a12c0920a574f5a4a7d00e8ac412ac7070b8459",
     "states": 17
   },
   "implementations/python/tests/fixtures/prove/shop/inner.petrinet": {
@@ -861,7 +861,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "db782371bcecc08566be9e1413131e22677c9e2a3b5bc43331b09f801503cc49",
+    "report": "d38f764d1eb053acee901a5a827c6a013b42fb695da32bfc46eda210cddf0910",
     "states": 7
   },
   "implementations/python/tests/fixtures/prove/shop/outer.petrinet": {
@@ -872,7 +872,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "f7bc5c46f060ac581be8f3ce54b1e500f6ecba42c9708b2b1c1d4789c067ec68",
+    "report": "67cace9913ce059520e764da31904dec999b136f857a84cfba0ab6036a645c59",
     "states": 5
   },
   "implementations/python/tests/fixtures/prove/shop/shop.petrinet": {
@@ -897,7 +897,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "refuted"
     },
-    "report": "65be15cfea02419ca9307dfd49551d9611530f9e48fcc3ae59b6a3790c50b79b",
+    "report": "64f1ed4fbad25966d657e49474dc881bf152008b4952b41cc66fba6bcf7e0d72",
     "states": 12
   },
   "implementations/python/tests/fixtures/prove/side-copy-embedded.petrinet": {
@@ -910,7 +910,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "b81d137ca4237b195aab36db1f012a070bf1772f7703a1b6d73dd8d145a63cb2",
+    "report": "f4e1d00291ea9bf01a27f99de11175ed3ee8a44d277d8013125e61319d725a9d",
     "states": 13
   },
   "implementations/python/tests/fixtures/prove/side-copy-read.petrinet": {
@@ -923,7 +923,7 @@
       "soundness: option to complete": "refuted",
       "soundness: proper completion": "proved"
     },
-    "report": "0540480f3270449b404bd2fbd896e17907442a3c37559492c3ac5672fe718ebe",
+    "report": "353d778486be2cefcc8d941cde6caf8fc64f1ea61c167431e3456567151b73cf",
     "states": 14
   },
   "implementations/python/tests/fixtures/prove/side-copy.petrinet": {
@@ -936,7 +936,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "e044d88ebaef23b4f38b8fd38df0d7ec4cbd6e63bc2ed2df2abc87c9954020f6",
+    "report": "aead9135086fa0d1f8a60a64d893840caf2ab87a5d25285c0d9da60098d45932",
     "states": 6
   },
   "implementations/python/tests/fixtures/prove/sound-workflow.petrinet": {
@@ -948,7 +948,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "d00595e5e971db200fccb023cc7b6fb521303bedf4d5d7ba409e2c906e761895",
+    "report": "8e2024534736db8815302a9778e281dc1e1e0cc35ce1caf82b6e797100ae7578",
     "states": 6
   },
   "implementations/python/tests/fixtures/prove/switched/flips.petrinet": {
@@ -971,7 +971,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "befc7fbaddf5623b1b7809a1e0bbc7a9d15ceef9c59b7f52f22878028340c14c",
+    "report": "af8d6ce07f67bdc6a51b4e8e05460754a18d86a63702567a5b804ba460bcd408",
     "states": 8
   },
   "implementations/python/tests/fixtures/prove/switched/switched.petrinet": {
@@ -996,7 +996,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "4ed5f21a4b05cd77cbc126ecef8d22e8507d1d7fdd744680f6e88dc93d5024b3",
+    "report": "df02dd2040ec5148d86ab74749008e539bf2490cab9fb61e5f5f7a3669d1fcbb",
     "states": 7
   },
   "implementations/python/tests/fixtures/prove/waiting-for-shelf.petrinet": {
@@ -1008,7 +1008,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "8b2226940bde0978b8aac09fba9ef6a53816b45f8c174c17352b474a9e882743",
+    "report": "66001508db49b32dfc35d1db9878adecb3428a54aba17aac3b621d5e581eac64",
     "states": 10
   },
   "implementations/python/tests/fixtures/prove/waiting-switch.petrinet": {
@@ -1020,7 +1020,7 @@
       "soundness: option to complete": "proved",
       "soundness: proper completion": "proved"
     },
-    "report": "31d2337ee411e76bf725525adedcdebb4866e03669797bd16b9d16fa360f50de",
+    "report": "d1f5071efca2a3ada5c1570f2b039d305a75f63683ec62724c759f23dafd6830",
     "states": 9
   }
 }

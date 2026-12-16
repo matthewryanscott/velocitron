@@ -428,13 +428,20 @@ def prove(
                     fast = False
             proofs += _by_constituent(choice_proofs(net, model, cases), composition)
         if "invariants" in wanted:
-            proofs += place_invariant_proofs(net, model)
             declared_invariants = [
-                Invariant(dict(item.weights), item.constant, item.name)
+                Invariant(item.weights, item.constant, item.name)
                 for item in (declared.invariants or [] if declared is not None else [])
             ]
+            declared_invariants.extend(invariants)
+            proofs += place_invariant_proofs(
+                net,
+                model,
+                declared_invariants,
+                environment,
+                suggest=composition is None,
+            )
             proofs += declared_invariant_proofs(
-                net, model, [*declared_invariants, *invariants], environment
+                net, model, declared_invariants, environment
             )
         if "soundness" in wanted:
             found, explorer = soundness_proofs(

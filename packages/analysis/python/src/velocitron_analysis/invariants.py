@@ -20,6 +20,8 @@ References: spec/proofs.md; ADR 0036.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from math import gcd
@@ -148,7 +150,31 @@ def _shared_key(model: NetModel, places: Iterable[str]) -> str | None:
     return min(common).removeprefix("own-")
 
 
-def place_invariant_proofs(net: Net, model: NetModel) -> list[Proof]:
+_MAX_DSL_INTEGER = 2**53 - 1
+
+
+def _ratios(weights: Mapping[str, int]) -> tuple[tuple[str, int], ...]:
+    # JSON Schema accepts integer-valued numbers such as 2.0.
+    divisor = gcd(*map(int, weights.values()))
+    return tuple((p, int(k) // divisor) for p, k in sorted(weights.items()) if k)
+
+
+def _invariant_term(place: str, weight: int) -> str:
+    if place in {"true", "false", "null"} or not re.fullmatch(
+        r"[A-Za-z_][A-Za-z0-9_]*", place
+    ):
+        place = json.dumps(place, ensure_ascii=False)
+    return f"({place})" if weight == 1 else f"{weight} * ({place})"
+
+
+def place_invariant_proofs(
+    net: Net,
+    model: NetModel,
+    invariants: Sequence[Invariant],
+    environment: Environment,
+    *,
+    suggest: bool,
+) -> list[Proof]:
     proofs: list[Proof] = []
     initial = model.initial_marking()
     matrix = incidence(net)
@@ -159,6 +185,7 @@ def place_invariant_proofs(net: Net, model: NetModel) -> list[Proof]:
         for flow in semiflows(net)
         if any(matrix[place][tr] for place in flow for tr in matrix[place])
     ]
+    declared = {_ratios(item.weights) for item in invariants} if suggest else None
     for index, flow in enumerate(flows, start=1):
         constant = _count(flow, initial)
         opened = [p for p in flow if p in model.roles.open]
@@ -183,6 +210,20 @@ def place_invariant_proofs(net: Net, model: NetModel) -> list[Proof]:
             "open": opened,
             "colors": colors,
         }
+        if (
+            declared is not None
+            and (not declared or tuple(flow.items()) not in declared)
+            and max(flow.values()) <= _MAX_DSL_INTEGER
+        ):
+            added, ambiguous = _arrivals(flow, model, environment)
+            terms = " + ".join(_invariant_term(p, k) for p, k in flow.items())
+            total = constant + added
+            suffix = (
+                f" = {total}"
+                if ambiguous is None and 0 <= total <= _MAX_DSL_INTEGER
+                else ""
+            )
+            details["suggestion"] = f"invariant {terms}{suffix}"
         key = _shared_key(model, flow)
         sentence = f"Counts {reading}."
         if key is not None:

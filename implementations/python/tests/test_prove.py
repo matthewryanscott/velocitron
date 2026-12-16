@@ -270,6 +270,32 @@ def test_the_mutex_lock_invariant_is_a_semiflow_and_a_declared_invariant_is_prov
     assert [f.transition for f in half.findings] == ["enter2", "exit2"]
 
 
+def test_an_invariant_suggestion_counts_injected_pages():
+    # given: each page becomes one job, independently of the item that starts the net
+    net = load_net(FIXTURES / "side-copy-embedded.petrinet")
+    settings = ProofSettings(instance_color="item", injections={"page": 3})
+    # when:
+    report = prove(net, facts=["invariants"], settings=settings)
+    # then:
+    (flow,) = [p for p in report.proofs if "page" in p.details["weights"]]
+    assert flow.details["suggestion"] == "invariant (jobs) + (page) = 3"
+
+
+@pytest.mark.parametrize("seeded", [False, True])
+def test_an_invariant_suggestion_counts_the_clock_once(tmp_path: Path, seeded: bool):
+    # given: stopping the clock moves its token into (stopped)
+    extra = "(clock) -tick-> [stop] -tick-> (stopped)\n"
+    if seeded:
+        extra += 'marking initial (clock) <- $zero\n$zero: tick {"now": 0}\n'
+    net = load_net(_net_from(tmp_path, "deadline", extra))
+    # when:
+    report = prove(net, facts=["invariants"])
+    # then: the environment supplies the token only if the clock starts empty
+    (flow,) = [p for p in report.proofs if "clock" in p.details["weights"]]
+    assert flow.details["initial"] == int(seeded)
+    assert flow.details["suggestion"] == "invariant (clock) + (stopped) = 1"
+
+
 def test_an_invariant_names_no_key_that_only_a_copy_joins():
     # given: [t] copies the job's dest into a note; no correlate names it
     net = parse_petrinet_text(

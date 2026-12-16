@@ -172,6 +172,43 @@ def test_a_declared_invariant_counts_every_start():
     assert _proof(two, "jobs").status == "proved"
 
 
+@pytest.mark.parametrize("seeded", [False, True])
+def test_an_invariant_suggestion_counts_each_start_once(seeded: bool):
+    # given: a job in the initial marking already counts as one start
+    text = REPEAT.read_text(encoding="utf-8")
+    if seeded:
+        text += 'marking initial (jobs) <- $first\n$first: job {"account": "a"}\n'
+    net = parse_petrinet_text(text)
+    # when:
+    report = prove(
+        net, facts=["invariants"], settings=replace(REPEAT_SETTINGS, starts=3)
+    )
+    # then:
+    assert _proof(report, "place invariant").details["suggestion"] == (
+        "invariant (done) + (jobs) = 3"
+    )
+
+
+def test_alternative_starts_leave_the_constant_out_of_the_suggestion():
+    # given: the job starts on either path, not both
+    net = parse_petrinet_text(
+        "net paths\n\n"
+        "(left) -job-> [take_left] -job-> (a)\n"
+        "(right) -job-> [take_right] -job-> (b)\n"
+    )
+    left = Invariant({"left": 1, "a": 1}, constant=1, name="left path")
+    # when:
+    report = prove(net, facts=["invariants"], invariants=[left])
+    # then: the unknown declaration still covers the left path
+    assert _proof(report, "left path").status == "unknown"
+    flows = [p for p in report.proofs if p.subject.startswith("place invariant")]
+    (left_flow,) = [p for p in flows if "left" in p.details["weights"]]
+    (right_flow,) = [p for p in flows if "right" in p.details["weights"]]
+    assert left_flow.status == right_flow.status == "proved"
+    assert "suggestion" not in left_flow.details
+    assert right_flow.details["suggestion"] == "invariant (b) + (right)"
+
+
 def test_a_refining_net_starts_once():
     # given:
     environment = Environment(firings={"inner.t": 2}, starts=3)
