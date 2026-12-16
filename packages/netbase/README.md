@@ -15,6 +15,11 @@ Use `bindCompositionEngine` or `bindCompositionRuntime` for a merged net.
 adapter with `net`, `registry`, and `handlers`. Pass these fields to
 `Runtime` so all CEL uses the same backend.
 
+With `--actor` and `--async`, supply `default_lane` if another actor owns
+any transition. Pass it to `register_into` for a Python net or `build_registry`
+for a composition. Other actors' transitions use this lane and fail with
+`NotThisActor` without changing the marking.
+
 Nothing here is published to npm or PyPI. Consumers install a git
 subdirectory of `matthewryanscott/velocitron`. Each language
 README has the install snippet.

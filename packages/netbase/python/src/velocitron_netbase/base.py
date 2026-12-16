@@ -106,6 +106,11 @@ class _NotThisActor:
             metadata={},
         )
 
+    async def serve_async(
+        self, inp: TransitionHandlerInput, ctx: RuntimeContext
+    ) -> TransitionHandlerOutput:
+        return self(inp)
+
 
 # ── The decorator ──────────────────────────────────────────────────────────
 
@@ -174,10 +179,9 @@ class VelocitronNet(abc.ABC):
     crash; an adapter's own error (a bad return shape, a lookup miss)
     propagates (ADR 0058, Decision 3).
 
-    ``ASYNC`` registers per-method :class:`velocitron_runtime.HandlerSpec`
-    values instead of per-transition registry handlers. Guards and
-    predicates stay synchronous registry callables under ``ASYNC`` too
-    (ADR 0058, Decision 1).
+    ``ASYNC`` registers a :class:`velocitron_runtime.HandlerSpec` for each
+    transition. The synchronous registry keeps guards, predicates, and
+    handlers for other actors' transitions.
     """
 
     NET_NAME: ClassVar[str] = ""
@@ -559,11 +563,17 @@ class VelocitronNet(abc.ABC):
             if method_name is None:
                 method_name = self.GENERATED_METHODS.get(local)
             if method_name is None:
-                # Another actor's: one synthesized ref, never answers. The
-                # Runtime's own spec table never contains it; the
-                # composition class builds that table from its members'
-                # handler_specs, which name only resolved methods.
-                registry.register_transition(ref, _NotThisActor(transition.name))
+                excluded = _NotThisActor(transition.name)
+                if self.ASYNC:
+                    if default_lane is None:
+                        raise ValueError(
+                            f"transition {transition.name!r} belongs to another actor "
+                            "and has no lane: pass default_lane="
+                        )
+                    specs[ref] = HandlerSpec(
+                        handler=excluded.serve_async, lane=default_lane
+                    )
+                registry.register_transition(ref, excluded)
                 continue
             method = getattr(self, method_name)
             wrapper = method
