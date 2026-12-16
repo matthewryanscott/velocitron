@@ -36,21 +36,8 @@
     {
       "feature": "cel-container-literal",
       "issue": 38,
-      "reason": "Scalar mixed equality is registered. List equality is not: it makes [[1]] == [[1]] and [['a']] == [['a']] throw. List membership is not: it makes x in [1.0, 2.0] throw. Map operators cannot be registered because the signature contains a comma.",
+      "reason": "cel-js does not compare mixed numeric map keys and values consistently. Its operator signature parser stops at the comma in a map type.",
       "rows": [
-        "eq-list-int-double",
-        "ne-list-int-double",
-        "eq-list-int-uint",
-        "eq-list-lossy",
-        "in-double-list",
-        "in-uint-list-double",
-        "in-double-list-miss",
-        "in-negzero",
-        "in-zero-negzero",
-        "in-uint-list-int",
-        "in-double-list-int",
-        "eq-list-three-types",
-        "eq-nested-list",
         "eq-map-number-values",
         "eq-map-int-uint",
         "ne-map-int-uint",
@@ -62,17 +49,6 @@
         "in-int-uint-map",
         "in-double-map-miss",
         "in-nan-map"
-      ]
-    },
-    {
-      "feature": "cel-order-above-safe",
-      "issue": 38,
-      "reason": "Above 2^53, TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first. Equality uses that lossy conversion on both sides.",
-      "rows": [
-        "order-above-2-53",
-        "order-int64-max-lt",
-        "order-int64-max-ge",
-        "order-uint64-max-lt"
       ]
     },
     {
@@ -106,9 +82,8 @@
     {
       "feature": "cel-library-edge",
       "issue": 38,
-      "reason": "cel-js returns 0 for int('') and rejects a leading-dot double. These are library edges, not the numeric contract.",
+      "reason": "cel-js converts the empty string to the integer 0.",
       "rows": [
-        "literal-dot-five",
         "int-empty"
       ]
     }

@@ -25,10 +25,11 @@ workloads.
    int `1`. A fractional number stays a double. An integer outside that range,
    in the context or in the result, throws `CelEvaluationError`. `uint` results
    inside the range come back as JSON numbers, and `int(uint)` is supported.
-   `1 == 1.0` and `size(x) == 1.0` are true. `[1] == [1.0]`, `3.0 in [1, 2, 3]`,
-   mixed map keys, and nested numeric lists are still errors: registering those
-   operators makes equality that already works (`[[1]] == [[1]]`,
-   `x in [1.0, 2.0]`) throw. inf and NaN are errors, because they are not JSON.
+   `[1] == [1.0]`, `[[1]] == [[1u]]`, and `3.0 in [1, 2, 3]` are true.
+   When a comparison orders an integer literal against a double literal,
+   the adapter compares them as doubles. It accepts `.5` as `0.5`.
+   Mixed numeric map keys can still cause errors. The adapter rejects
+   infinity and NaN because JSON cannot represent them.
    An evaluation error throws `CelEvaluationError`.
 3. `createDefaultCelAdapter` returns the bundled `@marcbachmann/cel-js`
    backend. Programs are cached per exact source string on that adapter.

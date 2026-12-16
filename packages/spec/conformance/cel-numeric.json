@@ -231,16 +231,7 @@
         "value": false
       },
       "expr": "9007199254740993 > 9007199254740992.0",
-      "id": "order-above-2-53",
-      "waive": {
-        "typescript": {
-          "reason": "TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first.",
-          "result": {
-            "kind": "bool",
-            "value": true
-          }
-        }
-      }
+      "id": "order-above-2-53"
     },
     {
       "expect": {
@@ -248,16 +239,7 @@
         "value": false
       },
       "expr": "9223372036854775807 < 9223372036854775808.0",
-      "id": "order-int64-max-lt",
-      "waive": {
-        "typescript": {
-          "reason": "TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first.",
-          "result": {
-            "kind": "bool",
-            "value": true
-          }
-        }
-      }
+      "id": "order-int64-max-lt"
     },
     {
       "expect": {
@@ -265,16 +247,7 @@
         "value": true
       },
       "expr": "9223372036854775807 >= 9223372036854775808.0",
-      "id": "order-int64-max-ge",
-      "waive": {
-        "typescript": {
-          "reason": "TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first.",
-          "result": {
-            "kind": "bool",
-            "value": false
-          }
-        }
-      }
+      "id": "order-int64-max-ge"
     },
     {
       "expect": {
@@ -282,16 +255,7 @@
         "value": false
       },
       "expr": "18446744073709551615u < 18446744073709551616.0",
-      "id": "order-uint64-max-lt",
-      "waive": {
-        "typescript": {
-          "reason": "TypeScript orders an int and a double exactly. Python and the CEL conformance suite convert the int to double first.",
-          "result": {
-            "kind": "bool",
-            "value": true
-          }
-        }
-      }
+      "id": "order-uint64-max-lt"
     },
     {
       "expect": {
@@ -348,15 +312,7 @@
         "value": true
       },
       "expr": "[1] == [1.0]",
-      "id": "eq-list-int-double",
-      "waive": {
-        "typescript": {
-          "reason": "Registering list<int> == list<double> makes [[1]] == [[1]] and [['a']] == [['a']] overlap cel-js's generic list equality and throw. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "eq-list-int-double"
     },
     {
       "expect": {
@@ -364,15 +320,7 @@
         "value": false
       },
       "expr": "[1] != [1.0]",
-      "id": "ne-list-int-double",
-      "waive": {
-        "typescript": {
-          "reason": "Registering list<int> == list<double> makes [[1]] == [[1]] and [['a']] == [['a']] overlap cel-js's generic list equality and throw. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "ne-list-int-double"
     },
     {
       "expect": {
@@ -380,15 +328,7 @@
         "value": true
       },
       "expr": "[1] == [1u]",
-      "id": "eq-list-int-uint",
-      "waive": {
-        "typescript": {
-          "reason": "Registering list<int> == list<double> makes [[1]] == [[1]] and [['a']] == [['a']] overlap cel-js's generic list equality and throw. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "eq-list-int-uint"
     },
     {
       "expect": {
@@ -396,15 +336,7 @@
         "value": true
       },
       "expr": "[9007199254740993] == [9007199254740992.0]",
-      "id": "eq-list-lossy",
-      "waive": {
-        "typescript": {
-          "reason": "Registering list<int> == list<double> makes [[1]] == [[1]] and [['a']] == [['a']] overlap cel-js's generic list equality and throw. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "eq-list-lossy"
     },
     {
       "expect": {
@@ -412,15 +344,7 @@
         "value": true
       },
       "expr": "1.0 in [1, 2]",
-      "id": "in-double-list",
-      "waive": {
-        "typescript": {
-          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-double-list"
     },
     {
       "expect": {
@@ -428,15 +352,7 @@
         "value": true
       },
       "expr": "1u in [1.0]",
-      "id": "in-uint-list-double",
-      "waive": {
-        "typescript": {
-          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-uint-list-double"
     },
     {
       "expect": {
@@ -444,15 +360,7 @@
         "value": false
       },
       "expr": "1.5 in [1, 2]",
-      "id": "in-double-list-miss",
-      "waive": {
-        "typescript": {
-          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-double-list-miss"
     },
     {
       "expect": {
@@ -460,15 +368,7 @@
         "value": true
       },
       "expr": "-0.0 in [0]",
-      "id": "in-negzero",
-      "waive": {
-        "typescript": {
-          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-negzero"
     },
     {
       "expect": {
@@ -476,15 +376,7 @@
         "value": true
       },
       "expr": "0 in [-0.0]",
-      "id": "in-zero-negzero",
-      "waive": {
-        "typescript": {
-          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-zero-negzero"
     },
     {
       "expect": {
@@ -492,15 +384,7 @@
         "value": true
       },
       "expr": "3u in [1, 2, 3]",
-      "id": "in-uint-list-int",
-      "waive": {
-        "typescript": {
-          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-uint-list-int"
     },
     {
       "expect": {
@@ -508,15 +392,7 @@
         "value": true
       },
       "expr": "3.0 in [1, 2, 3]",
-      "id": "in-double-list-int",
-      "waive": {
-        "typescript": {
-          "reason": "Registering int in list<double> makes x in [1.0, 2.0], which already succeeds, overlap the generic membership operator. This literal stays an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-double-list-int"
     },
     {
       "expect": {
@@ -524,16 +400,7 @@
         "value": true
       },
       "expr": "[1.0, 2.0, 3] == [1u, 2, 3u]",
-      "id": "eq-list-three-types",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js compares this mixed list and returns false. Python compares the numbers.",
-          "result": {
-            "kind": "bool",
-            "value": false
-          }
-        }
-      }
+      "id": "eq-list-three-types"
     },
     {
       "expect": {
@@ -541,15 +408,7 @@
         "value": true
       },
       "expr": "[[1]] == [[1.0]]",
-      "id": "eq-nested-list",
-      "waive": {
-        "typescript": {
-          "reason": "A nested list of mixed numbers is not registered. Registering it makes [[1]] == [[1]] overlap cel-js's generic list equality.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "eq-nested-list"
     },
     {
       "expect": {
@@ -1683,15 +1542,7 @@
         "value": 0.5
       },
       "expr": ".5",
-      "id": "literal-dot-five",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js rejects a leading-dot double literal.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "literal-dot-five"
     },
     {
       "expect": {
