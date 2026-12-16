@@ -36,8 +36,31 @@ test("readProofReport accepts a version 1 document", () => {
   // then: the fact and the net are kept
   assert.equal(parsed.net, "sound");
   assert.equal(parsed.facts[0].fact, "invariant");
+  assert.equal(parsed.facts[0].details, undefined);
   assert.equal(parsed.source, "sound.petrinet");
 });
+
+for (const method of [undefined, "incidence-matrix", "state-space"]) {
+  test(`readProofReport keeps invariant details ${method ? `with ${method}` : "without a method"}`, () => {
+    // given: a computed invariant with a suggested declaration
+    const document = report([{
+      fact: "invariant",
+      subject: "place invariant 1",
+      status: "proved",
+      statement: "i + o = 1",
+      details: {
+        suggestion: "invariant (i) + (o) = 1",
+        ...(method === undefined ? {} : {method}),
+      },
+      findings: [],
+    }]);
+    // when: the reader opens the report
+    const [proof] = readProofReport(document).facts;
+    // then: the reader keeps the suggestion and does not infer a method
+    assert.equal(proof.details.suggestion, "invariant (i) + (o) = 1");
+    assert.equal(proof.details.method, method);
+  });
+}
 
 test("readProofReport keeps zero and positive bounds for merged places", () => {
   // given: one place never receives a token
