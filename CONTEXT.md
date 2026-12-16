@@ -278,15 +278,15 @@ _Avoid_: lane, store, database (that is only how a `record` column is drawn)
 ### Proofs
 
 **Proof**:
-The result `velocitron prove` gives for one fact about every marking a net can reach: proved, refuted (with a witness marking or a shortest counterexample, which it can write as a `.play`) or unknown (with the reason: a state cap, an unsupported construct, a CEL shape the domains do not cover). Distinct from the property pass, which checks markings a system produced (ADR 0019, ADR 0036).
+The result `velocitron prove` gives for one fact about every marking a net can reach: proved, refuted (with a witness marking or a counterexample, which it can write as a `.play`) or unknown (with the reason: a state cap, an unsupported construct, a CEL shape the domains do not cover). Distinct from the property pass, which checks markings a system produced (ADR 0019, ADR 0036).
 _Avoid_: verification, check (that is the property pass or a play), test
 
 **Prover**:
-The part of Velocitron that gives Proofs: `velocitron prove`, which checks choice coverage, place invariants, soundness and the refinement check, the last two by exploring every marking the net can reach, up to the State cap. The Python explorer in `packages/analysis` is the reference that any faster way to explore is compared with.
+The part of Velocitron that gives Proofs: `velocitron prove`. It checks choice coverage, place invariants, soundness and refinement by default, and Boundedness on request. The Python explorer in `packages/analysis` is the reference that any faster way to explore is compared with.
 _Avoid_: proofing tools, checker (that is the play checker), verifier
 
 **State cap**:
-The most markings one exploration of the Prover may hold (`--max-states`, default 50 000). An exploration that reaches it stops, and the facts it was for (soundness, the refinement check) are unknown, with the cap as the reason; choice coverage and place invariants do not explore and do not depend on it. The word is "state" by long use; what it counts are Markings.
+The most markings one exploration of the Prover may hold (`--max-states`, default 50 000). At the cap, facts that need a complete exploration are unknown. A concrete counterexample can still refute a fact. Choice coverage and place invariants do not explore and do not depend on the cap.
 _Avoid_: marking cap, state limit, max states
 
 **Benchmark set**:
@@ -308,6 +308,9 @@ _Avoid_: conservation law, marking invariant (that is the property-pass kind ove
 **Soundness**:
 The fact, for one lifecycle instance under the Environment model, that from every reachable marking it can still complete (option to complete), that a reached final marking leaves no other token of the instance (proper completion), and that every transition can fire (no dead transitions). Van der Aalst's workflow-net soundness, checked by explicit state exploration with the progress assumption.
 _Avoid_: correctness, liveness (one part of it), termination
+
+**Boundedness**:
+The fact that each place has a finite maximum token count across all markings one lifecycle can reach under the Environment model. A **pump** refutes it: a sequence of moves that can repeat without limit, adding the same extra tokens each time.
 
 **Environment model**:
 What the prover assumes about the world outside one instance: open places (no producer, a fusion place the net reads that a composition did not close, a timer clock, the instance's input port, a Record place; never a Kept record) receive tokens from the Data domains, once each by default; a fact the net only reads may be replaced once, and a Record place any number of times; time jumps forward to a later time slot, or to the time a timer declares it matures at (for a maturity read from a copy of the clock, only while the copy holds a time slot). Moves of the environment are not owed: the net must not depend on the environment changing a fact it already gave, unless that fact is a Record place.

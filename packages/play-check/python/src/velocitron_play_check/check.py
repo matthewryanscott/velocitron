@@ -1631,7 +1631,7 @@ class _Player:
         wanted: list[tuple[str, Callable[[Token], bool]]] = []
         for clause in resolved.withs:
             if clause.index is not None:
-                tokens = list(marking.get(clause.place, ()))
+                tokens = marking.get(clause.place, ())
                 if clause.index >= len(tokens):
                     raise self.fail(
                         planned,
@@ -1642,7 +1642,7 @@ class _Player:
                         f"#{clause.index} counts from 0",
                     )
                 chosen = tokens[clause.index]
-                wanted.append((clause.place, lambda t, c=chosen: t == c))
+                wanted.append((clause.place, lambda t, c=chosen: t is c))
             elif clause.token is not None:
                 wanted.append((clause.place, lambda t, c=clause.token: t == c))
             else:

@@ -302,9 +302,15 @@ class Firing:
 
 
 def _same(binding: Mapping[str, Sequence[Token]], wanted: Binding) -> bool:
-    if set(binding) != set(wanted):
-        return False
-    return all(list(binding[place]) == wanted[place] for place in wanted)
+    # Python equality treats true and 1 as equal, but CEL can distinguish them.
+    return binding.keys() == wanted.keys() and all(
+        len(binding[place]) == len(tokens)
+        and all(
+            actual is expected or token_key(actual) == token_key(expected)
+            for actual, expected in zip(binding[place], tokens)
+        )
+        for place, tokens in wanted.items()
+    )
 
 
 def _base(

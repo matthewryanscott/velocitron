@@ -5,9 +5,9 @@ Net analysis, in two language packages:
 - [`python/`](python/) — distribution `velocitron-analysis`, import `velocitron_analysis`
 - [`typescript/`](typescript/) — package `@velocitron/analysis` (`"private": true`)
 
-`prove` checks markings a net can reach: choice coverage, place invariants,
-soundness of one lifecycle, and the soundness of each refinement. `lint_net`
-is the opt-in static lint. `kept_records` reads a place the net itself keeps.
+By default, `prove` checks choice coverage, place invariants, soundness of
+one lifecycle and the soundness of each refinement. `lint_net` is the
+opt-in static lint. `kept_records` reads a place the net itself keeps.
 The Python package is the prover. The TypeScript package reads the proof
 report document from `packages/spec/proofs.md`. It does not explore a net.
 
@@ -25,6 +25,8 @@ retired facade grows the prover, the kept-record checks, or the lint back.
 - Choice coverage, including intended waits
 - Place invariants, declared and derived
 - Soundness of one lifecycle instance, explored through the engine
+- [Boundedness](../spec/proofs.md#boundedness) (`--fact boundedness`):
+  each place's maximum token count or a repeatable path that adds tokens
 - Refinement soundness of a composition
 - Kept records and shares of kept records
 - Advisory lint findings

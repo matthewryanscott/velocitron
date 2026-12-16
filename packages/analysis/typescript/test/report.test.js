@@ -17,7 +17,7 @@ function report(facts, status = "proved") {
 
 test("FACTS names the facts prove accepts", () => {
   // then: the request names match the Python tuple, including plural invariants
-  assert.deepEqual(FACTS, ["choice", "invariants", "soundness", "refinement"]);
+  assert.deepEqual(FACTS, ["choice", "invariants", "soundness", "boundedness", "refinement"]);
 });
 
 test("readProofReport accepts a version 1 document", () => {
@@ -37,6 +37,49 @@ test("readProofReport accepts a version 1 document", () => {
   assert.equal(parsed.net, "sound");
   assert.equal(parsed.facts[0].fact, "invariant");
   assert.equal(parsed.source, "sound.petrinet");
+});
+
+test("readProofReport keeps zero and positive bounds for merged places", () => {
+  // given: one place never receives a token
+  const document = report([{
+    fact: "boundedness",
+    subject: "boundedness",
+    status: "proved",
+    statement: "Every place has a finite bound.",
+    details: {bounds: {"desk.done": 0, "desk.waiting": 2}},
+    findings: [],
+  }]);
+  // when: the reader opens the proof
+  const [proof] = readProofReport(document).facts;
+  // then: the bounds include the empty place
+  assert.deepEqual(proof.details.bounds, {"desk.done": 0, "desk.waiting": 2});
+});
+
+test("readProofReport keeps a pump that starts at the initial marking", () => {
+  // given: the first firing adds a token without consuming one
+  const document = report([{
+    fact: "boundedness",
+    subject: "boundedness",
+    status: "refuted",
+    statement: "Every place has a finite bound.",
+    findings: [{
+      kind: "pump",
+      summary: "Each firing adds a token to (desk.done).",
+      place: "desk.done",
+      path: [],
+      marking: {},
+      cycle: [{kind: "fire", transition: "desk.add"}],
+      play: "desk.boundedness-1.play",
+    }],
+  }], "refuted");
+  // when: the reader opens the counterexample
+  const [pump] = readProofReport(document).facts[0].findings;
+  // then: the empty prefix is distinct from the repeatable firing
+  assert.equal(pump.place, "desk.done");
+  assert.deepEqual(pump.path, []);
+  assert.deepEqual(pump.marking, {});
+  assert.deepEqual(pump.cycle, [{kind: "fire", transition: "desk.add"}]);
+  assert.equal(pump.play, "desk.boundedness-1.play");
 });
 
 test("readProofReport rejects a document that is not a report", () => {

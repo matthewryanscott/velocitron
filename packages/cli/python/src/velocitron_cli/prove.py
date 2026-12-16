@@ -7,6 +7,7 @@ import json
 import sys
 
 from velocitron_analysis import (
+    DEFAULT_FACTS,
     DEFAULT_MAX_STATES,
     FACTS,
     FastPathError,
@@ -21,7 +22,7 @@ from velocitron_petrinet import NetValidationError
 def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:  # pyright: ignore[reportPrivateUsage]
     parser = commands.add_parser(
         "prove",
-        help="prove choice coverage, place invariants and soundness of a net",
+        help="prove choice coverage, place invariants, soundness and boundedness of a net",
         description=(
             "Prove facts about every marking a net can reach: choice coverage "
             "(each token at a choice place enables exactly one way out), place "
@@ -29,7 +30,9 @@ def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
             "of one lifecycle instance (it can always complete, completes "
             "cleanly, and every transition can fire). For a composition, also "
             "prove that each refining net is a sound block for the transition "
-            "it refines. Data domains come from the net's own CEL; the net's "
+            "it refines. Use --fact boundedness to check whether each place "
+            "has a finite token bound. This check always uses the reference "
+            "explorer. Data domains come from the net's own CEL; the net's "
             "domain facts and then --domains override them. Prints each fact as "
             "PROVED, REFUTED (with a witness or counterexample) or UNKNOWN (with "
             "the reason). Exits 0 when nothing is refuted, 1 otherwise."
@@ -44,7 +47,7 @@ def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         dest="facts",
         action="append",
         choices=FACTS,
-        help="prove only this fact (repeatable; default: all)",
+        help=f"prove only this fact (repeatable; default: {', '.join(DEFAULT_FACTS)})",
     )
     parser.add_argument(
         "--counterexamples",
@@ -67,7 +70,8 @@ def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
         "--wait-arrivals",
         action="store_true",
         help=(
-            "hold each arrival back while no step can use it (ADR 0061); "
+            "for soundness and refinement, hold each arrival back while no "
+            "step can use it (ADR 0061); "
             "verdicts are the same, a run that ends often gets smaller, a "
             "capped run can take twice as long"
         ),
@@ -108,7 +112,7 @@ def main(args: argparse.Namespace) -> int:
         settings = read_settings(args.domains) if args.domains else None
         report = prove(
             net,
-            facts=args.facts or FACTS,
+            facts=args.facts or DEFAULT_FACTS,
             settings=settings,
             max_states=args.max_states,
             source=path,
