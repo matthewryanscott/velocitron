@@ -4,7 +4,6 @@
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
   "dependencies": {
-    "@marcbachmann/cel-js": "8.0.0",
     "antlr4": "4.13.2"
   },
   "description": "Checks a .play document against a net and steps a walkthrough. Does not parse the grammar, store a journal, or own the CLI.",

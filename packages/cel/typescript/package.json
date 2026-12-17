@@ -3,9 +3,6 @@
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "dependencies": {
-    "@marcbachmann/cel-js": "8.0.0"
-  },
   "description": "CEL compile and eval adapter for Velocitron. Does not fire nets or lower .petrinet.",
   "devDependencies": {
     "typescript": "7.0.2"
@@ -22,6 +19,7 @@
   },
   "files": [
     "dist",
+    "vendor",
     "LICENSE",
     "README.md"
   ],

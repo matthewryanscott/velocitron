@@ -674,15 +674,15 @@ def test_source_tree_browser_seam_still_scans_the_cel_backend(
         node="node"
     )
 
-    # then: the installed CEL backend is still scanned as a whole library
+    # then: the audit scans the entire vendored CEL library
     assert counts["@velocitron/journal"] == 9
     assert counts["@marcbachmann/cel-js"] == 1
     package_roots, suffixes, node_builtins = audits[0]
     assert suffixes == (".js", ".ts")
     assert node_builtins == {"fs"}
     assert package_roots["@marcbachmann/cel-js"].parts[-4:] == (
-        "node_modules",
-        "@marcbachmann",
+        "typescript",
+        "vendor",
         "cel-js",
         "lib",
     )

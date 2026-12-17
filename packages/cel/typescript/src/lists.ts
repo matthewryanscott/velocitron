@@ -1,5 +1,5 @@
-import type {ASTNode} from "@marcbachmann/cel-js";
-import {UnsignedInt} from "@marcbachmann/cel-js/evaluator";
+import type {ASTNode} from "../vendor/cel-js/lib/index.js";
+import {UnsignedInt} from "../vendor/cel-js/lib/evaluator.js";
 
 const INT64_MAX = 9223372036854775807n;
 

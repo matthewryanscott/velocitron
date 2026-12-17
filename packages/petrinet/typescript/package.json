@@ -4,7 +4,6 @@
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
   "dependencies": {
-    "@marcbachmann/cel-js": "8.0.0",
     "antlr4": "4.13.2"
   },
   "description": "Compiles .petrinet text and contribution IR to canonical JSON. Does not fire nets, check plays, or own the CLI.",

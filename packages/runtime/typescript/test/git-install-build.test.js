@@ -71,7 +71,7 @@ test("prepare vendors engine and cel when the workspace links are absent", () =>
   const runtime = copyPackage("runtime", stageRoot);
   const modules = join(runtime, "node_modules");
   mkdirSync(modules, {recursive: true});
-  for (const name of ["typescript", "@types", "@marcbachmann"]) {
+  for (const name of ["typescript", "@types"]) {
     symlinkSync(join(packageRoot, "node_modules", name), join(modules, name), "dir");
   }
   const consumer = join(stageRoot, "consumer");

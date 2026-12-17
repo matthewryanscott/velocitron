@@ -1,4 +1,4 @@
-import type {ASTNode} from "@marcbachmann/cel-js";
+import type {ASTNode} from "../vendor/cel-js/lib/index.js";
 
 /** Infix chains can be deeper than the parser's nesting limit. */
 export function visitNodes(root: ASTNode, visit: (node: ASTNode) => void): void {

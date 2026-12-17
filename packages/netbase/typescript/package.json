@@ -3,9 +3,6 @@
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "dependencies": {
-    "@marcbachmann/cel-js": "8.0.0"
-  },
   "description": "Binds generated Velocitron leaf-net contracts to the engine or runtime.",
   "devDependencies": {
     "@types/node": "24.10.1",

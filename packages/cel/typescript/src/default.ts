@@ -5,8 +5,8 @@ import {
   TypeError as BackendTypeError,
   type Context,
   type ParseResult,
-} from "@marcbachmann/cel-js";
-import {UnsignedInt} from "@marcbachmann/cel-js/evaluator";
+} from "../vendor/cel-js/lib/index.js";
+import {registerMapOperators, UnsignedInt} from "../vendor/cel-js/lib/evaluator.js";
 import {CelCompileError, CelEvaluationError, normalizeCelError} from "./errors.js";
 import {snapshotJson} from "./json.js";
 import {parseNumericExpression} from "./numeric.js";
@@ -72,12 +72,6 @@ function numbersEqual(left: unknown, right: unknown): boolean {
  * cel-js rejects statically typed mixed numbers (`1 == 1.0`, `size(x) == 1.0`)
  * even though a free variable already compares at runtime. One direction is
  * enough: cel-js adds the reverse and `!=`.
- *
- * List and map operators are not registered. A `list<int> == list<double>`
- * overload makes `[[1]] == [[1]]` and `[['a']] == [['a']]` overlap the generic
- * list equality and throw. An `int in list<double>` overload does the same to
- * `x in [1.0, 2.0]`, which already succeeds. Map signatures contain a comma,
- * which `registerOperator` rejects.
  */
 function registerCrossTypeNumbers(environment: Environment): Environment {
   const pairs = [
@@ -88,6 +82,7 @@ function registerCrossTypeNumbers(environment: Environment): Environment {
   for (const [left, right] of pairs) {
     environment.registerOperator(`${left} == ${right}`, numbersEqual);
   }
+  registerMapOperators(environment);
   environment.registerFunction("int(uint): int", (value: unknown) => {
     const bits = typeof value === "object" && value !== null ? unsignedBits(value) : undefined;
     if (bits === undefined || bits > INT64_MAX) {
@@ -133,6 +128,21 @@ function jsonResult(value: unknown, active = new WeakSet<object>()): unknown {
   active.add(value);
   if (Array.isArray(value)) {
     const result = value.map((item) => jsonResult(item, active));
+    active.delete(value);
+    return result;
+  }
+  if (value instanceof Map) {
+    const result = Object.create(null) as Record<string, unknown>;
+    for (const [key, item] of value) {
+      const name = String(key);
+      if (Object.hasOwn(result, name)) {
+        throw new CelEvaluationError({
+          code: "invalid_result",
+          summary: "CEL map keys overlap after conversion to JSON strings",
+        });
+      }
+      result[name] = jsonResult(item, active);
+    }
     active.delete(value);
     return result;
   }

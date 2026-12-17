@@ -16,6 +16,8 @@ function stagePackage(directory, stageRoot) {
   for (const name of ["src", "package.json", "tsconfig.build.json"]) {
     cpSync(join(directory, name), join(stage, name), {recursive: true});
   }
+  const vendor = join(directory, "vendor");
+  if (existsSync(vendor)) cpSync(vendor, join(stage, "vendor"), {recursive: true});
   const manifest = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
   for (const dependency of Object.values(manifest.velocitronGitDependencies ?? {})) {
     stagePackage(resolve(directory, dependency), stageRoot);

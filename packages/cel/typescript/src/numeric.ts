@@ -1,4 +1,4 @@
-import {ParseError, type ASTNode, type Environment, type ParseResult} from "@marcbachmann/cel-js";
+import {ParseError, type ASTNode, type Environment, type ParseResult} from "../vendor/cel-js/lib/index.js";
 import {visitNodes} from "./ast.js";
 import {normalizeDecimals} from "./decimal.js";
 import {normalizeLists, numericValue} from "./lists.js";

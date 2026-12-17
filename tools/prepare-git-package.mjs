@@ -13,6 +13,7 @@
  */
 
 import {
+  cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -76,7 +77,7 @@ function pointLink(path, target) {
 }
 
 function vendorTarget(file, name, subpath) {
-  const base = join(packageDir, "dist", "vendor", name);
+  const base = join(packageDir, "dist", "vendor", name, "dist");
   if (subpath === "") return join(base, "index.js");
   const rel = subpath.replace(/^\//, "");
   const asFile = join(base, `${rel}.js`);
@@ -134,11 +135,14 @@ function vendorBuild() {
       }
       const outDir = join(packageDir, "dist", "vendor", name);
       rmSync(outDir, {recursive: true, force: true});
-      compile(directory, {outDir, compilerDir: packageDir});
+      // Keep dist and vendor side by side so relative imports still resolve.
+      compile(directory, {outDir: join(outDir, "dist"), compilerDir: packageDir});
+      const vendor = join(directory, "vendor");
+      if (existsSync(vendor)) cpSync(vendor, join(outDir, "vendor"), {recursive: true});
       writeFileSync(join(outDir, "package.json"), `${JSON.stringify({
         name: `@velocitron/${name}`,
         type: "module",
-        exports: {".": {import: "./index.js", types: "./index.d.ts"}},
+        exports: {".": {import: "./dist/index.js", types: "./dist/index.d.ts"}},
       }, null, 2)}\n`);
       pointLink(join(scope, name), outDir);
     }

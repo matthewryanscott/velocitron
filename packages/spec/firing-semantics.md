@@ -787,9 +787,15 @@ Equality and ordering do cross the numeric types: `1 == 1.0` is true, and past 2
 an integer compared with a double is converted to double first, as the CEL
 conformance suite does. TypeScript applies that ordering to numeric literals.
 For computed operands, it can still order an integer and a double exactly
-outside the portable range. Mixed numeric list literals compare across types:
-`[1] == [1.0]`, `[[1]] == [[1u]]`, and `3.0 in [1, 2, 3]` are true.
-Mixed map keys (`1u in {1: 'a'}`) still cause errors in TypeScript.
+outside the portable range.
+
+Equality and membership compare numbers across types in lists and maps, even
+in nested literals. `[1] == [1.0]`, `[[1]] == [[1u]]`, `3.0 in [1, 2, 3]`,
+`{1: 2} == {1u: 2.0}`, and `1u in {1: 'a'}` are true.
+JSON object keys are strings. For `m` equal to `{"1": "a"}`, `m['1']` returns
+`'a'` and `m[1]` is an evaluation error.
+
+`int('')` and `-9223372036854775808 % -1` are evaluation errors.
 
 A JSON number keeps the form the file wrote on the Python side: `1` is an int and
 `1.0` is a double. TypeScript has one number type, so every integral JSON number

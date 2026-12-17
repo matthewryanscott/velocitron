@@ -3,9 +3,6 @@
   "bugs": {
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
-  "dependencies": {
-    "@marcbachmann/cel-js": "8.0.0"
-  },
   "description": "Runs a Velocitron net asynchronously and evaluates intended waits. Does not store a journal or fire through Engine.fire.",
   "devDependencies": {
     "@types/node": "24.10.1",

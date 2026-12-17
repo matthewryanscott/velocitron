@@ -1,7 +1,5 @@
 {
   "imports": {
-    "@marcbachmann/cel-js": "npm:@marcbachmann/cel-js@8.0.0",
-    "@marcbachmann/cel-js/evaluator": "npm:@marcbachmann/cel-js@8.0.0/evaluator",
     "@velocitron/cel": "./packages/cel/typescript/dist/index.js",
     "@velocitron/cli": "./packages/cli/typescript/dist/index.js",
     "@velocitron/cli/node": "./packages/cli/typescript/dist/node.js",
