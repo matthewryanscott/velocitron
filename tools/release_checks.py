@@ -968,22 +968,13 @@ def _audit_source_browser_seam(*, node: str) -> dict[str, int]:
 
     Each package in ``browser-seam-packages.json`` names its browser entries
     and the Node-only files those entries must not import. A ``node:`` import
-    that reaches a browser entry fails the audit. ``@marcbachmann/cel-js`` is
-    installed for ``@velocitron/cel`` and is scanned as a whole library.
+    that reaches a browser entry fails the audit. The audit also scans the
+    entire vendored CEL library.
     """
     root = Path(__file__).resolve().parents[1]
     builtins = _node_builtin_modules(node)
     counts = _audit_listed_browser_packages(root, builtins)
-    cel_lib = (
-        root
-        / "packages"
-        / "cel"
-        / "typescript"
-        / "node_modules"
-        / "@marcbachmann"
-        / "cel-js"
-        / "lib"
-    )
+    cel_lib = root / "packages" / "cel" / "typescript" / "vendor" / "cel-js" / "lib"
     counts.update(
         _audit_browser_seam(
             {"@marcbachmann/cel-js": cel_lib},

@@ -7,7 +7,6 @@
     "url": "https://github.com/matthewryanscott/velocitron/issues"
   },
   "dependencies": {
-    "@marcbachmann/cel-js": "8.0.0",
     "antlr4": "4.13.2"
   },
   "description": "Generates TypeScript modules from .petrinet nets and compositions.",

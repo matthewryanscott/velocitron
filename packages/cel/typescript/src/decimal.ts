@@ -1,4 +1,4 @@
-import {ParseError, type Environment} from "@marcbachmann/cel-js";
+import {ParseError, type Environment} from "../vendor/cel-js/lib/index.js";
 import {visitNodes} from "./ast.js";
 
 export function normalizeDecimals(source: string, environment: Environment): string {

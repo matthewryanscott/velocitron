@@ -1,5 +1,6 @@
 import {UnsignedInt, Duration} from './functions.js'
 import {evaluationError} from './errors.js'
+import {mapValue} from './map.js'
 import {isArray, hasOwn, objKeys, MIN_UINT, MIN_INT, MAX_INT} from './globals.js'
 
 export function registerOverloads(registry) {
@@ -32,6 +33,7 @@ export function registerOverloads(registry) {
   })
   binaryOverload('int', '%', 'int', (a, b, ast) => {
     if (b === MIN_UINT) return throwModuloByZero(ast)
+    if (a === MIN_INT && b === -1n) throw evaluationError('numeric_overflow', 'integer overflow', ast)
     return a % b
   })
 
@@ -72,8 +74,7 @@ export function registerOverloads(registry) {
   }
 
   function mapIncludes(a, b) {
-    if (b instanceof Map) return b.get(a) !== undefined
-    return hasOwn(b, a) ? b[a] !== undefined : false
+    return mapValue(b, a) !== undefined
   }
 
   function listMembership(value, list, ast, ev) {
@@ -96,7 +97,7 @@ export function registerOverloads(registry) {
     return true
   })
 
-  binaryOverload('list<V>', `==`, 'list<V>', (a, b, ast, ev) => {
+  function listsEqual(a, b, ast, ev) {
     if (a === b) return true
 
     if (isArray(a) && isArray(b)) {
@@ -120,15 +121,18 @@ export function registerOverloads(registry) {
     if (arr.length !== set?.size) return false
     for (let i = 0; i < arr.length; i++) if (!set.has(arr[i])) return false
     return true
-  })
+  }
+  binaryOverload('list<V>', `==`, 'list<V>', listsEqual)
 
-  binaryOverload('map<K, V>', `==`, 'map<K, V>', (a, b, ast, ev) => {
+  function mapsEqual(a, b, ast, ev) {
     if (a === b) return true
 
     if (a instanceof Map && b instanceof Map) {
       if (a.size !== b.size) return false
-      for (const [key, value] of a)
-        if (!(b.has(key) && isEqual(value, b.get(key), ast, ev))) return false
+      for (const [key, value] of a) {
+        const other = mapValue(b, key)
+        if (other === undefined || !isEqual(value, other, ast, ev)) return false
+      }
       return true
     }
 
@@ -138,7 +142,7 @@ export function registerOverloads(registry) {
       const keysObj = objKeys(obj)
       if (map.size !== keysObj.length) return false
       for (const [key, value] of map) {
-        if (!(key in obj && isEqual(value, obj[key], ast, ev))) return false
+        if (typeof key !== 'string' || !hasOwn(obj, key) || !isEqual(value, obj[key], ast, ev)) return false
       }
       return true
     }
@@ -149,10 +153,11 @@ export function registerOverloads(registry) {
 
     for (let i = 0; i < keysA.length; i++) {
       const key = keysA[i]
-      if (!(key in b && isEqual(a[key], b[key], ast, ev))) return false
+      if (!(hasOwn(b, key) && isEqual(a[key], b[key], ast, ev))) return false
     }
     return true
-  })
+  }
+  binaryOverload('map<K, V>', `==`, 'map<K, V>', mapsEqual)
 
   binaryOverload('uint', '==', 'uint', (a, b) => a.valueOf() === b.valueOf())
   binaryOverload('dyn<uint>', `==`, `double`, (a, b) => a.valueOf() == b) // eslint-disable-line eqeqeq
@@ -189,6 +194,7 @@ export function registerOverloads(registry) {
     binaryOverload(left, '>', right, (a, b) => a > b)
     binaryOverload(left, '>=', right, (a, b) => a >= b)
   }
+  return {mapIncludes, mapsEqual, listsEqual}
 }
 
 function isEqual(a, b, ast, ev) {
@@ -199,22 +205,14 @@ function isEqual(a, b, ast, ev) {
     case 'boolean':
       return false
     case 'bigint':
-      // eslint-disable-next-line eqeqeq
-      if (typeof b === 'number') return a == b
-      return false
     case 'number':
-      // eslint-disable-next-line eqeqeq
-      if (typeof b === 'bigint') return a == b
-      return false
     case 'object':
-      if (typeof b !== 'object') return false
-      const leftType = ev.debugType(a)
-      const rightType = ev.debugType(b)
-      if (leftType !== rightType) return false
-
-      const overload = ev.registry.findBinaryOverload('==', leftType, rightType)
-      if (!overload) return false
-      return overload.handler(a, b, ast, ev)
+      break
+    default:
+      throw evaluationError('invalid_comparison_type', `Cannot compare values of type ${typeof a}`, ast)
   }
-  throw evaluationError('invalid_comparison_type', `Cannot compare values of type ${typeof a}`, ast)
+  const leftType = ev.debugType(a)
+  const rightType = ev.debugType(b)
+  const overload = ev.registry.findBinaryOverload('==', leftType, rightType)
+  return overload ? overload.handler(a, b, ast, ev) : false
 }

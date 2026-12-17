@@ -1,3 +1,4 @@
+// @ts-self-types="./functions.d.ts"
 import {evaluationError} from './errors.js'
 import {TYPES, Type} from './registry.js'
 import {register as registerOptional} from './optional.js'
@@ -228,7 +229,7 @@ export function registerFunctions(registry) {
   })
 
   functionOverload('int(string): int', (v) => {
-    if (v !== v.trim() || v.length > 20 || v.includes('0x')) {
+    if (!v.length || v !== v.trim() || v.length > 20 || v.includes('0x')) {
       throw evaluationError('int_conversion_error', 'int() type error: cannot convert to int')
     }
 

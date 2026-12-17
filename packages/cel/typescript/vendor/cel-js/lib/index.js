@@ -1,3 +1,4 @@
+// @ts-self-types="./index.d.ts"
 import {ParseError, EvaluationError, TypeError} from './errors.js'
 import {parse, evaluate, check, Environment} from './evaluator.js'
 import {serialize} from './serialize.js'

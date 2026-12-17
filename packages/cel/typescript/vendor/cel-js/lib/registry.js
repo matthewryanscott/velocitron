@@ -1,5 +1,7 @@
+// @ts-self-types="./registry.d.ts"
 import {EvaluationError, evaluationError} from './errors.js'
 import {UnsignedInt} from './functions.js'
+import {mapValue} from './map.js'
 import {Optional, OPTIONAL_NONE, toggleOptionalTypes} from './optional.js'
 import {isAsync, hasOwn, objFreeze, objKeys, objEntries, RESERVED} from './globals.js'
 
@@ -193,8 +195,7 @@ export class TypeDeclaration {
   }
 
   #getMapField(obj, key, ast, ev) {
-    // eslint-disable-next-line no-nested-ternary
-    const value = obj instanceof Map ? obj.get(key) : obj && hasOwn(obj, key) ? obj[key] : undefined
+    const value = mapValue(obj, key)
     if (value === undefined) return
     if (this.valueType.matchesValueType(value, ev)) return value
 
@@ -527,13 +528,21 @@ class Candidates {
 
   #findBinaryOverloads(leftType, rightType) {
     const nonexactMatches = []
+    let aggregateFallbacks
     for (const decl of this.declarations) {
       if (decl.leftType === leftType && decl.rightType === rightType) return [decl]
       const secondary = this.#matchBinaryOverload(decl, leftType, rightType)
-      if (secondary) nonexactMatches.push(secondary)
+      if (!secondary) continue
+      // Prefer a shared type parameter over an aggregate with dynamic elements.
+      const right = decl.rightType
+      if (right.hasDynType && (right.kind === 'map' || right.kind === 'list')) {
+        aggregateFallbacks ??= []
+        aggregateFallbacks.push(secondary)
+      } else nonexactMatches.push(secondary)
     }
 
     if (nonexactMatches.length === 0) {
+      if (aggregateFallbacks) return aggregateFallbacks
       const op = this.declarations[0]?.operator
       if ((op === '==' || op === '!=') && leftType.kind === 'dyn') {
         return fallbackDynEqualityMatchers[op]
@@ -1235,14 +1244,14 @@ export class Registry {
 
   registerOperatorOverload(string, handler, opts) {
     // Parse with optional return type: "Vector + Vector: Vector" or "Vector + Vector"
-    const unaryParts = string.match(/^([-!])([\w.<>]+)(?::\s*([\w.<>]+))?$/)
+    const unaryParts = string.match(/^([-!])([\w.<> ,]+)(?::\s*([\w.<> ,]+))?$/)
     if (unaryParts) {
       const [, op, operandType, returnType] = unaryParts
       return this.unaryOverload(op, operandType, handler, returnType, opts?.async)
     }
 
     const parts = string.match(
-      /^([\w.<>]+) ([-+*%/]|==|!=|<|<=|>|>=|in) ([\w.<>]+)(?::\s*([\w.<>]+))?$/
+      /^([\w.<> ,]+) ([-+*%/]|==|!=|<|<=|>|>=|in) ([\w.<> ,]+)(?::\s*([\w.<> ,]+))?$/
     )
     if (!parts) throw new Error(`Operator overload invalid: ${string}`)
     const [, leftType, op, rightType, returnType] = parts

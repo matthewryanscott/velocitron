@@ -3,6 +3,7 @@ import {Duration, UnsignedInt} from './functions.js'
 
 export {Environment, check, evaluate, parse}
 export {Duration, UnsignedInt} from './functions.js'
+export function registerMapOperators(environment: Environment): void
 
 declare const evaluator: {
   parse: typeof parse

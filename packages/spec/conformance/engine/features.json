@@ -29,26 +29,7 @@
         "json-div-two",
         "json-fields-plus",
         "json-list-plus",
-        "json-plus-double-literal",
-        "json-string-key"
-      ]
-    },
-    {
-      "feature": "cel-container-literal",
-      "issue": 38,
-      "reason": "cel-js does not compare mixed numeric map keys and values consistently. Its operator signature parser stops at the comma in a map type.",
-      "rows": [
-        "eq-map-number-values",
-        "eq-map-int-uint",
-        "ne-map-int-uint",
-        "eq-map-mixed-pairs",
-        "eq-nested-map",
-        "eq-list-of-maps",
-        "in-uint-map",
-        "in-double-map",
-        "in-int-uint-map",
-        "in-double-map-miss",
-        "in-nan-map"
+        "json-plus-double-literal"
       ]
     },
     {
@@ -68,7 +49,6 @@
       "issue": 38,
       "reason": "The portable integer range for token data and CEL results is +/- (2^53-1). TypeScript rejects anything outside it. Python keeps the value when the backend can hold it.",
       "rows": [
-        "mod-int64-min",
         "add-past-safe-literal",
         "literal-past-safe",
         "literal-uint64-max",
@@ -77,14 +57,6 @@
         "json-eq-int64-max",
         "json-unread-huge",
         "convert-double-unsafe"
-      ]
-    },
-    {
-      "feature": "cel-library-edge",
-      "issue": 38,
-      "reason": "cel-js converts the empty string to the integer 0.",
-      "rows": [
-        "int-empty"
       ]
     }
   ]

@@ -78,6 +78,18 @@ describe("DefaultCelAdapter", () => {
     );
   });
 
+  it("keeps numeric keys distinct from strings with the same digits", () => {
+    // given: two CEL keys that would share a JSON property name
+    const adapter = createDefaultCelAdapter();
+    const map = "{1: 'number', '1': 'string'}";
+    // when: CEL reads each entry before the result crosses the JSON boundary
+    const values = adapter.evaluate(adapter.compile(`[${map}[1], ${map}['1']]`), {});
+    // then: both entries survive, but JSON cannot represent the map itself
+    assert.deepEqual(values, ["number", "string"]);
+    assert.throws(() => adapter.evaluate(adapter.compile(map), {}), CelEvaluationError);
+    assert.deepEqual({...adapter.evaluate(adapter.compile("{1: 'number'}"), {})}, {"1": "number"});
+  });
+
   it("accepts map and list literals that mix binding values with literals", () => {
     // given: a map and a list that mix literals with a bound value
     const adapter = createDefaultCelAdapter();
@@ -174,17 +186,76 @@ describe("DefaultCelAdapter", () => {
     }
   });
 
-  it("rejects mixed map keys as evaluation errors", () => {
-    // given: map membership and equality with different numeric key types
+  it("compares numeric map keys and values across types, even in nested literals", () => {
+    // given: maps with mixed numeric keys and values
     const adapter = createDefaultCelAdapter();
-    const sources = ["1u in {1: 'a'}", "{1: 'a'} == {1u: 'a'}"];
-    // when: each is evaluated
-    for (const source of sources) {
-      // then: the adapter reports an evaluation error
-      assert.throws(
-        () => adapter.evaluate(adapter.compile(source), {}),
-        (error) => error instanceof CelEvaluationError,
-      );
+    const cases = [
+      ["{'k': 1} == {'k': 1.0}", true],
+      ["{1: 'a'} == {1u: 'a'}", true],
+      ["{1: 'a'} != {1u: 'b'}", true],
+      ["{1: 1.0, 2u: 3u} == {2: 3.0, 1u: 1}", true],
+      ["{'k': {1: 'a'}} == {'k': {1u: 'a'}}", true],
+      ["[{1: 'a'}] == [{1u: 'a'}]", true],
+      ["[[{1: 'a'}]] == [[{1u: 'a'}]]", true],
+      ["[{1: 'a'}] == [{1u: 'b'}]", false],
+      ["1u in {1: 'a'}", true],
+      ["1.0 in {1: 'a'}", true],
+      ["1 in {1u: 'a'}", true],
+      ["9007199254740993 in {9007199254740992.0: 'a'}", true],
+      ["9007199254740992.0 in {9007199254740993: 'a'}", true],
+      ["2.0 in {1: 'a'}", false],
+      ["double('NaN') in {1: 'a'}", false],
+    ];
+    // when: each comparison runs
+    for (const [source, expected] of cases) {
+      // then: numeric equality determines key matches and value equality
+      assert.equal(adapter.evaluate(adapter.compile(source), {}), expected, source);
+    }
+  });
+
+  it("preserves numeric key types during map iteration", () => {
+    // given: maps with uint and int keys
+    const adapter = createDefaultCelAdapter();
+    const increment = adapter.compile("{1u: 'a'}.map(k, k + 1u)");
+    const allInts = adapter.compile("{1: 1, 2u: 2}.all(i, type(i) == int)");
+    // when: each macro visits the keys
+    // then: uint arithmetic works and the mixed keys are not all ints
+    assert.deepEqual(adapter.evaluate(increment, {}), [2]);
+    assert.equal(adapter.evaluate(allInts, {}), false);
+  });
+
+  it("validates bound map keys and excludes reserved names", () => {
+    // given: map literals with a key from the context
+    const adapter = createDefaultCelAdapter();
+    const contains = adapter.compile("k in {k: 1}");
+    const size = adapter.compile("{k: 1, 'constructor': 2}.size()");
+    // when: the bound key varies
+    // then: objects fail and only the valid bound key counts
+    assert.throws(() => adapter.evaluate(contains, {k: {}}), CelEvaluationError);
+    assert.equal(adapter.evaluate(size, {k: 1}), 1);
+    assert.equal(adapter.evaluate(size, {k: "name"}), 1);
+  });
+
+  it("requires a string key to index a JSON object", () => {
+    // given: an object with an ordinary key and a key that looks like an integer
+    const adapter = createDefaultCelAdapter();
+    const lookup = adapter.compile("m[k]");
+    const m = {name: "Ada", "1": "a"};
+    // when: the key comes from the context
+    // then: only strings can select these fields
+    assert.equal(adapter.evaluate(lookup, {m, k: "name"}), "Ada");
+    assert.equal(adapter.evaluate(lookup, {m, k: "1"}), "a");
+    assert.throws(() => adapter.evaluate(lookup, {m, k: 1}), CelEvaluationError);
+  });
+
+  it("rejects empty integer input and int64 remainder overflow", () => {
+    // given: two expressions that must not return zero
+    const adapter = createDefaultCelAdapter();
+    for (const source of ["int('')", "-9223372036854775808 % -1"]) {
+      // when: the adapter evaluates the compiled expression
+      const program = adapter.compile(source);
+      // then: it reports an evaluation error
+      assert.throws(() => adapter.evaluate(program, {}), CelEvaluationError, source);
     }
   });
 

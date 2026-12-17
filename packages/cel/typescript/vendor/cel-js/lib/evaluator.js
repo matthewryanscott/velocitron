@@ -1,3 +1,4 @@
+// @ts-self-types="./evaluator.d.ts"
 import {createRegistry, RootContext} from './registry.js'
 import {evaluationError} from './errors.js'
 import {registerFunctions, Duration, UnsignedInt} from './functions.js'
@@ -10,8 +11,14 @@ import {Base} from './operators.js'
 
 const globalRegistry = createRegistry({enableOptionalTypes: false})
 registerFunctions(globalRegistry)
-registerOverloads(globalRegistry)
+const {mapIncludes, mapsEqual, listsEqual} = registerOverloads(globalRegistry)
 registerMacros(globalRegistry)
+
+export function registerMapOperators(environment) {
+  environment.registerOperator('dyn in map<dyn, dyn>', mapIncludes)
+  environment.registerOperator('map<dyn, dyn> == map<dyn, dyn>', mapsEqual)
+  environment.registerOperator('list<dyn> == list<dyn>', listsEqual)
+}
 
 class Environment {
   #registry

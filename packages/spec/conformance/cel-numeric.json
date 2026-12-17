@@ -416,15 +416,7 @@
         "value": true
       },
       "expr": "{'k': 1} == {'k': 1.0}",
-      "id": "eq-map-number-values",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "eq-map-number-values"
     },
     {
       "expect": {
@@ -432,15 +424,7 @@
         "value": true
       },
       "expr": "{1: 'a'} == {1u: 'a'}",
-      "id": "eq-map-int-uint",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "eq-map-int-uint"
     },
     {
       "expect": {
@@ -448,15 +432,7 @@
         "value": true
       },
       "expr": "{1: 'a'} != {1u: 'b'}",
-      "id": "ne-map-int-uint",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "ne-map-int-uint"
     },
     {
       "expect": {
@@ -464,16 +440,7 @@
         "value": true
       },
       "expr": "{1: 1.0, 2u: 3u} == {1u: 1, 2: 3.0}",
-      "id": "eq-map-mixed-pairs",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js compares this mixed map and returns false. Python compares the numbers.",
-          "result": {
-            "kind": "bool",
-            "value": false
-          }
-        }
-      }
+      "id": "eq-map-mixed-pairs"
     },
     {
       "expect": {
@@ -489,15 +456,7 @@
         "value": true
       },
       "expr": "{'k': {1: 'a'}} == {'k': {1u: 'a'}}",
-      "id": "eq-nested-map",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "eq-nested-map"
     },
     {
       "expect": {
@@ -505,15 +464,7 @@
         "value": true
       },
       "expr": "[{1: 'a'}] == [{1u: 'a'}]",
-      "id": "eq-list-of-maps",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "eq-list-of-maps"
     },
     {
       "expect": {
@@ -576,15 +527,7 @@
         "value": true
       },
       "expr": "1u in {1: 'a'}",
-      "id": "in-uint-map",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-uint-map"
     },
     {
       "expect": {
@@ -592,15 +535,7 @@
         "value": true
       },
       "expr": "1.0 in {1: 'a'}",
-      "id": "in-double-map",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-double-map"
     },
     {
       "expect": {
@@ -608,15 +543,7 @@
         "value": true
       },
       "expr": "1 in {1u: 'a'}",
-      "id": "in-int-uint-map",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-int-uint-map"
     },
     {
       "expect": {
@@ -624,15 +551,7 @@
         "value": false
       },
       "expr": "2.0 in {1: 'a'}",
-      "id": "in-double-map-miss",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-double-map-miss"
     },
     {
       "expect": {
@@ -640,15 +559,7 @@
         "value": false
       },
       "expr": "double('NaN') in {1: 'a'}",
-      "id": "in-nan-map",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js cannot register an operator on a map type, because the signature parser stops at the comma. Mixed map keys and mixed map values stay an error.",
-          "result": {
-            "kind": "error"
-          }
-        }
-      }
+      "id": "in-nan-map"
     },
     {
       "expect": {
@@ -918,16 +829,7 @@
         "kind": "error"
       },
       "expr": "m[k]",
-      "id": "json-string-key",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js finds a JSON string key when the index is an int of the same digits.",
-          "result": {
-            "kind": "string",
-            "value": "a"
-          }
-        }
-      }
+      "id": "json-string-key"
     },
     {
       "data": "{\"x\": 1}",
@@ -1296,16 +1198,7 @@
         "kind": "error"
       },
       "expr": "-9223372036854775808 % -1",
-      "id": "mod-int64-min",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js returns 0 for the minimum int64 modulo -1.",
-          "result": {
-            "kind": "int",
-            "value": 0
-          }
-        }
-      }
+      "id": "mod-int64-min"
     },
     {
       "expect": {
@@ -1666,16 +1559,7 @@
         "kind": "error"
       },
       "expr": "int('')",
-      "id": "int-empty",
-      "waive": {
-        "typescript": {
-          "reason": "cel-js int('') returns 0.",
-          "result": {
-            "kind": "int",
-            "value": 0
-          }
-        }
-      }
+      "id": "int-empty"
     },
     {
       "expect": {

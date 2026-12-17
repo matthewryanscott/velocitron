@@ -28,11 +28,16 @@ workloads.
    `[1] == [1.0]`, `[[1]] == [[1u]]`, and `3.0 in [1, 2, 3]` are true.
    When a comparison orders an integer literal against a double literal,
    the adapter compares them as doubles. It accepts `.5` as `0.5`.
-   Mixed numeric map keys can still cause errors. The adapter rejects
-   infinity and NaN because JSON cannot represent them.
+   Numeric map keys compare across types: `1u in {1: 'a'}` is true.
+   CEL keeps `1` and `'1'` distinct as keys. A JSON result converts
+   numeric keys to strings. If two keys give the same string, evaluation fails.
+   An integer index cannot read a JSON string key. `int('')` and
+   `-9223372036854775808 % -1` fail. The adapter rejects infinity and
+   NaN because JSON cannot represent them.
    An evaluation error throws `CelEvaluationError`.
-3. `createDefaultCelAdapter` returns the bundled `@marcbachmann/cel-js`
-   backend. Programs are cached per exact source string on that adapter.
+3. `createDefaultCelAdapter` uses a [patched copy of cel-js 8.0.0](vendor/cel-js/VENDOR.md).
+   You do not need a separate cel-js dependency or Deno import map entry.
+   The adapter caches programs by exact source string.
 
 `tsc` compiles the TypeScript into `dist/` before the package can be imported.
 `pnpm --filter @velocitron/cel test` does that build. A git install runs the
@@ -97,4 +102,5 @@ const value = adapter.evaluate(program, { n: 1 });
 
 ## License
 
-[MIT](LICENSE). Matthew R. Scott is the sole author and copyright holder.
+[MIT](LICENSE) for Velocitron. Marc Bachmann holds the copyright for
+[cel-js](vendor/cel-js/LICENSE), also under the MIT license.

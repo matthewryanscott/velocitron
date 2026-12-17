@@ -317,6 +317,9 @@ current boundaries.
 
 Velocitron is released under the [MIT License](LICENSE).
 
-Matthew R. Scott is the sole author and copyright holder. Henrique Bastos is
+Matthew R. Scott is the sole author and copyright holder of Velocitron. Henrique Bastos is
 acknowledged for collaboration toward an interoperable Petri-net
 specification.
+
+The TypeScript CEL package includes [cel-js](packages/cel/typescript/vendor/cel-js/LICENSE),
+copyright Marc Bachmann, under the MIT license.

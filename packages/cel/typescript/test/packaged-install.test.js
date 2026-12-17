@@ -12,11 +12,13 @@ import { createRequire } from "node:module";
 import { CelEvaluationError, createDefaultCelAdapter } from "@velocitron/cel";
 
 const require = createRequire(import.meta.url);
-try {
-  require.resolve("@velocitron/core");
-  throw new Error("unexpected dependency @velocitron/core");
-} catch (error) {
-  if (String(error && error.message).startsWith("unexpected dependency")) throw error;
+for (const name of ["@velocitron/core", "@marcbachmann/cel-js"]) {
+  try {
+    require.resolve(name);
+    throw new Error("unexpected dependency " + name);
+  } catch (error) {
+    if (error.code !== "MODULE_NOT_FOUND") throw error;
+  }
 }
 const adapter = createDefaultCelAdapter();
 const program = adapter.compile("n + 1");

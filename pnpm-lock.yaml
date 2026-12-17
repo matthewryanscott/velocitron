@@ -78,10 +78,6 @@ importers:
         version: 7.0.2
 
   packages/cel/typescript:
-    dependencies:
-      '@marcbachmann/cel-js':
-        specifier: 8.0.0
-        version: 8.0.0
     devDependencies:
       typescript:
         specifier: 7.0.2
@@ -89,9 +85,6 @@ importers:
 
   packages/cli/typescript:
     dependencies:
-      '@marcbachmann/cel-js':
-        specifier: 8.0.0
-        version: 8.0.0
       '@velocitron/codegen':
         specifier: workspace:*
         version: link:../../codegen/typescript
@@ -206,9 +199,6 @@ importers:
 
   packages/netbase/typescript:
     dependencies:
-      '@marcbachmann/cel-js':
-        specifier: 8.0.0
-        version: 8.0.0
       '@velocitron/cel':
         specifier: workspace:*
         version: link:../../cel/typescript
@@ -231,9 +221,6 @@ importers:
 
   packages/petrinet/typescript:
     dependencies:
-      '@marcbachmann/cel-js':
-        specifier: 8.0.0
-        version: 8.0.0
       '@velocitron/cel':
         specifier: workspace:*
         version: link:../../cel/typescript
@@ -259,9 +246,6 @@ importers:
 
   packages/play-check/typescript:
     dependencies:
-      '@marcbachmann/cel-js':
-        specifier: 8.0.0
-        version: 8.0.0
       '@velocitron/cel':
         specifier: workspace:*
         version: link:../../cel/typescript
@@ -347,9 +331,6 @@ importers:
 
   packages/runtime/typescript:
     dependencies:
-      '@marcbachmann/cel-js':
-        specifier: 8.0.0
-        version: 8.0.0
       '@velocitron/cel':
         specifier: workspace:*
         version: link:../../cel/typescript
@@ -388,11 +369,6 @@ packages:
 
   '@jridgewell/sourcemap-codec@1.5.5':
     resolution: {integrity: sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==}
-
-  '@marcbachmann/cel-js@8.0.0':
-    resolution: {integrity: sha512-oaTrAziGr3zDLFiMt/yLU3nZuRMawyWQB5X1a0I7s9eGy3JYzX9l8ZXXHyMd64nzbeVFZTewuUShwsZQdK6UCA==}
-    engines: {node: '>=20.19.0'}
-    hasBin: true
 
   '@napi-rs/wasm-runtime@1.1.6':
     resolution: {integrity: sha512-ZLv/JdUfkvOy9eCnnBaGfiO+XimbjebAeO+MRQqD/B+FR1tnRN0tpKSJHRbE8sFfS6aqsXZ67TQjfwfsxULVbg==}
@@ -983,8 +959,6 @@ snapshots:
     optional: true
 
   '@jridgewell/sourcemap-codec@1.5.5': {}
-
-  '@marcbachmann/cel-js@8.0.0': {}
 
   '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
     dependencies:

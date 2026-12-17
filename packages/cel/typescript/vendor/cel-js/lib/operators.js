@@ -1,6 +1,7 @@
 import {celTypes} from './registry.js'
-import {objKeys, isArray, hasOwn} from './globals.js'
+import {objKeys, isArray} from './globals.js'
 import {attachErrorAst} from './errors.js'
+import {typedMap, mapValue} from './map.js'
 const dynType = celTypes.dyn
 
 export class Base {
@@ -343,6 +344,7 @@ function resolveAstArray(ev, astArray, ctx, i = astArray.length) {
 }
 
 function safeFromEntries(entries) {
+  if (entries.some(([key]) => typeof key !== 'string')) return typedMap(entries)
   const obj = {}
   for (let i = 0; i < entries.length; i++) {
     const [k, v] = entries[i]
@@ -470,13 +472,9 @@ const empty = Object.create(null)
 function fieldAccess(left, right, ast, ev) {
   switch (left?.constructor) {
     case undefined:
-    case Object: {
-      const v = hasOwn(left || empty, right) ? left[right] : undefined
-      if (v !== undefined) return (ev.debugType(v), v)
-      break
-    }
+    case Object:
     case Map: {
-      const v = left.get(right)
+      const v = mapValue(left || empty, right)
       if (v !== undefined) return (ev.debugType(v), v)
       break
     }

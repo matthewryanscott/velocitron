@@ -103,7 +103,7 @@ function copyPackage(directory, stageRoot) {
 function prepareAndPack(stage, original, destination) {
   const modules = join(stage, "node_modules");
   mkdirSync(modules);
-  for (const dependency of ["typescript", "@types", "@marcbachmann"]) {
+  for (const dependency of ["typescript", "@types"]) {
     symlinkSync(join(original, "node_modules", dependency), join(modules, dependency), "dir");
   }
   execFileSync(process.execPath, ["prepare.mjs"], {
