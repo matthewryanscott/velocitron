@@ -551,6 +551,7 @@ decorate DecorationTarget note JsonString
 decorate ( [Transition] | @Handle ) summary JsonString
 decorate (Place) beside [ left | right ] [ unshared ]
 decorate (Place) single
+decorate (Place) copies
 decorate color Color quiet
 decorate color Color show JsonString ...
 ```
@@ -558,10 +559,14 @@ decorate color Color show JsonString ...
 `MetadataTarget` is `net`, `(Place)`, `[Transition]`, or `@Handle`.
 `ViewTarget` is `(Place)`, `(Place)@[Transition]`, or `[Transition]`; views
 cannot position the document or an arc. `(Place)@[Transition]` names one
-drawn copy of a fusion place at that transition (ADR 0068). The place must be annotated
-`fusion true`, and the transition must use it. Two targets that draw the same
-shared copy (ADR 0035: neighbor transitions, `beside` with no side) must carry
-the same position; equal positions are idempotent and different ones conflict.
+drawn copy of the place at that transition (ADR 0068, ADR 0074). The
+transition must use the place. For a copy as subject or base, the place
+must have `annotation fusion true`, `decorate (Place) copies`, or
+`view Name fusion (Place) copies` in **this view**. A different view's
+`copies` alone does not qualify. Fact order does not matter.
+Two targets for the same shared copy (ADR 0035: neighbor transitions,
+`beside` with no side) must carry the same position. Equal positions
+are idempotent and different ones conflict.
 The stored key is `place:<place>@transition:<transition>`. The entry is
 stored on the view. A renderer places that copy at the entry's resolved
 point (ADR 0072). An ADR 0035 shared copy is one node, so the one agreed
@@ -581,10 +586,9 @@ time against the other positions in the same view — chains resolve in
 dependency order, a base that carries no position in that view is rejected,
 and a relative chain that never becomes grounded is rejected.
 `splines` picks the Graphviz edge style a renderer uses when it applies the
-view; without it the style is `ortho`. `fusion` chooses, for one fusion
-place in that view, `single` (one dashed node) or `copies` (one local copy
-per transition). It wins over a `single` decoration and loses to
-`velocitron-viz --no-fusion`. `detail` picks how much behavior the
+view; without it the style is `ortho`. `view Name fusion (Place) single`
+or `copies` chooses the drawing of **any declared place** in that view.
+It does not set the `fusion` annotation. `detail` picks how much behavior the
 labels show when the view applies: `full` shows every expression whole,
 `summary` shortens expressions, and `structure` drops handler refs, guards,
 timers, priorities, predicates, correlations and data templates. A caller's
@@ -600,10 +604,45 @@ short label drawn with it. `note` is a short text drawn with the element.
 `summary` is the text that the `summary` detail level shows in place of a
 transition's guard, timer and priority, or an arc's predicate, correlation, or data
 template; a place carries no such expression, so a place summary is rejected
-while lowering. `beside` applies to a fusion place, one annotated
-`fusion true`, which a renderer draws as one local copy per transition that
-uses it: it asks the renderer to draw each copy on the same rank as its
-transition, next to it. `left` and `right` pick the side; without a side the
+while lowering.
+
+`decorate (P) copies` draws one local copy of `P` per transition that
+uses it, even when several arcs connect them (ADR 0074). Every copy shows
+the same marking. The net still has one place. Plain copies have a solid
+gray outline (DOT class `copy`), and fusion places have a dashed gray
+outline. Use `copies` for layout without changing proof assumptions or
+other semantics. On a fusion place it repeats the default without warning.
+`decorate (P) single` requires `annotation fusion true` and draws one dashed
+node whose arcs take part in ranking. Neither decoration accepts a
+transition or an arc handle. `single` conflicts with `copies` even on a
+plain place, and with `beside`.
+
+For each place, the first applicable rule wins:
+
+1. `velocitron-viz --no-fusion` (deprecated) forces one ordinary node.
+2. The active view's `fusion` fact selects `single` or `copies`.
+3. The place's `single` or `copies` decoration sets the default across views.
+4. A place with `annotation fusion true` draws copies. Other places draw once.
+
+For example, given a plain place `stock` used by `restock` and `sell`:
+
+```text
+decorate (stock) beside
+decorate (stock) copies
+view shelf position (stock)@[restock] at {"x": 0, "y": 0}
+view shelf position (stock)@[sell] relative (stock)@[restock] + {"x": 200, "y": 0}
+view overview fusion (stock) single
+```
+
+`shelf` positions two copies. `overview` draws one node without a `beside`
+row. With no view, the decoration still requests copies.
+
+`beside` requires a fusion place, a `copies` decoration, or a `copies`
+request for that place in **any view**, regardless of fact order. Otherwise
+resolution reports `PN202` and suggests `decorate (P) copies`. Lowering
+rejects `beside` on a transition or an arc handle. When the renderer
+draws copies, `beside` puts each copy next to its transition on the same
+rank. `left` and `right` pick the side; without a side the
 renderer picks one. `unshared` keeps one copy per transition and never shares
 a copy between neighbors. The side is still chosen as above. A choice whose
 transitions would have shared that copy stays in one row, and the copies are
@@ -620,21 +659,10 @@ A whole-place `(P)` entry places every copy of `P` that has no copy entry.
 `beside` places a copy only when neither entry does, at a horizontal offset
 from its transition on the side `beside` chooses, when that transition is
 positioned (ADR 0067). The offset is computed from the label widths. A
-whole-place entry still anchors `relative (P)`. A transition or a
-handle has no copies, so `beside` on
-one is rejected while lowering, and `beside` on a place that is not annotated
-`fusion true` is rejected. `decorate (Place) single` asks every render to draw
-that fusion place as one node, still in the dashed gray fusion style, with
-its arcs taking part in ranking. It is rejected on a transition or a handle,
-and on a place that is not annotated `fusion true`, for the same reason as
-`beside`: a silent no-op would hide a typo. `single` and `beside` on the same
-place conflict, because a single node has no copies to place. A view that
-resolves the place to `single` drops that place's `beside` rows. A
-`(Place)@[Transition]` position does not apply to a place drawn as one node;
-`velocitron validate` warns (`single-copy-position`). The drawing
-choice, highest first, is `velocitron-viz --no-fusion` (deprecated; it still
-draws every fusion place as one ordinary node), then the view's `fusion`
-fact, then `decorate (Place) single`, then per-transition copies.
+whole-place entry still anchors `relative (P)`. A view that draws a place
+as `single` omits its `beside` rows and ignores copy positions for that
+node. `velocitron validate` warns (`single-copy-position`) for such positions.
+
 `decorate color Color quiet` asks a renderer to hide the type
 label on consume and produce arcs of that color, as it always does for the
 Generic `token` color; read and inhibit arcs keep their labels.
@@ -679,7 +707,8 @@ decorations?: { Subject: { highlight?: { label?: String },
                            summary?: String,
                            beside?: { side?: "left" | "right",
                                       share?: false },
-                           single?: true }
+                           single?: true,
+                           copies?: true }
               | { "color:" Color: { quiet?: true,
                                     show?: [FieldPath, ...] } } }
 ```
@@ -687,7 +716,11 @@ decorations?: { Subject: { highlight?: { label?: String },
 A position `Target` is `place:<name>`, `transition:<name>`, or
 `place:<name>@transition:<name>` for one drawn copy. A decoration `Subject` is `place:<name>`, `transition:<name>`, or
 `arc:<handle>`; a place subject carries no `summary`, and only a place subject
-carries `beside` or `single`, and not both. `share: false` is `unshared`. When `share` is absent, the
+carries `beside`, `single`, or `copies`. `copies` can accompany `beside`.
+`single` excludes both. Like `decoration.single`, `decoration.copies` has
+a place target and an empty object value in contribution IR. It resolves
+to `decorations["place:P"].copies = true` for place `P` (conformance group
+`29-decoration-copies`). `share: false` is `unshared`. When `share` is absent, the
 copies may be shared. A color subject carries at least one of `quiet` and `show`;
 `show` keeps the source order of its field paths. The `decorations` member
 is present only when the source has at least one decoration.

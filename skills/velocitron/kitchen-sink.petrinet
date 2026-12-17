@@ -19,7 +19,7 @@
 //
 // Plus document-level metadata: net/place/transition/handle descriptions and
 // annotations, `extensions`, a `view` (positions + a route), and a second view
-// that sets only its edge style and detail level, plus `decorate` facts.
+// that sets the edge style, detail level and place drawing, plus `decorate` facts.
 //
 // Composition (`use` / `wire`) is a SEPARATE document kind and cannot appear
 // in a net document — see structure-library.md for a composition example.
@@ -187,9 +187,11 @@ net annotation domain "reference"
 
 extensions {"skill": "velocitron", "purpose": "kitchen-sink"}
 
-// A named view positions two nodes and routes one arc handle orthogonally.
+// The default view pins two nodes, two inventory copies and one arc route.
 view default position (incoming_orders) at {"x": 0, "y": 0}
 view default position [accept_order] at {"x": 160, "y": 0}
+view default position (inventory)@[form_shipment] at {"x": 320, "y": 100}
+view default position (inventory)@[restock] relative (inventory)@[form_shipment] + {"x": 160, "y": 0}
 // A route must name a handle covering exactly one arc; @restock_arc is a single
 // transition-to-place arc (whereas @screen_ok spans a consume+produce run).
 view default route @restock_arc orthogonal [{"x": 80, "y": 0}, {"x": 80, "y": 20}]
@@ -199,16 +201,16 @@ view default route @restock_arc orthogonal [{"x": 80, "y": 0}, {"x": 80, "y": 20
 // curved edges and no handlers, guards, timers or predicates.
 view sketch splines curved
 view sketch detail structure
+view sketch fusion (inventory) single
 
-// Decorations are inert too, but belong to no view: every render draws them.
+// Decorations belong to no view. The sketch view overrides the inventory copies.
 // `highlight` fills a node (or thickens an arc) in amber, with an optional
 // short label; `note` adds a short italic line; `summary` replaces an arc's
 // predicate/correlation/data (or a transition's guard/timer) at
 // `--detail summary`; `quiet` hides a color's type label on consume/produce
 // arcs; `show` names the fields a color's marking rows show. An arc decoration needs a handle covering exactly one arc.
-// `beside` keeps each copy of a fusion place on its transition's rank, next
-// to it (`left`/`right`, or no side to balance them). A view that pins a
-// transition places each copy beside that transition.
+// `copies` shows the same inventory at each transition without a fusion tag.
+// `beside` puts a copy next to its transition unless a copy or place position wins.
 decorate [form_shipment] highlight "R2"
 decorate (open_shipments) note "one open shipment per customer"
 decorate @no_dup_shipment highlight
@@ -216,4 +218,6 @@ decorate @no_dup_shipment summary "no open shipment for this customer"
 decorate [escalate_review] summary "the review is overdue"
 decorate color stock quiet
 decorate color stock show "sku" "qty"
+decorate (inventory) copies
+decorate (inventory) beside
 decorate (review_clock) beside right

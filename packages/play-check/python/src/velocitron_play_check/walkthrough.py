@@ -41,6 +41,7 @@ from velocitron_viz import (
     Decorations,
     Detail,
     PairSide,
+    RenderModel,
     RenderStyle,
     TokenChanges,
     TokenMark,
@@ -329,6 +330,10 @@ def _stage_view(
     kept = {f"place:{p.name}" for p in subnet.places} | {
         f"transition:{t.name}" for t in subnet.transitions
     }
+    kept.update(
+        f"place:{arc.from_place or arc.to_place}@transition:{arc.to_transition or arc.from_transition}"
+        for arc in subnet.arcs
+    )
     positions = {
         subject: entry
         for subject, entry in cast(Mapping[str, Any], view.get("positions", {})).items()
@@ -660,6 +665,9 @@ class _Renderer:
                 detail = view_detail
             self.splines = view_setting(document, DEFAULT_VIEW, "splines")
             self.view = _stage_view(document, self.subnet, self.arc_map)
+        self.fusion_modes = (
+            read_fusion_modes(self.view, DEFAULT_VIEW) if self.view is not None else {}
+        )
         shown = {
             **subject.decorations.shown_fields,
             **{show.color: show.fields for show in trace.play.shows},
@@ -670,22 +678,37 @@ class _Renderer:
             shown_fields=shown,
         )
 
-    def stage_dot(self, marking: Marking) -> str:
-        model = net_render_model(
+    def _stage_model(self, marking: Marking) -> RenderModel:
+        return net_render_model(
             self.subnet,
             rankdir=self.rankdir,
             marking=marking,
             style=self.style,
             decorations=self.decorations,
-            fusion_modes=(
-                read_fusion_modes(self.view, DEFAULT_VIEW)
-                if self.view is not None
-                else {}
-            ),
+            fusion_modes=self.fusion_modes,
         )
-        if self.view is not None:
-            return apply_view(model, self.view, DEFAULT_VIEW)
-        return model.dot
+
+    def stage_dot(self, marking: Marking) -> str:
+        model = self._stage_model(marking)
+        if self.view is None:
+            return model.dot
+
+        # Cutting a sibling run can pair two copies that had distinct pins.
+        view = self.view["annotations"]["petrinet.dsl/v1"]["views"][DEFAULT_VIEW]
+        positions = view["positions"]
+        pins: dict[int, Any] = {}
+        separate: set[str] = set()
+        for (place, transition), line in model.copy_lines.items():
+            point = positions.get(f"place:{place}@transition:{transition}")
+            if point is not None and pins.setdefault(line, point) != point:
+                separate.add(f"place:{place}")
+        if separate:
+            nodes = dict(self.decorations.nodes)
+            for key in separate:
+                nodes[key] = replace(nodes[key], beside_share=False)
+            self.decorations = replace(self.decorations, nodes=nodes)
+            model = self._stage_model(marking)
+        return apply_view(model, self.view, DEFAULT_VIEW)
 
     def step_net(
         self, step: Step, places_changed: Sequence[str]
@@ -724,6 +747,7 @@ class _Renderer:
             rankdir=self.rankdir,
             style=self.style,
             splines=self.splines,
+            fusion_modes=self.fusion_modes,
         )
 
     def failure_dot(self, failure: StepFailure) -> str:
@@ -754,6 +778,7 @@ class _Renderer:
             marking=failure.before,
             style=self.style,
             decorations=decorations,
+            fusion_modes=self.fusion_modes,
         )
         return model.dot
 

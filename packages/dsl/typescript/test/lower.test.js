@@ -41,6 +41,37 @@ describe("lowerPetrinetText", () => {
     );
   });
 
+  it("accepts copies as both a place name and a decoration", () => {
+    // given: a place named after the decoration
+    const text = "net demo\ndecorate (copies) copies\n";
+    // when: the source is lowered without resolving the place
+    const fact = lowerPetrinetText(text, "demo.petrinet").contributions.at(-1);
+    // then: the keyword names a place and requests local copies
+    assert.equal(fact.kind, "decoration.copies");
+    assert.deepEqual(fact.target, {type: "place", name: "copies"});
+    assert.deepEqual(fact.value, {});
+  });
+
+  for (const target of ["[start]", "@job"]) {
+    it(`rejects copies on ${target}`, () => {
+      // given: a transition or arc handle
+      const text = `net demo\ndecorate ${target} copies\n`;
+      // when: lowering rejects the decoration
+      // then: the diagnostic identifies the invalid target
+      assert.throws(
+        () => lowerPetrinetText(text, "demo.petrinet"),
+        (error) => {
+          assert.ok(error instanceof PetrinetDslError);
+          assert.equal(
+            error.diagnostic.message,
+            `copies decorations apply to places; ${target} cannot be drawn as local copies`,
+          );
+          return true;
+        },
+      );
+    });
+  }
+
   it("lowers a composition without merging referenced nets", () => {
     // given: a composition whose use targets are not on disk
     // when: the package lowers it

@@ -91,6 +91,32 @@ def test_load_contribution_ir_accepts_duplicate_ordinals() -> None:
     assert [item["ordinal"] for item in loaded["contributions"]] == [0, 0]
 
 
+@pytest.mark.parametrize(
+    ("target_type", "value"),
+    [("transition", {}), ("arcHandle", {}), ("place", {"copies": True})],
+)
+def test_copies_requires_a_place_and_empty_value(
+    target_type: str, value: dict[str, bool]
+) -> None:
+    # given: a copies fact with a non-place target or a resolved decoration value
+    document = _document("minimal-net.contribution-ir.json")
+    contributions = document["contributions"]
+    assert isinstance(contributions, list)
+    contributions[0].update(
+        kind="decoration.copies",
+        target={"type": target_type, "name": "slot"},
+        value=value,
+    )
+    # when: the shape loader validates the fact
+    with pytest.raises(ContributionIrShapeError) as caught:
+        load_contribution_ir(document)
+    # then: the wire schema rejects the malformed contribution
+    assert any(
+        issue.instance_path.startswith("/contributions/0")
+        for issue in caught.value.issues
+    )
+
+
 def test_load_contribution_ir_rejects_an_unsupported_format_before_schema() -> None:
     # given: a document whose format is not the contribution-IR identifier
     document = _document("minimal-net.contribution-ir.json")

@@ -504,9 +504,8 @@ A step's graphs draw its **scope**:
   other transition. An injection, update or advance draws its place alone.
 - `neighbors`: the `step` scope, plus every other transition on those
   places, drawn faded (gray, dashed, name only), with only their arcs to
-  those places, unlabeled. A fusion place does not add neighbors: it is drawn
-  as one copy per transition, so its other transitions are not near it in
-  the picture.
+  those places, unlabeled. A fusion place does not add neighbors. A
+  `copies` decoration changes only the drawing, not the fusion annotation.
 - `subnet`: the touched subnet, as in the starting marking.
 
 A fusion place with no arc in the scope is drawn as one plain place.
@@ -525,7 +524,7 @@ together, which shifts one half against the other, and its `pack` option
 drops edge labels.
 
 Graphs go through the ordinary render model ([ADR 0024]): the net's
-decorations, fusion copies, `beside` and its `default` view's detail and edge
+decorations, place copies, `beside` and its `default` view's detail and edge
 style carry over, and the starting marking also applies the default view's
 positions. The net's own highlights keep their labels without their fill, so
 the step's highlight is the one filled node. A firing highlights its

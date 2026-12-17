@@ -16,7 +16,7 @@ workloads.
 
 `net_to_dot` draws one net. `net_render_model` returns that DOT plus the
 line index a view needs. `apply_view` writes positions and routes through
-that index. `fusion_layout` places fusion copies. `stamp_arc_ids` writes
+that index. `fusion_layout` places plain and fusion copies. `stamp_arc_ids` writes
 `id="arc:<handle>"` on each arc edge from that line index.
 `layout_metrics` reads Graphviz `-Tjson` and reports crossings, overlaps,
 edge length, and bends. `composition_to_dot`, `composition_ports_dot`, and

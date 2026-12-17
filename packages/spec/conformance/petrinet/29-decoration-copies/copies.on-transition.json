@@ -1,0 +1,26 @@
+{
+  "diagnostic": {
+    "code": "PN202",
+    "column": 1,
+    "file": "copies.on-transition.petrinet",
+    "line": 5,
+    "message": "copies decorations apply to places; [start] cannot be drawn as local copies",
+    "span": {
+      "end": {
+        "byteOffset": 64,
+        "column": 24,
+        "line": 5
+      },
+      "source": "copies.on-transition.petrinet",
+      "start": {
+        "byteOffset": 41,
+        "column": 1,
+        "line": 5
+      }
+    }
+  },
+  "source": {
+    "sourceId": "copies.on-transition.petrinet",
+    "text": "net copies\n\n@job: (seed) -job-> [start]\n\ndecorate [start] copies\n"
+  }
+}

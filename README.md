@@ -141,7 +141,7 @@ high-consequence workloads. Support is best-effort only.
   `velocitron_replay`. Install snippets for this repository are in
   `packages/replay/python/README.md` and `packages/replay/typescript/README.md`.
 - `packages/viz/` (`@velocitron/viz`, Python `velocitron-viz`) renders an
-  already-built net as Graphviz DOT, including fusion copies and authored
+  already-built net as Graphviz DOT, including place copies and authored
   views. The `velocitron-viz` command lives in `packages/cli`. The `velocitron-viz` console script lives in `velocitron-cli`. Install snippets for the private
   monorepo are in `packages/viz/python/README.md` and
   `packages/viz/typescript/README.md`.

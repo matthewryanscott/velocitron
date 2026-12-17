@@ -5163,8 +5163,8 @@ def serializedATN():
         0,
         580,
         581,
-        5,
-        50,
+        7,
+        4,
         0,
         0,
         581,
@@ -11191,6 +11191,9 @@ class VelocitronPetriNetParser(Parser):
         def SINGLE(self):
             return self.getToken(VelocitronPetriNetParser.SINGLE, 0)
 
+        def COPIES(self):
+            return self.getToken(VelocitronPetriNetParser.COPIES, 0)
+
         def COLOR_KEYWORD(self):
             return self.getToken(VelocitronPetriNetParser.COLOR_KEYWORD, 0)
 
@@ -11300,7 +11303,12 @@ class VelocitronPetriNetParser(Parser):
                 self.state = 579
                 self.decorationTarget()
                 self.state = 580
-                self.match(VelocitronPetriNetParser.SINGLE)
+                _la = self._input.LA(1)
+                if not (_la == 50 or _la == 51):
+                    self._errHandler.recoverInline(self)
+                else:
+                    self._errHandler.reportMatch(self)
+                    self.consume()
                 pass
 
             elif la_ == 6:

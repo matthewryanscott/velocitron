@@ -1,0 +1,45 @@
+{
+  "diagnostic": {
+    "code": "PN202",
+    "column": 1,
+    "file": "copies.copies-first.petrinet",
+    "help": "remove one declaration",
+    "line": 7,
+    "message": "conflicting single and copies decorations for (switch)",
+    "related": [
+      {
+        "message": "first copies decoration was declared here",
+        "span": {
+          "end": {
+            "byteOffset": 94,
+            "column": 25,
+            "line": 6
+          },
+          "source": "copies.copies-first.petrinet",
+          "start": {
+            "byteOffset": 70,
+            "column": 1,
+            "line": 6
+          }
+        }
+      }
+    ],
+    "span": {
+      "end": {
+        "byteOffset": 119,
+        "column": 25,
+        "line": 7
+      },
+      "source": "copies.copies-first.petrinet",
+      "start": {
+        "byteOffset": 95,
+        "column": 1,
+        "line": 7
+      }
+    }
+  },
+  "source": {
+    "sourceId": "copies.copies-first.petrinet",
+    "text": "net copies\n\n(switch) -flag-> [start]\n(switch) annotation fusion true\n\ndecorate (switch) copies\ndecorate (switch) single\n"
+  }
+}

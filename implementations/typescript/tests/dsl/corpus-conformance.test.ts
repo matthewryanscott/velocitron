@@ -200,16 +200,16 @@ describe("SIM-06 conformance manifest coverage", () => {
       format: "velocitron.petrinet/conformance-corpus",
       version: 1,
     });
-    expect(validCases).toHaveLength(42);
-    expect(invalidCases).toHaveLength(119);
-    expect(sourceInvalidCases).toHaveLength(98);
+    expect(validCases).toHaveLength(43);
+    expect(invalidCases).toHaveLength(124);
+    expect(sourceInvalidCases).toHaveLength(103);
     expect(resolvedNetCases).toHaveLength(21);
-    expect(compilerDiagnosticCases).toHaveLength(89);
+    expect(compilerDiagnosticCases).toHaveLength(94);
     expect(compositionLoaderCases).toHaveLength(9);
   });
 
   it("pins the parse-phase group to manifest data", () => {
-    expect(parseCaseIds).toHaveLength(16);
+    expect(parseCaseIds).toHaveLength(18);
   });
 
   it("keeps resolved-net fixtures downstream and source-free", () => {

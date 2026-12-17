@@ -1781,7 +1781,7 @@ class LoweringVisitor {
       } else if (context.BESIDE() as TerminalNode | undefined) {
         if (!place) {
           this.#semanticError(
-            `beside decorations apply to fusion places; ${targetContext.getText()} has no local copies to place`,
+            `beside decorations apply to places; ${targetContext.getText()} has no local copies to place`,
             context,
           );
         }
@@ -1803,6 +1803,15 @@ class LoweringVisitor {
           );
         }
         kind = "decoration.single";
+        value = {};
+      } else if (context.COPIES() as TerminalNode | undefined) {
+        if (!place) {
+          this.#semanticError(
+            `copies decorations apply to places; ${targetContext.getText()} cannot be drawn as local copies`,
+            context,
+          );
+        }
+        kind = "decoration.copies";
         value = {};
       } else {
         if (place) {

@@ -1,0 +1,26 @@
+{
+  "diagnostic": {
+    "code": "PN202",
+    "column": 1,
+    "file": "copies.on-handle.petrinet",
+    "line": 5,
+    "message": "copies decorations apply to places; @job cannot be drawn as local copies",
+    "span": {
+      "end": {
+        "byteOffset": 61,
+        "column": 21,
+        "line": 5
+      },
+      "source": "copies.on-handle.petrinet",
+      "start": {
+        "byteOffset": 41,
+        "column": 1,
+        "line": 5
+      }
+    }
+  },
+  "source": {
+    "sourceId": "copies.on-handle.petrinet",
+    "text": "net copies\n\n@job: (seed) -job-> [start]\n\ndecorate @job copies\n"
+  }
+}

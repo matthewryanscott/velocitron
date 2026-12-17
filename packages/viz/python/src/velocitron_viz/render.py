@@ -36,8 +36,9 @@ every net-schema feature (`spec/net-schema.md`, `spec/composition.md`):
   instead of one hub node with arcs radiating everywhere. ``decorate (P)
   single`` draws that place as one dashed node whose arcs take part in
   ranking, and a view's ``fusion`` fact can choose ``single`` or ``copies``
-  for one render. ``render_fusion=False`` (CLI ``--no-fusion``, deprecated)
-  still draws every fusion place as one ordinary node and wins over both.
+  for one render. ``decorate (P) copies`` draws a plain place as solid
+  gray copies. ``render_fusion=False`` (CLI ``--no-fusion``, deprecated)
+  draws every place as one ordinary node.
 - ``description`` fields become SVG tooltips on nodes and edges.
 - **Views** (``--view <name>``, payload ``views[<name>]``: authored positions
   and handled-arc routes) are applied over a :class:`RenderModel`
@@ -47,9 +48,9 @@ every net-schema feature (`spec/net-schema.md`, `spec/composition.md`):
 - **Decorations** (payload ``decorations``, ADR 0028) apply with or without a
   view: a highlight fills a node or thickens an arc in amber, a note adds an
   italic line, a summary replaces expressions at ``summary`` detail, a
-  quiet color loses its arc type labels, ``beside`` keeps each fusion
-  copy of a place next to its transition (ADR 0029), and ``single`` draws
-  that fusion place as one dashed node (ADR 0071). A view places a copy
+  quiet color loses its arc type labels, ``beside`` keeps each local
+  copy next to its transition (ADR 0029), and ``single`` draws
+  a fusion place as one dashed node (ADR 0071). A view places a copy
   from its ``place:<P>@transition:<T>`` entry, else from the whole-place
   entry, else beside its pinned transition (ADR 0072, ADR 0067). A place
   drawn as one node has that one position. With no side,
@@ -652,6 +653,7 @@ def _place_attrs(
     label: str | None = None,
     style: RenderStyle = _DEFAULT_STYLE,
     fusion: bool = False,
+    copy: bool = False,
     decoration: Decoration = _NO_DECORATION,
     marks: Sequence[TokenMark | None] = (),
     changes: Sequence[frozenset[str]] = (),
@@ -681,11 +683,10 @@ def _place_attrs(
     lines.extend(_decoration_lines(decoration, style, twin_label))
     lines.extend(_marking_lines(tokens, style, marks, changes, rows))
     attrs = f"shape=ellipse, {_label_attr(lines, style)}"
-    if fusion:
-        # A fusion instance is dashed and muted; the fusion styling replaces
-        # the port tint (a fusion port would be pathological anyway).
+    if fusion or copy:
+        node_class, outline = ("fusion", "dashed") if fusion else ("copy", "solid")
         attrs += (
-            f', class="fusion", style=dashed, color="{_FUSION_BORDER}", '
+            f', class="{node_class}", style={outline}, color="{_FUSION_BORDER}", '
             f'fontcolor="{_FUSION_FONT}"'
         )
     elif place.port is not None:
@@ -916,14 +917,14 @@ class RenderModel:
     The view application pass (:mod:`velocitron_viz`) consults this
     instead of parsing rendered DOT text: ``node_lines`` maps a
     ``"place:<name>"`` / ``"transition:<name>"`` subject key to the statement
-    line indexes of that node's canonical statement plus every fusion
-    instance, ``arc_lines`` maps each arc's declaration index to its edge
+    line indexes of the node or its local copies. ``arc_lines`` maps
+    each arc's declaration index to its edge
     statement line, and ``graph_attr_line`` is the semantically valid line for
     inserting graph-level attributes (e.g. ``splines=ortho`` — after the
     graph defaults, before the body). ``beside_lines`` are the statements
-    that keep ``beside`` fusion copies next to their transitions.
+    that keep ``beside`` copies next to their transitions.
     ``beside_placements`` say where each of those copies sits once a view
-    pins its transition (ADR 0067). ``copy_lines`` maps each drawn fusion
+    pins its transition (ADR 0067). ``copy_lines`` maps each drawn
     copy, ``(place, transition)``, to that copy's node line. A shared copy
     (ADR 0035) is one line under both transitions (ADR 0072). Line indexes
     refer to ``dot``.
@@ -1226,8 +1227,8 @@ def _fusion_instances(
 def sibling_groups(net: Net, fusion: AbstractSet[str]) -> list[tuple[str, ...]]:
     """Choices: transitions whose one drawn input place is the same place.
 
-    Fusion places do not count as inputs, since each copy sits beside its
-    own transition. A group lists its transitions in structural order
+    ``fusion`` contains the places drawn as copies in this view. Only
+    inputs drawn once count. A group lists its transitions in structural order
     (:func:`_flow_ranks`, then name); groups follow their place's structural
     order. Only groups of two or more are returned.
     """
@@ -1268,10 +1269,6 @@ class FusionLayout:
     rows: tuple[tuple[str, ...], ...]
 
 
-def _copy_id(place: str, transitions: Sequence[str]) -> str:
-    return f"{place}@{'+'.join(transitions)}"
-
-
 def fusion_layout(
     net: Net, fusion: AbstractSet[str], decorations: Decorations
 ) -> FusionLayout:
@@ -1302,6 +1299,19 @@ def fusion_layout(
     """
     ranks = _flow_ranks(net)
     instances = _fusion_instances(net, set(fusion), ranks)
+    if not instances:
+        return FusionLayout(copies={}, rows=())
+
+    transition_names = {transition.name for transition in net.transitions}
+    used_ids = transition_names.union(place.name for place in net.places)
+    fallback = itertools.count(1)
+
+    def copy_id(candidate: str) -> str:
+        # A fallback without @ cannot take another copy's preferred ID.
+        while candidate in used_ids:
+            candidate = f"copy_{next(fallback)}"
+        used_ids.add(candidate)
+        return candidate
 
     def beside(place: str) -> Decoration | None:
         decoration = decorations.nodes.get(f"place:{place}", _NO_DECORATION)
@@ -1346,7 +1356,7 @@ def fusion_layout(
                 else:
                     for i in range(0, len(run) - 1, 2):
                         pair = run[i], run[i + 1]
-                        copy = _copy_id(place, pair)
+                        copy = copy_id(f"{place}@{pair[0]}+{pair[1]}")
                         shared[(place, pair[0])] = shared[(place, pair[1])] = copy
                         gaps.setdefault(pair, []).append(place)
                     if len(run) > 1:
@@ -1361,6 +1371,10 @@ def fusion_layout(
                     segments.append(group[first : i + 1])
                 first = i + 1
 
+    copies = {
+        pair: shared[pair] if pair in shared else copy_id(f"{pair[0]}@{pair[1]}")
+        for pair in instances
+    }
     segment_of = {t: index for index, segment in enumerate(segments) for t in segment}
 
     def row(transitions: Sequence[str]) -> tuple[str, ...]:
@@ -1391,13 +1405,11 @@ def fusion_layout(
                     side = "left"
                 else:
                     side = "right"
-                (left if side == "left" else right).append(
-                    _copy_id(place, [transition])
-                )
+                (left if side == "left" else right).append(copies[place, transition])
             order.extend([*reversed(left), transition, *right])
             if after is not None:
                 order.extend(
-                    _copy_id(place, (transition, after))
+                    copies[place, transition]
                     for place in gaps.get((transition, after), ())
                 )
         return tuple(order)
@@ -1424,7 +1436,6 @@ def fusion_layout(
                 if transition in segment_of
                 else (transition,)
             )
-    transition_names = {transition.name for transition in net.transitions}
 
     def _row_key(nodes: tuple[str, ...]) -> tuple[int, str]:
         for node in nodes:
@@ -1432,12 +1443,6 @@ def fusion_layout(
                 return _node_order("transition", node, ranks)
         return (10**9, "")
 
-    copies = {
-        (place, transition): shared.get(
-            (place, transition), _copy_id(place, [transition])
-        )
-        for place, transition in instances
-    }
     return FusionLayout(copies=copies, rows=tuple(sorted(rows.values(), key=_row_key)))
 
 
@@ -1613,19 +1618,6 @@ def _net_body(
         if include_marking
         else None
     )
-    # --no-fusion draws every fusion place as an ordinary node. Otherwise a
-    # view mode wins over decorate single, which wins over per-transition copies.
-    copy_places: set[str] = set()
-    single_places: set[str] = set()
-    if render_fusion:
-        for place in net.places:
-            if not _is_fusion(place):
-                continue
-            if resolve_fusion_mode(place.name, decorations, fusion_modes) == "single":
-                single_places.add(place.name)
-            else:
-                copy_places.add(place.name)
-    fusion = copy_places
 
     def _tokens(place: Place) -> Sequence[Token]:
         if selected_marking is not None and place.name in selected_marking:
@@ -1635,9 +1627,22 @@ def _net_body(
     lines: list[str] = []
     ranks = _flow_ranks(net)
     widths: dict[str, float] = {}
+    copy_places: set[str] = set()
+    connected: set[str] | None = None
     for place in sorted(net.places, key=lambda place: _node_order("place", place.name, ranks)):
-        if place.name in fusion:
-            continue  # rendered as local instances below
+        fusion = render_fusion and _is_fusion(place)
+        if render_fusion and resolve_fusion_mode(
+            place.name, decorations, fusion_modes, fusion=fusion
+        ) == "copies":
+            # A walkthrough can show a plain place without any of its arcs.
+            if not fusion and connected is None:
+                connected = {
+                    name for arc in net.arcs
+                    if (name := arc.from_place or arc.to_place) is not None
+                }
+            if fusion or (connected is not None and place.name in connected):
+                copy_places.add(place.name)
+                continue
         node = _quote(f"{prefix}{place.name}")
         if recorder is not None:
             recorder.record_node(f"place:{place.name}", len(lines))
@@ -1646,7 +1651,7 @@ def _net_body(
             _tokens(place),
             label=member_label(place.name),
             style=style,
-            fusion=place.name in single_places,
+            fusion=fusion,
             decoration=_node_decoration(f"place:{place.name}"),
             marks=_marks(place),
             changes=_changes(place),
@@ -1673,9 +1678,9 @@ def _net_body(
         )
         lines.append(f"{indent}{node} [{attrs}];")
     lines.append("")
-    layout = fusion_layout(net, fusion, decorations)
+    layout = fusion_layout(net, copy_places, decorations)
     drawn_copies: dict[str, tuple[int, str]] = {}
-    if fusion:
+    if copy_places:
         place_by_name = {p.name: p for p in net.places}
         transition_by_name = {t.name: t for t in net.transitions}
         copy_order = sorted(
@@ -1708,7 +1713,8 @@ def _net_body(
                 _tokens(place),
                 label=label,
                 style=style,
-                fusion=True,
+                fusion=_is_fusion(place),
+                copy=True,
                 decoration=_node_decoration(f"place:{place_name}"),
                 marks=_marks(place),
                 changes=_changes(place),

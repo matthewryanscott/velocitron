@@ -609,21 +609,21 @@ This transition-level rule honors `annotations.lint.suppress` on the transition.
 
 ### Rule `fusion-place-position`
 
-A view is flagged when it sets a whole-place `position` that lands on **more than one** drawn copy of a fusion place. Those copies share one point. With `overlap=scale` the drawing collapses, and Graphviz can fail on the stacked nodes (ADR 0067, ADR 0072). A copy entry keeps that copy off the point. `beside` does not. A fusion place that receives the position on only one copy is not flagged. A place whose every drawn copy has its own `(P)@[T]` position is flagged by `place-position-overridden` instead. A position of a transition, or of a place that is not a fusion place, is not flagged.
+A view is flagged when a whole-place `position` lands on **more than one** drawn copy. This includes plain places drawn as copies by a decoration or by that view (ADR 0074). Those copies share one point. With `overlap=scale` the drawing collapses, and Graphviz can fail on the stacked nodes (ADR 0067, ADR 0072). A copy entry removes that copy from the count. `beside` does not. One remaining copy is not a stack. If every copy has its own position, `place-position-overridden` applies instead.
 
 The finding names the view and the place. One view that positions two such places produces two findings, in the order of the position facts. The same place positioned by two views produces one finding per view. The rule honors `annotations.lint.suppress` on the **place**.
 
 ### Rule `single-copy-position`
 
-A view is flagged when it sets a `(P)@[T]` position on a fusion place that
-the same view draws as one node (`decorate (P) single`, unless the view's
-`fusion` fact says `copies`). The place has one position, so the copy fact
+A view is flagged when it sets a `(P)@[T]` position but draws `P` as
+`single`. This includes a view that overrides `decorate (P) copies` and
+a view that inherits `decorate (P) single`. The copy fact
 does not apply (ADR 0071, ADR 0072). The finding names the view and the
 place and honors `annotations.lint.suppress` on the place.
 
 ### Rule `place-position-overridden`
 
-A view is flagged when it sets a whole-place `position` on a fusion place and every drawn copy of that place has its own `(P)@[T]` position. The place entry does not land on a copy. It still anchors `relative (P)`. The finding honors `annotations.lint.suppress` on the place.
+A view is flagged when it sets a whole-place `position` and every drawn copy has its own `(P)@[T]` position. This applies to both plain and fusion places drawn as copies. The place entry does not land on a copy. It still anchors `relative (P)`. The finding honors `annotations.lint.suppress` on the place.
 
 ### Rule `beside-unshared-redundant`
 

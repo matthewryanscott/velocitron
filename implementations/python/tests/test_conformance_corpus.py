@@ -118,8 +118,8 @@ def test_manifest_pins_format_version_and_case_counts() -> None:
     # when/then: identity and case counts match the conformance contract
     assert _MANIFEST["format"] == "velocitron.petrinet/conformance-corpus"
     assert _MANIFEST["version"] == 1
-    assert len(_VALID_CASES) == 42
-    assert len(_INVALID_CASES) == 119
+    assert len(_VALID_CASES) == 43
+    assert len(_INVALID_CASES) == 124
 
 
 @pytest.mark.parametrize(("case_id", "valid"), _VALID_CASES)
@@ -2121,7 +2121,13 @@ def test_emit_validates_view_style_payloads(member: str, value: object) -> None:
         ("place:request_in", {}, "must be a non-empty object"),
         ("color:ghost", {"quiet": True}, "references unknown color 'ghost'"),
         ("place:request_in", {"beside": {"side": "up"}}, "beside is invalid"),
-        ("place:request_in", {"beside": {}}, "needs a place annotated fusion true"),
+        ("place:request_in", {"beside": {}}, "a view with copies"),
+        ("place:request_in", {"copies": False}, "copies must be true"),
+        (
+            "place:request_in",
+            {"copies": True, "single": True},
+            "cannot carry both single and copies",
+        ),
         ("color:speak_req", {"show": []}, "show must be a non-empty list"),
         ("color:speak_req", {"show": ["a..b"]}, "show must be a non-empty list"),
         ("color:speak_req", {"show": ["id", "id"]}, "show must be a non-empty list"),

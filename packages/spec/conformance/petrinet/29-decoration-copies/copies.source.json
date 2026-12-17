@@ -1,0 +1,4 @@
+{
+  "sourceId": "decoration_copies.petrinet",
+  "text": "net decoration_copies\n\n(seed) -job-> [start]\n(seed) -job-> [retry]\n(switch) -flag->? [start]\n(power) -flag->? [retry]\n\n(power) annotation fusion true\n\ndecorate (seed) beside left\ndecorate (switch) beside\nview detail position (seed)@[start] at {\"x\": 10, \"y\": 20}\nview lanes position (switch)@[start] at {\"x\": 30, \"y\": 40}\nview lanes fusion (switch) copies\nview overview fusion (seed) single\n\ndecorate (seed) copies\ndecorate (seed) copies\ndecorate (power) copies\n"
+}

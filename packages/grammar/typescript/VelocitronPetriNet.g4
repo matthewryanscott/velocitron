@@ -285,7 +285,7 @@ decoration
     | DECORATE decorationTarget NOTE STRING
     | DECORATE decorationTarget SUMMARY STRING
     | DECORATE decorationTarget BESIDE (LEFT | RIGHT)? UNSHARED?
-    | DECORATE decorationTarget SINGLE
+    | DECORATE decorationTarget (SINGLE | COPIES)
     | DECORATE COLOR_KEYWORD color QUIET
     | DECORATE COLOR_KEYWORD color SHOW STRING+
     ;

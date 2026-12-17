@@ -302,6 +302,43 @@ def test_a_copy_position_on_a_place_drawn_once_is_warned() -> None:
     ]
 
 
+def test_plain_place_positions_follow_the_drawing_in_each_view() -> None:
+    # given: the same lock drawn as copies in one view only
+    point = {"x": 0, "y": 0}
+    net = _with_view(_lock(fusion=False), {"place:lock": point})
+    net = _with_view(net, {"place:lock": point}, "overview")
+    assert net.annotations is not None
+    payload = net.annotations["petrinet.dsl/v1"]
+    payload["views"]["lanes"]["fusion"] = {"place:lock": "copies"}
+
+    # when: linting both views
+    findings = lint_net(net)
+
+    # then: only the copies stack, and the warning does not imply fusion
+    assert [(f.rule, f.view) for f in findings] == [
+        (RULE_FUSION_PLACE_POSITION, "lanes")
+    ]
+    assert "positions place 'lock'" in findings[0].message
+
+
+def test_single_view_ignores_a_plain_copy_position() -> None:
+    # given: a plain place with copies except in this view
+    net = _with_view(
+        _lock(fusion=False), {"place:lock@transition:acquire": {"x": 10, "y": 0}}
+    )
+    assert net.annotations is not None
+    payload = net.annotations["petrinet.dsl/v1"]
+    payload["decorations"] = {"place:lock": {"copies": True}}
+    payload["views"]["lanes"]["fusion"] = {"place:lock": "single"}
+
+    # when: linting
+    findings = lint_net(net)
+
+    # then: the position has no copy to move
+    assert [f.rule for f in findings] == [RULE_SINGLE_COPY_POSITION]
+    assert "copy of place 'lock'" in findings[0].message
+
+
 def test_invalid_decorations_do_not_raise() -> None:
     # given: a positioned fusion place whose decoration payload is not a map
     net = _with_view(_lock(), {"place:lock": {"x": 0, "y": 0}})

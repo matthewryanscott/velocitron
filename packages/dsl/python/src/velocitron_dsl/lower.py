@@ -1294,7 +1294,7 @@ class _LoweringVisitor(VelocitronPetriNetVisitor):
             elif ctx.BESIDE() is not None:
                 if target["type"] != "place":
                     self._semantic_error(
-                        "beside decorations apply to fusion places; "
+                        "beside decorations apply to places; "
                         f"{target_ctx.getText()} has no local copies to place",
                         ctx,
                     )
@@ -1319,6 +1319,14 @@ class _LoweringVisitor(VelocitronPetriNetVisitor):
                         ctx,
                     )
                 kind, value = "decoration.single", {}
+            elif ctx.COPIES() is not None:
+                if target["type"] != "place":
+                    self._semantic_error(
+                        "copies decorations apply to places; "
+                        f"{target_ctx.getText()} cannot be drawn as local copies",
+                        ctx,
+                    )
+                kind, value = "decoration.copies", {}
             else:
                 if target["type"] == "place":
                     self._semantic_error(

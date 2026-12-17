@@ -60,9 +60,14 @@ If the output shows `velocitron CLI NOT INSTALLED` (or `velocitron-viz CLI NOT I
    consume and produce arcs, and `decorate color C show "f" "g.h"` shows
    only those fields (dotted paths reach into nested objects) in `C`'s
    marking rows. An arc decoration needs a handle that covers
-   exactly one arc. `decorate (p) beside [left|right] [unshared]` draws each local copy
-   of a fusion place (`(p) annotation fusion true`) on its transition's rank,
-   next to it; with no side the copies are balanced, first one left. Use it
+   exactly one arc. To shorten arcs without changing the net's proof
+   assumptions, use `decorate (p) copies`. Each connected transition gets
+   one solid gray copy with the same marking, even with repeated arcs.
+   Use `(p) annotation fusion true` only for a fusion place. It already
+   draws dashed gray copies. `decorate (p) beside [left|right] [unshared]`
+   puts copies next to their transitions on the same rank. It requires
+   fusion, a `copies` decoration or `copies` in any view, in any order.
+   With no side the renderer balances copies, first one left. Use it
    when a copy lands far away and its read arc crosses the net; a copy the
    transition writes keeps its side too. With no
    side, two transitions that are neighbors in a choice (same one input
@@ -78,13 +83,14 @@ If the output shows `velocitron CLI NOT INSTALLED` (or `velocitron-viz CLI NOT I
    beside a pinned transition, on the side that row chose. A whole-place
    position still anchors `relative (P)`.
    `relative (P)@[T]` uses the point where that copy is drawn.
-   `decorate (p) single` draws that fusion place as one dashed node in every
-   render, including `--no-view` and a Markdown fence; its arcs take part in
-   ranking. `view V fusion (p) single` or `copies` overrides that choice for
-   one view. A view that resolves a place to `single` drops that place's
-   `beside` rows. A `(P)@[T]` position does not apply to a place drawn as
-   one node. `--no-fusion` is deprecated: it still forces every fusion
-   place to one ordinary node, and it still wins over both facts.
+   A copy target requires fusion, a `copies` decoration or `copies` in
+   **that view**. `decorate (p) single` draws a fusion place as one dashed
+   node whose arcs take part in ranking. It conflicts with `copies` and
+   `beside`. `view V fusion (p) single` or `copies` overrides the decoration
+   for any place in that view. A single node drops `beside` rows and ignores
+   copy positions (`single-copy-position` warning). `--no-view` keeps the
+   decoration. Deprecated `--no-fusion` overrides both and draws one
+   ordinary node per place.
    The render-inspect loop for authoring: render the DOT to an image, LOOK at
    it, then re-edit the source. Any DOT renderer composes —
    `velocitron-viz net.petrinet --view wired | dot -Tpng -o /tmp/net.png` with a
