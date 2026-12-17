@@ -49,6 +49,7 @@ export interface Decoration {
   /** False is `beside unshared`: one copy per transition (ADR 0070). */
   readonly besideShare?: boolean;
   readonly single?: boolean;
+  readonly copies?: boolean;
   readonly failure?: boolean;
   readonly faded?: boolean;
 }
@@ -90,6 +91,9 @@ export function readDecorations(raw: unknown): Decorations {
     if (!isRecord(rawEntry)) {
       throw new ViewApplicationError(`invalid decoration ${pyStr(subject)}`);
     }
+    if ("copies" in rawEntry && (kind !== "place" || rawEntry.copies !== true || "single" in rawEntry)) {
+      throw new ViewApplicationError(`invalid decoration ${pyStr(subject)}`);
+    }
     if (kind === "color") {
       if (rawEntry.quiet === true) quietColors.push(name);
       const shown = rawEntry.show;
@@ -112,6 +116,7 @@ export function readDecorations(raw: unknown): Decorations {
       besideSide: isRecord(beside) ? optionalText(beside.side) : null,
       besideShare: isRecord(beside) ? beside.share !== false : true,
       single: rawEntry.single === true,
+      copies: rawEntry.copies === true,
     };
     if (kind === "place" || kind === "transition") nodes[subject] = decoration;
     else if (kind === "arc") {
@@ -145,7 +150,12 @@ export function fusionModesOf(view: Readonly<Record<string, unknown>>): Record<s
     if (place.length === 0 || (mode !== "single" && mode !== "copies")) {
       throw new ViewApplicationError(`invalid view fusion ${pyStr(subject)}`);
     }
-    modes[place] = mode;
+    Object.defineProperty(modes, place, {
+      value: mode,
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
   }
   return modes;
 }
@@ -159,10 +169,14 @@ export function resolveFusionMode(
   place: string,
   decorations: Decorations,
   fusionModes: Readonly<Record<string, string>>,
+  fusion = true,
 ): "single" | "copies" {
-  const mode = fusionModes[place];
+  const mode = Object.hasOwn(fusionModes, place) ? fusionModes[place] : undefined;
   if (mode === "single" || mode === "copies") return mode;
-  return decorations.nodes[`place:${place}`]?.single === true ? "single" : "copies";
+  const decoration = decorations.nodes[`place:${place}`];
+  if (decoration?.single === true) return "single";
+  if (decoration?.copies === true) return "copies";
+  return fusion ? "copies" : "single";
 }
 
 export function resolvePositions(
@@ -305,7 +319,7 @@ export function applyView(model: RenderModel, raw: unknown, viewName: string): s
     );
   }
   let graphAttrs = [`    splines=${splines};`];
-  if (Object.keys(resolved).length > 0) {
+  if (pinned.size > 0) {
     graphAttrs = [
       "    layout=neato;",
       "    inputscale=72;",

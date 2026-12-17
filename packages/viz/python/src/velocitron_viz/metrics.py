@@ -15,7 +15,7 @@ through a node other than its own ends is an edge-node overlap.
 
 ``stamp_arc_ids`` writes ``id="arc:<handle>"`` onto the edge statements
 ``RenderModel.arc_lines`` names, so a later report can name the source arc
-of a fusion copy.
+of a plain or fusion copy.
 
 Compare the numbers only across drawings measured with the same Graphviz
 version. One version lays the same DOT out the same way every run, and a
@@ -140,7 +140,7 @@ def stamp_arc_ids(
     """Return ``model.dot`` with ``id="arc:<handle>"`` on each arc edge.
 
     ``handles`` maps a declaration index to the arc's authored handle. An
-    arc with no handle is stamped with that index, so a fusion copy still
+    arc with no handle is stamped with that index, so a local copy still
     names its source arc. The stamp rewrites the statements
     ``model.arc_lines`` indexes and does not insert or remove lines.
     """

@@ -449,6 +449,35 @@ def _reserved_payload(
                 ):
                     raise ValueError(f"{marking_path}.{place} is not a token array")
 
+    decorations = cast(Mapping[str, Any], payload.get("decorations", {}))
+    copied_in_views: set[str] = set()
+    touching: set[tuple[str, str]] | None = None
+
+    def check_copy(
+        place: str, transition: str, modes: Mapping[str, Any], position_path: str
+    ) -> None:
+        nonlocal touching
+        subject = f"place:{place}"
+        entry = decorations.get(subject)
+        if (
+            place not in fusion_place_names
+            and modes.get(subject) != "copies"
+            and not (
+                isinstance(entry, Mapping)
+                and cast(Mapping[str, Any], entry).get("copies") is True
+            )
+        ):
+            raise ValueError(f"{position_path}: ({place}) has no copies in this view")
+        if touching is None:
+            touching = {
+                (arc["from"]["place"], arc["to"]["transition"])
+                if "consume" in arc
+                else (arc["to"]["place"], arc["from"]["transition"])
+                for arc in arcs
+            }
+        if (place, transition) not in touching:
+            raise ValueError(f"{position_path}: [{transition}] does not use ({place})")
+
     for view_name, raw_view in cast(Mapping[Any, Any], payload["views"]).items():
         view_path = f"{path}.views.{view_name}"
         if not isinstance(view_name, str) or not isinstance(raw_view, Mapping):
@@ -467,7 +496,8 @@ def _reserved_payload(
         raw_fusion = view_value.get("fusion", {})
         if not isinstance(raw_fusion, Mapping):
             raise ValueError(f"{view_path}.fusion must be an object")
-        for subject, mode in cast(Mapping[Any, Any], raw_fusion).items():
+        modes = cast(Mapping[str, Any], raw_fusion)
+        for subject, mode in modes.items():
             fusion_path = f"{view_path}.fusion.{subject}"
             subject_parts = str(subject).split(":", 1)
             if (
@@ -482,8 +512,8 @@ def _reserved_payload(
                 )
             if mode not in ("single", "copies"):
                 raise ValueError(f"{fusion_path} must be single or copies")
-            if subject_parts[1] not in fusion_place_names:
-                raise ValueError(f"{fusion_path} needs a place annotated fusion true")
+            if mode == "copies":
+                copied_in_views.add(subject_parts[1])
         positions, view_routes = view_value["positions"], view_value["routes"]
         if not isinstance(positions, Mapping) or not isinstance(view_routes, Mapping):
             raise ValueError(f"{view_path} positions and routes must be objects")
@@ -511,6 +541,7 @@ def _reserved_payload(
                         f"{position_path} references unknown transition "
                         f"{subject_transition!r}"
                     )
+                check_copy(subject_name, subject_transition, modes, position_path)
             else:
                 known_names = (
                     place_names if subject_kind == "place" else transition_names
@@ -542,6 +573,7 @@ def _reserved_payload(
                             f"{position_path} references unknown transition "
                             f"{base_transition!r}"
                         )
+                    check_copy(base_name, base_transition, modes, position_path)
                 else:
                     base_known = (
                         place_names if base_kind == "place" else transition_names
@@ -651,7 +683,7 @@ def _reserved_payload(
                     )
             continue
         allowed = (
-            {"highlight", "note", "beside", "single"}
+            {"highlight", "note", "beside", "single", "copies"}
             if subject_kind == "place"
             else {"highlight", "note", "summary"}
         )
@@ -663,6 +695,13 @@ def _reserved_payload(
             or not isinstance(cast(Mapping[str, Any], highlight).get("label", ""), str)
         ):
             raise ValueError(f"{decoration_path}.highlight is invalid")
+        if "copies" in decoration:
+            if decoration["copies"] is not True:
+                raise ValueError(f"{decoration_path}.copies must be true")
+            if "single" in decoration:
+                raise ValueError(
+                    f"{decoration_path} cannot carry both single and copies"
+                )
         if "beside" in decoration:
             beside = decoration["beside"]
             if (
@@ -676,9 +715,14 @@ def _reserved_payload(
                 )
             ):
                 raise ValueError(f"{decoration_path}.beside is invalid")
-            if subject_name not in fusion_place_names:
+            if (
+                subject_name not in fusion_place_names
+                and "copies" not in decoration
+                and subject_name not in copied_in_views
+            ):
                 raise ValueError(
-                    f"{decoration_path}.beside needs a place annotated fusion true"
+                    f"{decoration_path}.beside needs a place annotated fusion true, "
+                    "a copies decoration, or a view with copies"
                 )
         if "single" in decoration:
             if decoration["single"] is not True:
@@ -1513,8 +1557,9 @@ def emit_petrinet(document: Mapping[str, Any], compact: bool = False) -> str:
                     + ("" if side is None else f" {side}")
                     + (" unshared" if beside.get("share") is False else "")
                 )
-            if decoration.get("single") is True:
-                view_facts.append(f"decorate {rendered_subject} single")
+            for mode in ("single", "copies"):
+                if decoration.get(mode) is True:
+                    view_facts.append(f"decorate {rendered_subject} {mode}")
         view_facts.append(f"extensions {_json(metadata['extensions'])}")
 
     proof_facts = _proof_facts(document)

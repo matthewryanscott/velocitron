@@ -72,5 +72,6 @@ current normative contracts live in `packages/spec/`.
 - [0071 — A fusion place can be drawn as one node](0071-a-fusion-place-can-be-drawn-as-one-node.md)
 - [0072 — A renderer places each fusion copy from its own position](0072-a-renderer-places-each-fusion-copy-from-its-own-position.md)
 - [0073 — Hand-off places are sequence lifelines](0073-hand-off-places-are-sequence-lifelines.md)
+- [0074 — A plain place can have local copies](0074-a-plain-place-can-have-local-copies.md)
 
 Historical numbering gaps are retained rather than filled by reconstructed records. Titles are likewise historical: an Accepted record's title keeps the words it was written with (ADR 0038's `scenarios`, now `play`); later-accepted renames do not rewrite them — the body and the index track the current word, the title stays as accepted.

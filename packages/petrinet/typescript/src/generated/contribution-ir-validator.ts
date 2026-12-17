@@ -2,8 +2,8 @@
 // @ts-nocheck -- Ajv emits standalone JavaScript.
 "use strict";
 const validateContributionIrWire = validate20;
-const schema31 = {"$comment":"This schema validates the v1 wire shape only. Consumers MUST reject an unsupported format or version before resolution. Semantic resolution additionally enforces that contribution IDs are source-derived and unique and that ordinal values are contiguous zero-based integers in source order; JSON Schema cannot express either cross-item invariant.","$defs":{"actorDeclareContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers to the net annotation actors: one {name, kind} entry per actor, in source order.","properties":{"kind":{"const":"actor.declare"},"target":{"$ref":"#/$defs/netDocumentTarget"},"value":{"additionalProperties":false,"properties":{"kind":{"enum":["person","system","record"]},"name":{"minLength":1,"type":"string"}},"required":["name","kind"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"annotationContribution":{"properties":{"kind":{"const":"documentation.annotation"},"target":{"$ref":"#/$defs/elementTarget"},"value":{"additionalProperties":false,"properties":{"key":{"$ref":"#/$defs/name"},"value":{"$ref":"#/$defs/taggedJsonValue"}},"required":["key","value"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcColor":{"$comment":"Both explicit-color syntax and bare -> lower to an explicitly chosen core color. Bare -> uses the generic core color token.","additionalProperties":false,"properties":{"kind":{"const":"explicit"},"value":{"$ref":"#/$defs/name"}},"required":["kind","value"],"type":"object"},"arcCorrelateContribution":{"properties":{"kind":{"const":"arc.correlate"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"cel":{"$ref":"#/$defs/name"}},"required":["cel"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcDeclareContribution":{"properties":{"kind":{"const":"arc.declare"},"target":{"$ref":"#/$defs/arcTarget"},"value":{"additionalProperties":false,"allOf":[{"else":{"not":{"required":["transitionNameSpan"]}},"if":{"properties":{"from":{"$ref":"#/$defs/placeTarget"},"mode":{"const":"consume"},"to":{"$ref":"#/$defs/transitionTarget"}},"required":["from","to","mode"]},"then":{"required":["transitionNameSpan"]}}],"properties":{"color":{"$ref":"#/$defs/arcColor"},"from":{"$ref":"#/$defs/endpoint"},"mode":{"$ref":"#/$defs/arcMode"},"to":{"$ref":"#/$defs/endpoint"},"transitionNameSpan":{"$comment":"Required only for a consumed place-to-transition declaration; identifies the exact lexical transition-name token.","$ref":"#/$defs/span"}},"required":["from","to","color","mode"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcHandleContribution":{"properties":{"kind":{"const":"arc.handle"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"arcIds":{"$comment":"Ordered source ArcIds in the handle's consecutive expansion run.","items":{"$ref":"#/$defs/arcId"},"minItems":1,"type":"array"}},"required":["arcIds"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcHandleTarget":{"$comment":"A typed local source @handle reference. It may precede its topology declaration; the resolver later resolves its ordered ArcId mapping and requires exactly one compatible concrete arc when an elaboration needs one.","additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"arcHandle"}},"required":["type","name"],"type":"object"},"arcId":{"$comment":"The deterministic source-derived identity of an arc.declare contribution. It is never a canonical JSON arc index.","additionalProperties":false,"properties":{"document":{"$ref":"#/$defs/relativeSourceId"},"part":{"minimum":0,"type":"integer"},"statement":{"minimum":0,"type":"integer"}},"required":["document","statement","part"],"type":"object"},"arcMode":{"enum":["consume","read","inhibit","produce"]},"arcPredicateContribution":{"properties":{"kind":{"const":"arc.predicate"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"$ref":"#/$defs/predicateValue"}},"required":["kind","target","value"],"type":"object"},"arcProduceCelContribution":{"properties":{"kind":{"const":"arc.produce-cel"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"cel":{"$ref":"#/$defs/name"}},"required":["cel"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcProduceDataContribution":{"properties":{"kind":{"const":"arc.produce-data"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"data":{"$ref":"#/$defs/taggedJsonValue"}},"required":["data"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcRunOrderContribution":{"properties":{"kind":{"const":"order.arc-run"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"rank":{"minimum":1,"type":"integer"}},"required":["rank"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcTarget":{"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/arcId"},"type":{"const":"arc"}},"required":["type","id"],"type":"object"},"arcWeightContribution":{"properties":{"kind":{"const":"arc.weight"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"weight":{"minimum":1,"type":"integer"}},"required":["weight"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"capacityKey":{"oneOf":[{"$ref":"#/$defs/name"},{"items":{"$ref":"#/$defs/name"},"minItems":1,"type":"array"}]},"colorTarget":{"$comment":"A token color named by a decoration. The resolver requires some place to accept it.","additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"color"}},"required":["type","name"],"type":"object"},"compositionFinalContribution":{"$comment":"Resolver accepts this kind only for composition documents, where it lowers to the composition's final markings; every alias must be declared by a use fact. One contribution per final fact; each marking lists places that must all hold a token.","properties":{"kind":{"const":"composition.final"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"markings":{"items":{"items":{"$ref":"#/$defs/wireEndpoint"},"minItems":1,"type":"array"},"minItems":1,"type":"array"}},"required":["markings"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionHeaderContribution":{"properties":{"kind":{"const":"document.composition-header"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"$comment":"The namespace is DSL-local source identity only. It MUST NOT lower to a core composition name, description, annotations, or other composition metadata.","additionalProperties":false,"properties":{"namespace":{"$ref":"#/$defs/name"}},"required":["namespace"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionRefineContribution":{"$comment":"Resolver accepts this kind only for composition documents; both aliases must be declared by use facts and differ.","properties":{"kind":{"const":"composition.refine"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"by":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored refining alias.","$ref":"#/$defs/span"}},"required":["alias","span"],"type":"object"},"transition":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"name":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored alias-dot-transition endpoint.","$ref":"#/$defs/span"}},"required":["alias","name","span"],"type":"object"}},"required":["transition","by"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionShareContribution":{"$comment":"Resolver accepts this kind only for composition documents; every alias must be declared by a use fact. A share has no direction: its places need not be ports.","properties":{"kind":{"const":"composition.share"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"places":{"items":{"$ref":"#/$defs/wireEndpoint"},"minItems":2,"type":"array"}},"required":["places"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionUseContribution":{"$comment":"Resolver accepts this kind only for composition documents and resolves ref relative to the containing source.","properties":{"kind":{"const":"composition.use"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"ref":{"minLength":1,"type":"string"}},"required":["ref","alias"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionWireContribution":{"$comment":"Resolver accepts this kind only for composition documents and validates output-to-input direction and equal port colors.","properties":{"kind":{"const":"composition.wire"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"from":{"$ref":"#/$defs/wireEndpoint"},"to":{"$ref":"#/$defs/wireEndpoint"}},"required":["from","to"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"contribution":{"$comment":"The oneOf is deliberately closed: every kind has an exact typed target and exact value structure. No generic target or arbitrary host-language value is permitted.","additionalProperties":false,"oneOf":[{"$ref":"#/$defs/netHeaderContribution"},{"$ref":"#/$defs/compositionHeaderContribution"},{"$ref":"#/$defs/arcDeclareContribution"},{"$ref":"#/$defs/placeDeclareContribution"},{"$ref":"#/$defs/transitionDeclareContribution"},{"$ref":"#/$defs/arcHandleContribution"},{"$ref":"#/$defs/transitionHandlerContribution"},{"$ref":"#/$defs/transitionGuardContribution"},{"$ref":"#/$defs/transitionPriorityContribution"},{"$ref":"#/$defs/transitionTimerContribution"},{"$ref":"#/$defs/transitionTimerBindContribution"},{"$ref":"#/$defs/transitionTimerMaturityContribution"},{"$ref":"#/$defs/transitionBindingNameContribution"},{"$ref":"#/$defs/transitionOrderContribution"},{"$ref":"#/$defs/arcRunOrderContribution"},{"$ref":"#/$defs/arcPredicateContribution"},{"$ref":"#/$defs/arcWeightContribution"},{"$ref":"#/$defs/arcCorrelateContribution"},{"$ref":"#/$defs/arcProduceCelContribution"},{"$ref":"#/$defs/arcProduceDataContribution"},{"$ref":"#/$defs/placeAcceptsContribution"},{"$ref":"#/$defs/placePortContribution"},{"$ref":"#/$defs/placeCapacityContribution"},{"$ref":"#/$defs/templateDefineContribution"},{"$ref":"#/$defs/markingAppendContribution"},{"$ref":"#/$defs/descriptionContribution"},{"$ref":"#/$defs/annotationContribution"},{"$ref":"#/$defs/extensionsContribution"},{"$ref":"#/$defs/namedMarkingContribution"},{"$ref":"#/$defs/viewPositionContribution"},{"$ref":"#/$defs/viewRouteContribution"},{"$ref":"#/$defs/viewSplinesContribution"},{"$ref":"#/$defs/viewDetailContribution"},{"$ref":"#/$defs/viewFusionContribution"},{"$ref":"#/$defs/decorationHighlightContribution"},{"$ref":"#/$defs/decorationNoteContribution"},{"$ref":"#/$defs/decorationSummaryContribution"},{"$ref":"#/$defs/decorationQuietContribution"},{"$ref":"#/$defs/decorationBesideContribution"},{"$ref":"#/$defs/decorationSingleContribution"},{"$ref":"#/$defs/decorationShowContribution"},{"$ref":"#/$defs/domainValuesContribution"},{"$ref":"#/$defs/proofFinalContribution"},{"$ref":"#/$defs/proofInvariantContribution"},{"$ref":"#/$defs/actorDeclareContribution"},{"$ref":"#/$defs/compositionUseContribution"},{"$ref":"#/$defs/compositionWireContribution"},{"$ref":"#/$defs/compositionFinalContribution"},{"$ref":"#/$defs/compositionShareContribution"},{"$ref":"#/$defs/compositionRefineContribution"}],"properties":{"id":{"$ref":"#/$defs/contributionIdentity"},"kind":{"type":"string"},"ordinal":{"minimum":0,"type":"integer"},"span":{"$ref":"#/$defs/span"},"target":{"$ref":"#/$defs/typedReference"},"value":{}},"required":["id","ordinal","span","kind","target","value"],"type":"object"},"contributionIdentity":{"$comment":"Deterministically derived from the source document, source statement, and expanded statement part. It is not a runtime-generated UUID.","additionalProperties":false,"properties":{"part":{"minimum":0,"type":"integer"},"source":{"$ref":"#/$defs/relativeSourceId"},"statement":{"minimum":0,"type":"integer"}},"required":["source","statement","part"],"type":"object"},"coordinatePoint":{"allOf":[{"$ref":"#/$defs/taggedObject"},{"properties":{"entries":{"allOf":[{"contains":{"$ref":"#/$defs/coordinateXEntry"}},{"contains":{"$ref":"#/$defs/coordinateYEntry"}}],"items":{"oneOf":[{"$ref":"#/$defs/coordinateXEntry"},{"$ref":"#/$defs/coordinateYEntry"}]},"maxItems":2,"minItems":2,"type":"array"}}}]},"coordinateXEntry":{"allOf":[{"$ref":"#/$defs/taggedObjectEntry"},{"properties":{"key":{"const":"x"},"value":{"$ref":"#/$defs/taggedNumber"}}}]},"coordinateYEntry":{"allOf":[{"$ref":"#/$defs/taggedObjectEntry"},{"properties":{"key":{"const":"y"},"value":{"$ref":"#/$defs/taggedNumber"}}}]},"decorationBesideContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Only a place annotated fusion true has local copies to place.","properties":{"kind":{"const":"decoration.beside"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"share":{"const":false},"side":{"enum":["left","right"]}},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationHighlightContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Presentation only.","properties":{"kind":{"const":"decoration.highlight"},"target":{"$ref":"#/$defs/decorationTarget"},"value":{"additionalProperties":false,"properties":{"label":{"type":"string"}},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationNoteContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Presentation only.","properties":{"kind":{"const":"decoration.note"},"target":{"$ref":"#/$defs/decorationTarget"},"value":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationQuietContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Presentation only.","properties":{"kind":{"const":"decoration.quiet"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationShowContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Names the token fields a renderer shows for a color, in source order.","properties":{"kind":{"const":"decoration.show"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{"fields":{"items":{"$comment":"A token field path: non-empty keys joined by dots. A dotted path reaches into a nested object.","pattern":"^[^.]+(\\.[^.]+)*$","type":"string"},"minItems":1,"type":"array","uniqueItems":true}},"required":["fields"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationSingleContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Only a place annotated fusion true is drawn as local copies, so only that place has a fused drawing to collapse to one node.","properties":{"kind":{"const":"decoration.single"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationSummaryContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Only transitions and arcs carry expressions to summarize.","properties":{"kind":{"const":"decoration.summary"},"target":{"oneOf":[{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"}]},"value":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationTarget":{"oneOf":[{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"}]},"descriptionContribution":{"properties":{"kind":{"const":"documentation.description"},"target":{"$ref":"#/$defs/elementTarget"},"value":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"documentIdentity":{"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/relativeSourceId"}},"required":["id"],"type":"object"},"documentTarget":{"additionalProperties":false,"properties":{"type":{"const":"document"}},"required":["type"],"type":"object"},"domainValuesContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers to the net's domains member under the key color.path. The engine enforces it (ADR 0037).","properties":{"kind":{"const":"domain.values"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{"path":{"$comment":"A token field path: non-empty keys joined by dots.","pattern":"^[^.]+(\\.[^.]+)*$","type":"string"},"values":{"items":{"oneOf":[{"$ref":"#/$defs/taggedBoolean"},{"$ref":"#/$defs/taggedNumber"},{"$ref":"#/$defs/taggedString"}]},"minItems":1,"type":"array"}},"required":["path","values"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"elementTarget":{"oneOf":[{"$ref":"#/$defs/netDocumentTarget"},{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"}]},"endpoint":{"oneOf":[{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"}]},"extensionsContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].extensions.","properties":{"kind":{"const":"document.extensions"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"extensions":{"$ref":"#/$defs/taggedObject"}},"required":["extensions"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"markingAppendContribution":{"properties":{"kind":{"const":"marking.append"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"count":{"minimum":1,"type":"integer"},"token":{"$ref":"#/$defs/markingToken"}},"required":["token","count"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"markingToken":{"oneOf":[{"$ref":"#/$defs/tokenLiteral"},{"additionalProperties":false,"properties":{"template":{"$ref":"#/$defs/templateTarget"}},"required":["template"],"type":"object"}]},"name":{"minLength":1,"type":"string"},"namedMarkingContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].markings.","properties":{"kind":{"const":"metadata.named-marking"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"entries":{"items":{"additionalProperties":false,"properties":{"count":{"minimum":1,"type":"integer"},"place":{"$ref":"#/$defs/placeTarget"},"token":{"$ref":"#/$defs/markingToken"}},"required":["place","token","count"],"type":"object"},"type":"array"},"name":{"$ref":"#/$defs/name"}},"required":["name","entries"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"netDocumentTarget":{"$comment":"The typed top-level net target for ordinary net description and annotation facts. Composition has no corresponding ordinary core metadata target.","additionalProperties":false,"properties":{"kind":{"const":"net"},"type":{"const":"document"}},"required":["type","kind"],"type":"object"},"netHeaderContribution":{"properties":{"kind":{"const":"document.net-header"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"description":{"type":"string"},"name":{"$ref":"#/$defs/name"}},"required":["name"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeAcceptsContribution":{"properties":{"kind":{"const":"place.accepts"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"colors":{"items":{"$ref":"#/$defs/name"},"minItems":1,"type":"array"}},"required":["colors"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeCapacityContribution":{"properties":{"kind":{"const":"place.capacity-per-color-key"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"key":{"$ref":"#/$defs/capacityKey"},"max":{"minimum":1,"type":"integer"}},"required":["key","max"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeDeclareContribution":{"properties":{"kind":{"const":"place.declare"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeCopyTarget":{"additionalProperties":false,"properties":{"place":{"$ref":"#/$defs/name"},"transition":{"$ref":"#/$defs/name"},"type":{"const":"placeCopy"}},"required":["type","place","transition"],"type":"object"},"placePortContribution":{"properties":{"kind":{"const":"place.port"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"color":{"$ref":"#/$defs/name"},"direction":{"enum":["input","output"]}},"required":["direction","color"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeTarget":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"place"}},"required":["type","name"],"type":"object"},"position":{"additionalProperties":false,"properties":{"byteOffset":{"description":"Zero-based UTF-8 byte offset.","minimum":0,"type":"integer"},"column":{"description":"One-based Unicode-scalar column number.","minimum":1,"type":"integer"},"line":{"description":"One-based Unicode-scalar line number.","minimum":1,"type":"integer"}},"required":["byteOffset","line","column"],"type":"object"},"predicateValue":{"oneOf":[{"additionalProperties":false,"properties":{"cel":{"$ref":"#/$defs/name"},"kind":{"const":"cel"}},"required":["kind","cel"],"type":"object"},{"additionalProperties":false,"properties":{"handler":{"$ref":"#/$defs/name"},"kind":{"const":"handler"}},"required":["kind","handler"],"type":"object"}]},"proofFinalContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers to proofs.final. One contribution per final marking: the target is its first place, and `with` lists the other places that must also hold a token.","properties":{"kind":{"const":"proof.final"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"with":{"items":{"$ref":"#/$defs/name"},"minItems":1,"type":"array"}},"type":"object"}},"required":["kind","target","value"],"type":"object"},"proofInvariantContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers to proofs.invariants.","properties":{"kind":{"const":"proof.invariant"},"target":{"$ref":"#/$defs/netDocumentTarget"},"value":{"additionalProperties":false,"properties":{"constant":{"minimum":0,"type":"integer"},"name":{"minLength":1,"type":"string"},"terms":{"items":{"additionalProperties":false,"properties":{"place":{"$ref":"#/$defs/name"},"weight":{"minimum":1,"type":"integer"}},"required":["place","weight"],"type":"object"},"minItems":1,"type":"array"}},"required":["terms"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"relativePosition":{"$comment":"Authored relative view position: the rendered subject is offset from 'from' by 'delta'. The resolver checks shape and target references here, requires a place position for a bare place base and a copy position for a place-copy base, and resolves the chain at render time (ADR 0024).","additionalProperties":false,"properties":{"delta":{"$ref":"#/$defs/coordinatePoint"},"from":{"oneOf":[{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/placeCopyTarget"},{"$ref":"#/$defs/transitionTarget"}]}},"required":["from","delta"],"type":"object"},"relativeSourceId":{"$comment":"A logical source-relative identifier. The resolver, not this schema, verifies that it is relative to the loading root and identifies an available source.","minLength":1,"pattern":"^(?!/)(?![A-Za-z]:[\\\\/])(?![A-Za-z][A-Za-z0-9+.-]*:).+$","type":"string"},"span":{"$comment":"A half-open source span. start and end refer to the same UTF-8 source; end MUST NOT precede start. Equality with the containing contribution id.source is enforced by the resolver.","additionalProperties":false,"properties":{"end":{"$ref":"#/$defs/position"},"source":{"$ref":"#/$defs/relativeSourceId"},"start":{"$ref":"#/$defs/position"}},"required":["source","start","end"],"type":"object"},"taggedArray":{"additionalProperties":false,"properties":{"items":{"items":{"$ref":"#/$defs/taggedJsonValue"},"type":"array"},"type":{"const":"array"}},"required":["type","items"],"type":"object"},"taggedBoolean":{"additionalProperties":false,"properties":{"type":{"const":"boolean"},"value":{"type":"boolean"}},"required":["type","value"],"type":"object"},"taggedJsonValue":{"description":"A closed lossless representation of an RFC 8259 JSON value. Objects use ordered entries so object-entry order and number lexemes survive target-neutral reconstruction.","oneOf":[{"$ref":"#/$defs/taggedNull"},{"$ref":"#/$defs/taggedBoolean"},{"$ref":"#/$defs/taggedNumber"},{"$ref":"#/$defs/taggedString"},{"$ref":"#/$defs/taggedArray"},{"$ref":"#/$defs/taggedObject"}]},"taggedNull":{"additionalProperties":false,"properties":{"type":{"const":"null"}},"required":["type"],"type":"object"},"taggedNumber":{"$comment":"The resolver MUST parse lexeme as a finite IEEE-754 binary64 value. Integer lexemes MUST be in [-9007199254740991, 9007199254740991]. These numeric-profile checks cannot be expressed portably in JSON Schema.","additionalProperties":false,"properties":{"lexeme":{"description":"Original RFC 8259 number lexeme.","pattern":"^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$","type":"string"},"type":{"const":"number"}},"required":["type","lexeme"],"type":"object"},"taggedObject":{"additionalProperties":false,"properties":{"entries":{"$comment":"Entries are retained in source order. The resolver rejects duplicate keys.","items":{"$ref":"#/$defs/taggedObjectEntry"},"type":"array"},"type":{"const":"object"}},"required":["type","entries"],"type":"object"},"taggedObjectEntry":{"additionalProperties":false,"properties":{"key":{"type":"string"},"value":{"$ref":"#/$defs/taggedJsonValue"}},"required":["key","value"],"type":"object"},"taggedString":{"additionalProperties":false,"properties":{"type":{"const":"string"},"value":{"type":"string"}},"required":["type","value"],"type":"object"},"templateDefineContribution":{"properties":{"kind":{"const":"template.define"},"target":{"$ref":"#/$defs/templateTarget"},"value":{"additionalProperties":false,"properties":{"value":{"$ref":"#/$defs/taggedJsonValue"}},"required":["value"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"templateTarget":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"template"}},"required":["type","name"],"type":"object"},"tokenLiteral":{"additionalProperties":false,"properties":{"color":{"$ref":"#/$defs/name"},"data":{"$ref":"#/$defs/taggedJsonValue"}},"required":["color","data"],"type":"object"},"transitionBindingNameContribution":{"properties":{"kind":{"const":"transition.binding-name"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"place":{"$ref":"#/$defs/placeTarget"}},"required":["name","place"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionDeclareContribution":{"properties":{"kind":{"const":"transition.declare"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionGuardContribution":{"properties":{"kind":{"const":"transition.guard"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"guard":{"$ref":"#/$defs/name"}},"required":["guard"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionHandlerContribution":{"properties":{"kind":{"const":"transition.handler"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"handler":{"$ref":"#/$defs/name"}},"required":["handler"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionOrderContribution":{"properties":{"kind":{"const":"order.transition"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"rank":{"minimum":1,"type":"integer"}},"required":["rank"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionPriorityContribution":{"properties":{"kind":{"const":"transition.priority"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"priority":{"minimum":0,"type":"integer"}},"required":["priority"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionTarget":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"transition"}},"required":["type","name"],"type":"object"},"transitionTimerBindContribution":{"properties":{"kind":{"const":"transition.timer-bind"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"place":{"$ref":"#/$defs/placeTarget"}},"required":["name","place"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionTimerContribution":{"properties":{"kind":{"const":"transition.timer"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"cel":{"$ref":"#/$defs/name"},"clock":{"$ref":"#/$defs/placeTarget"}},"required":["clock","cel"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionTimerMaturityContribution":{"properties":{"kind":{"const":"transition.timer-maturity"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"maturity":{"$ref":"#/$defs/name"}},"required":["maturity"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"typedReference":{"oneOf":[{"$ref":"#/$defs/documentTarget"},{"$ref":"#/$defs/netDocumentTarget"},{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"},{"$ref":"#/$defs/arcTarget"},{"$ref":"#/$defs/templateTarget"},{"$ref":"#/$defs/viewTarget"},{"$ref":"#/$defs/colorTarget"}]},"viewDetailContribution":{"$comment":"Resolver accepts this kind only for net documents. It sets the label detail level a renderer uses when it applies the view.","properties":{"kind":{"const":"view.detail"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"detail":{"enum":["full","summary","structure"]}},"required":["detail"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewFusionContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].views. It chooses whether that view draws one fusion place as a single node or as per-transition copies.","properties":{"kind":{"const":"view.fusion"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"mode":{"enum":["single","copies"]},"place":{"$ref":"#/$defs/name"}},"required":["place","mode"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewPositionContribution":{"$comment":"Resolver accepts this kind only for net documents and validates position as the v1 {x:number,y:number} value or the v1 additive relative {from,delta} shape.","properties":{"kind":{"const":"view.position"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"position":{"oneOf":[{"$ref":"#/$defs/coordinatePoint"},{"$ref":"#/$defs/relativePosition"}]},"subject":{"$ref":"#/$defs/viewPositionSubjectTarget"}},"required":["subject","position"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewPositionSubjectTarget":{"oneOf":[{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/placeCopyTarget"},{"$ref":"#/$defs/transitionTarget"}]},"viewRouteContribution":{"$comment":"Resolver accepts this kind only for net documents and validates each point as the v1 {x:number,y:number} value.","properties":{"kind":{"const":"view.route"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"points":{"items":{"$ref":"#/$defs/coordinatePoint"},"minItems":1,"type":"array"},"view":{"$ref":"#/$defs/viewTarget"}},"required":["view","points"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewSplinesContribution":{"$comment":"Resolver accepts this kind only for net documents. It sets the Graphviz edge style a renderer uses when it applies the view.","properties":{"kind":{"const":"view.splines"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"splines":{"enum":["ortho","spline","curved","polyline","line"]}},"required":["splines"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewTarget":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"view"}},"required":["type","name"],"type":"object"},"wireEndpoint":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"place":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored alias-dot-place endpoint.","$ref":"#/$defs/span"}},"required":["alias","place","span"],"type":"object"}},"$id":"https://velocitron.dev/spec/petrinet-contribution-ir.schema.json","$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"description":"A portable, progressive, target-neutral intermediate representation for .petrinet source documents.","properties":{"contributions":{"$comment":"Items MUST have unique source-derived id values and ordinal values 0..length-1 without gaps, ordered by ordinal.","items":{"$ref":"#/$defs/contribution"},"type":"array"},"document":{"$ref":"#/$defs/documentIdentity"},"documentKind":{"description":"The source document's explicit kind.","enum":["net","composition"]},"format":{"const":"velocitron.petrinet/contribution-ir","description":"The only supported IR format identifier."},"version":{"const":1,"description":"The only supported IR format version."}},"required":["format","version","documentKind","document","contributions"],"title":"Velocitron Petri Net Contribution IR v1","type":"object"};
-const schema32 = {"$comment":"The oneOf is deliberately closed: every kind has an exact typed target and exact value structure. No generic target or arbitrary host-language value is permitted.","additionalProperties":false,"oneOf":[{"$ref":"#/$defs/netHeaderContribution"},{"$ref":"#/$defs/compositionHeaderContribution"},{"$ref":"#/$defs/arcDeclareContribution"},{"$ref":"#/$defs/placeDeclareContribution"},{"$ref":"#/$defs/transitionDeclareContribution"},{"$ref":"#/$defs/arcHandleContribution"},{"$ref":"#/$defs/transitionHandlerContribution"},{"$ref":"#/$defs/transitionGuardContribution"},{"$ref":"#/$defs/transitionPriorityContribution"},{"$ref":"#/$defs/transitionTimerContribution"},{"$ref":"#/$defs/transitionTimerBindContribution"},{"$ref":"#/$defs/transitionTimerMaturityContribution"},{"$ref":"#/$defs/transitionBindingNameContribution"},{"$ref":"#/$defs/transitionOrderContribution"},{"$ref":"#/$defs/arcRunOrderContribution"},{"$ref":"#/$defs/arcPredicateContribution"},{"$ref":"#/$defs/arcWeightContribution"},{"$ref":"#/$defs/arcCorrelateContribution"},{"$ref":"#/$defs/arcProduceCelContribution"},{"$ref":"#/$defs/arcProduceDataContribution"},{"$ref":"#/$defs/placeAcceptsContribution"},{"$ref":"#/$defs/placePortContribution"},{"$ref":"#/$defs/placeCapacityContribution"},{"$ref":"#/$defs/templateDefineContribution"},{"$ref":"#/$defs/markingAppendContribution"},{"$ref":"#/$defs/descriptionContribution"},{"$ref":"#/$defs/annotationContribution"},{"$ref":"#/$defs/extensionsContribution"},{"$ref":"#/$defs/namedMarkingContribution"},{"$ref":"#/$defs/viewPositionContribution"},{"$ref":"#/$defs/viewRouteContribution"},{"$ref":"#/$defs/viewSplinesContribution"},{"$ref":"#/$defs/viewDetailContribution"},{"$ref":"#/$defs/viewFusionContribution"},{"$ref":"#/$defs/decorationHighlightContribution"},{"$ref":"#/$defs/decorationNoteContribution"},{"$ref":"#/$defs/decorationSummaryContribution"},{"$ref":"#/$defs/decorationQuietContribution"},{"$ref":"#/$defs/decorationBesideContribution"},{"$ref":"#/$defs/decorationSingleContribution"},{"$ref":"#/$defs/decorationShowContribution"},{"$ref":"#/$defs/domainValuesContribution"},{"$ref":"#/$defs/proofFinalContribution"},{"$ref":"#/$defs/proofInvariantContribution"},{"$ref":"#/$defs/actorDeclareContribution"},{"$ref":"#/$defs/compositionUseContribution"},{"$ref":"#/$defs/compositionWireContribution"},{"$ref":"#/$defs/compositionFinalContribution"},{"$ref":"#/$defs/compositionShareContribution"},{"$ref":"#/$defs/compositionRefineContribution"}],"properties":{"id":{"$ref":"#/$defs/contributionIdentity"},"kind":{"type":"string"},"ordinal":{"minimum":0,"type":"integer"},"span":{"$ref":"#/$defs/span"},"target":{"$ref":"#/$defs/typedReference"},"value":{}},"required":["id","ordinal","span","kind","target","value"],"type":"object"};
+const schema31 = {"$comment":"This schema validates the v1 wire shape only. Consumers MUST reject an unsupported format or version before resolution. Semantic resolution additionally enforces that contribution IDs are source-derived and unique and that ordinal values are contiguous zero-based integers in source order; JSON Schema cannot express either cross-item invariant.","$defs":{"actorDeclareContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers to the net annotation actors: one {name, kind} entry per actor, in source order.","properties":{"kind":{"const":"actor.declare"},"target":{"$ref":"#/$defs/netDocumentTarget"},"value":{"additionalProperties":false,"properties":{"kind":{"enum":["person","system","record"]},"name":{"minLength":1,"type":"string"}},"required":["name","kind"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"annotationContribution":{"properties":{"kind":{"const":"documentation.annotation"},"target":{"$ref":"#/$defs/elementTarget"},"value":{"additionalProperties":false,"properties":{"key":{"$ref":"#/$defs/name"},"value":{"$ref":"#/$defs/taggedJsonValue"}},"required":["key","value"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcColor":{"$comment":"Both explicit-color syntax and bare -> lower to an explicitly chosen core color. Bare -> uses the generic core color token.","additionalProperties":false,"properties":{"kind":{"const":"explicit"},"value":{"$ref":"#/$defs/name"}},"required":["kind","value"],"type":"object"},"arcCorrelateContribution":{"properties":{"kind":{"const":"arc.correlate"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"cel":{"$ref":"#/$defs/name"}},"required":["cel"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcDeclareContribution":{"properties":{"kind":{"const":"arc.declare"},"target":{"$ref":"#/$defs/arcTarget"},"value":{"additionalProperties":false,"allOf":[{"else":{"not":{"required":["transitionNameSpan"]}},"if":{"properties":{"from":{"$ref":"#/$defs/placeTarget"},"mode":{"const":"consume"},"to":{"$ref":"#/$defs/transitionTarget"}},"required":["from","to","mode"]},"then":{"required":["transitionNameSpan"]}}],"properties":{"color":{"$ref":"#/$defs/arcColor"},"from":{"$ref":"#/$defs/endpoint"},"mode":{"$ref":"#/$defs/arcMode"},"to":{"$ref":"#/$defs/endpoint"},"transitionNameSpan":{"$comment":"Required only for a consumed place-to-transition declaration; identifies the exact lexical transition-name token.","$ref":"#/$defs/span"}},"required":["from","to","color","mode"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcHandleContribution":{"properties":{"kind":{"const":"arc.handle"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"arcIds":{"$comment":"Ordered source ArcIds in the handle's consecutive expansion run.","items":{"$ref":"#/$defs/arcId"},"minItems":1,"type":"array"}},"required":["arcIds"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcHandleTarget":{"$comment":"A typed local source @handle reference. It may precede its topology declaration; the resolver later resolves its ordered ArcId mapping and requires exactly one compatible concrete arc when an elaboration needs one.","additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"arcHandle"}},"required":["type","name"],"type":"object"},"arcId":{"$comment":"The deterministic source-derived identity of an arc.declare contribution. It is never a canonical JSON arc index.","additionalProperties":false,"properties":{"document":{"$ref":"#/$defs/relativeSourceId"},"part":{"minimum":0,"type":"integer"},"statement":{"minimum":0,"type":"integer"}},"required":["document","statement","part"],"type":"object"},"arcMode":{"enum":["consume","read","inhibit","produce"]},"arcPredicateContribution":{"properties":{"kind":{"const":"arc.predicate"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"$ref":"#/$defs/predicateValue"}},"required":["kind","target","value"],"type":"object"},"arcProduceCelContribution":{"properties":{"kind":{"const":"arc.produce-cel"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"cel":{"$ref":"#/$defs/name"}},"required":["cel"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcProduceDataContribution":{"properties":{"kind":{"const":"arc.produce-data"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"data":{"$ref":"#/$defs/taggedJsonValue"}},"required":["data"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcRunOrderContribution":{"properties":{"kind":{"const":"order.arc-run"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"rank":{"minimum":1,"type":"integer"}},"required":["rank"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"arcTarget":{"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/arcId"},"type":{"const":"arc"}},"required":["type","id"],"type":"object"},"arcWeightContribution":{"properties":{"kind":{"const":"arc.weight"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"weight":{"minimum":1,"type":"integer"}},"required":["weight"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"capacityKey":{"oneOf":[{"$ref":"#/$defs/name"},{"items":{"$ref":"#/$defs/name"},"minItems":1,"type":"array"}]},"colorTarget":{"$comment":"A token color named by a decoration. The resolver requires some place to accept it.","additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"color"}},"required":["type","name"],"type":"object"},"compositionFinalContribution":{"$comment":"Resolver accepts this kind only for composition documents, where it lowers to the composition's final markings; every alias must be declared by a use fact. One contribution per final fact; each marking lists places that must all hold a token.","properties":{"kind":{"const":"composition.final"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"markings":{"items":{"items":{"$ref":"#/$defs/wireEndpoint"},"minItems":1,"type":"array"},"minItems":1,"type":"array"}},"required":["markings"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionHeaderContribution":{"properties":{"kind":{"const":"document.composition-header"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"$comment":"The namespace is DSL-local source identity only. It MUST NOT lower to a core composition name, description, annotations, or other composition metadata.","additionalProperties":false,"properties":{"namespace":{"$ref":"#/$defs/name"}},"required":["namespace"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionRefineContribution":{"$comment":"Resolver accepts this kind only for composition documents; both aliases must be declared by use facts and differ.","properties":{"kind":{"const":"composition.refine"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"by":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored refining alias.","$ref":"#/$defs/span"}},"required":["alias","span"],"type":"object"},"transition":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"name":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored alias-dot-transition endpoint.","$ref":"#/$defs/span"}},"required":["alias","name","span"],"type":"object"}},"required":["transition","by"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionShareContribution":{"$comment":"Resolver accepts this kind only for composition documents; every alias must be declared by a use fact. A share has no direction: its places need not be ports.","properties":{"kind":{"const":"composition.share"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"places":{"items":{"$ref":"#/$defs/wireEndpoint"},"minItems":2,"type":"array"}},"required":["places"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionUseContribution":{"$comment":"Resolver accepts this kind only for composition documents and resolves ref relative to the containing source.","properties":{"kind":{"const":"composition.use"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"ref":{"minLength":1,"type":"string"}},"required":["ref","alias"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"compositionWireContribution":{"$comment":"Resolver accepts this kind only for composition documents and validates output-to-input direction and equal port colors.","properties":{"kind":{"const":"composition.wire"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"from":{"$ref":"#/$defs/wireEndpoint"},"to":{"$ref":"#/$defs/wireEndpoint"}},"required":["from","to"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"contribution":{"$comment":"The oneOf is deliberately closed: every kind has an exact typed target and exact value structure. No generic target or arbitrary host-language value is permitted.","additionalProperties":false,"oneOf":[{"$ref":"#/$defs/netHeaderContribution"},{"$ref":"#/$defs/compositionHeaderContribution"},{"$ref":"#/$defs/arcDeclareContribution"},{"$ref":"#/$defs/placeDeclareContribution"},{"$ref":"#/$defs/transitionDeclareContribution"},{"$ref":"#/$defs/arcHandleContribution"},{"$ref":"#/$defs/transitionHandlerContribution"},{"$ref":"#/$defs/transitionGuardContribution"},{"$ref":"#/$defs/transitionPriorityContribution"},{"$ref":"#/$defs/transitionTimerContribution"},{"$ref":"#/$defs/transitionTimerBindContribution"},{"$ref":"#/$defs/transitionTimerMaturityContribution"},{"$ref":"#/$defs/transitionBindingNameContribution"},{"$ref":"#/$defs/transitionOrderContribution"},{"$ref":"#/$defs/arcRunOrderContribution"},{"$ref":"#/$defs/arcPredicateContribution"},{"$ref":"#/$defs/arcWeightContribution"},{"$ref":"#/$defs/arcCorrelateContribution"},{"$ref":"#/$defs/arcProduceCelContribution"},{"$ref":"#/$defs/arcProduceDataContribution"},{"$ref":"#/$defs/placeAcceptsContribution"},{"$ref":"#/$defs/placePortContribution"},{"$ref":"#/$defs/placeCapacityContribution"},{"$ref":"#/$defs/templateDefineContribution"},{"$ref":"#/$defs/markingAppendContribution"},{"$ref":"#/$defs/descriptionContribution"},{"$ref":"#/$defs/annotationContribution"},{"$ref":"#/$defs/extensionsContribution"},{"$ref":"#/$defs/namedMarkingContribution"},{"$ref":"#/$defs/viewPositionContribution"},{"$ref":"#/$defs/viewRouteContribution"},{"$ref":"#/$defs/viewSplinesContribution"},{"$ref":"#/$defs/viewDetailContribution"},{"$ref":"#/$defs/viewFusionContribution"},{"$ref":"#/$defs/decorationHighlightContribution"},{"$ref":"#/$defs/decorationNoteContribution"},{"$ref":"#/$defs/decorationSummaryContribution"},{"$ref":"#/$defs/decorationQuietContribution"},{"$ref":"#/$defs/decorationBesideContribution"},{"$ref":"#/$defs/decorationSingleContribution"},{"$ref":"#/$defs/decorationCopiesContribution"},{"$ref":"#/$defs/decorationShowContribution"},{"$ref":"#/$defs/domainValuesContribution"},{"$ref":"#/$defs/proofFinalContribution"},{"$ref":"#/$defs/proofInvariantContribution"},{"$ref":"#/$defs/actorDeclareContribution"},{"$ref":"#/$defs/compositionUseContribution"},{"$ref":"#/$defs/compositionWireContribution"},{"$ref":"#/$defs/compositionFinalContribution"},{"$ref":"#/$defs/compositionShareContribution"},{"$ref":"#/$defs/compositionRefineContribution"}],"properties":{"id":{"$ref":"#/$defs/contributionIdentity"},"kind":{"type":"string"},"ordinal":{"minimum":0,"type":"integer"},"span":{"$ref":"#/$defs/span"},"target":{"$ref":"#/$defs/typedReference"},"value":{}},"required":["id","ordinal","span","kind","target","value"],"type":"object"},"contributionIdentity":{"$comment":"Deterministically derived from the source document, source statement, and expanded statement part. It is not a runtime-generated UUID.","additionalProperties":false,"properties":{"part":{"minimum":0,"type":"integer"},"source":{"$ref":"#/$defs/relativeSourceId"},"statement":{"minimum":0,"type":"integer"}},"required":["source","statement","part"],"type":"object"},"coordinatePoint":{"allOf":[{"$ref":"#/$defs/taggedObject"},{"properties":{"entries":{"allOf":[{"contains":{"$ref":"#/$defs/coordinateXEntry"}},{"contains":{"$ref":"#/$defs/coordinateYEntry"}}],"items":{"oneOf":[{"$ref":"#/$defs/coordinateXEntry"},{"$ref":"#/$defs/coordinateYEntry"}]},"maxItems":2,"minItems":2,"type":"array"}}}]},"coordinateXEntry":{"allOf":[{"$ref":"#/$defs/taggedObjectEntry"},{"properties":{"key":{"const":"x"},"value":{"$ref":"#/$defs/taggedNumber"}}}]},"coordinateYEntry":{"allOf":[{"$ref":"#/$defs/taggedObjectEntry"},{"properties":{"key":{"const":"y"},"value":{"$ref":"#/$defs/taggedNumber"}}}]},"decorationBesideContribution":{"$comment":"The resolver accepts this net decoration for fusion places and places with copies in a decoration or any view.","properties":{"kind":{"const":"decoration.beside"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"share":{"const":false},"side":{"enum":["left","right"]}},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationCopiesContribution":{"$comment":"This net decoration requests local copies of a place without changing its fusion annotation.","properties":{"kind":{"const":"decoration.copies"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationHighlightContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Presentation only.","properties":{"kind":{"const":"decoration.highlight"},"target":{"$ref":"#/$defs/decorationTarget"},"value":{"additionalProperties":false,"properties":{"label":{"type":"string"}},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationNoteContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Presentation only.","properties":{"kind":{"const":"decoration.note"},"target":{"$ref":"#/$defs/decorationTarget"},"value":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationQuietContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Presentation only.","properties":{"kind":{"const":"decoration.quiet"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationShowContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Names the token fields a renderer shows for a color, in source order.","properties":{"kind":{"const":"decoration.show"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{"fields":{"items":{"$comment":"A token field path: non-empty keys joined by dots. A dotted path reaches into a nested object.","pattern":"^[^.]+(\\.[^.]+)*$","type":"string"},"minItems":1,"type":"array","uniqueItems":true}},"required":["fields"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationSingleContribution":{"$comment":"The resolver accepts this net decoration only for a place annotated fusion true.","properties":{"kind":{"const":"decoration.single"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{},"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationSummaryContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Only transitions and arcs carry expressions to summarize.","properties":{"kind":{"const":"decoration.summary"},"target":{"oneOf":[{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"}]},"value":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"decorationTarget":{"oneOf":[{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"}]},"descriptionContribution":{"properties":{"kind":{"const":"documentation.description"},"target":{"$ref":"#/$defs/elementTarget"},"value":{"additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"documentIdentity":{"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/relativeSourceId"}},"required":["id"],"type":"object"},"documentTarget":{"additionalProperties":false,"properties":{"type":{"const":"document"}},"required":["type"],"type":"object"},"domainValuesContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers to the net's domains member under the key color.path. The engine enforces it (ADR 0037).","properties":{"kind":{"const":"domain.values"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{"path":{"$comment":"A token field path: non-empty keys joined by dots.","pattern":"^[^.]+(\\.[^.]+)*$","type":"string"},"values":{"items":{"oneOf":[{"$ref":"#/$defs/taggedBoolean"},{"$ref":"#/$defs/taggedNumber"},{"$ref":"#/$defs/taggedString"}]},"minItems":1,"type":"array"}},"required":["path","values"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"elementTarget":{"oneOf":[{"$ref":"#/$defs/netDocumentTarget"},{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"}]},"endpoint":{"oneOf":[{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"}]},"extensionsContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].extensions.","properties":{"kind":{"const":"document.extensions"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"extensions":{"$ref":"#/$defs/taggedObject"}},"required":["extensions"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"markingAppendContribution":{"properties":{"kind":{"const":"marking.append"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"count":{"minimum":1,"type":"integer"},"token":{"$ref":"#/$defs/markingToken"}},"required":["token","count"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"markingToken":{"oneOf":[{"$ref":"#/$defs/tokenLiteral"},{"additionalProperties":false,"properties":{"template":{"$ref":"#/$defs/templateTarget"}},"required":["template"],"type":"object"}]},"name":{"minLength":1,"type":"string"},"namedMarkingContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].markings.","properties":{"kind":{"const":"metadata.named-marking"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"entries":{"items":{"additionalProperties":false,"properties":{"count":{"minimum":1,"type":"integer"},"place":{"$ref":"#/$defs/placeTarget"},"token":{"$ref":"#/$defs/markingToken"}},"required":["place","token","count"],"type":"object"},"type":"array"},"name":{"$ref":"#/$defs/name"}},"required":["name","entries"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"netDocumentTarget":{"$comment":"The typed top-level net target for ordinary net description and annotation facts. Composition has no corresponding ordinary core metadata target.","additionalProperties":false,"properties":{"kind":{"const":"net"},"type":{"const":"document"}},"required":["type","kind"],"type":"object"},"netHeaderContribution":{"properties":{"kind":{"const":"document.net-header"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"description":{"type":"string"},"name":{"$ref":"#/$defs/name"}},"required":["name"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeAcceptsContribution":{"properties":{"kind":{"const":"place.accepts"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"colors":{"items":{"$ref":"#/$defs/name"},"minItems":1,"type":"array"}},"required":["colors"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeCapacityContribution":{"properties":{"kind":{"const":"place.capacity-per-color-key"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"key":{"$ref":"#/$defs/capacityKey"},"max":{"minimum":1,"type":"integer"}},"required":["key","max"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeCopyTarget":{"additionalProperties":false,"properties":{"place":{"$ref":"#/$defs/name"},"transition":{"$ref":"#/$defs/name"},"type":{"const":"placeCopy"}},"required":["type","place","transition"],"type":"object"},"placeDeclareContribution":{"properties":{"kind":{"const":"place.declare"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"type":"object"}},"required":["kind","target","value"],"type":"object"},"placePortContribution":{"properties":{"kind":{"const":"place.port"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"color":{"$ref":"#/$defs/name"},"direction":{"enum":["input","output"]}},"required":["direction","color"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"placeTarget":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"place"}},"required":["type","name"],"type":"object"},"position":{"additionalProperties":false,"properties":{"byteOffset":{"description":"Zero-based UTF-8 byte offset.","minimum":0,"type":"integer"},"column":{"description":"One-based Unicode-scalar column number.","minimum":1,"type":"integer"},"line":{"description":"One-based Unicode-scalar line number.","minimum":1,"type":"integer"}},"required":["byteOffset","line","column"],"type":"object"},"predicateValue":{"oneOf":[{"additionalProperties":false,"properties":{"cel":{"$ref":"#/$defs/name"},"kind":{"const":"cel"}},"required":["kind","cel"],"type":"object"},{"additionalProperties":false,"properties":{"handler":{"$ref":"#/$defs/name"},"kind":{"const":"handler"}},"required":["kind","handler"],"type":"object"}]},"proofFinalContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers to proofs.final. One contribution per final marking: the target is its first place, and `with` lists the other places that must also hold a token.","properties":{"kind":{"const":"proof.final"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"with":{"items":{"$ref":"#/$defs/name"},"minItems":1,"type":"array"}},"type":"object"}},"required":["kind","target","value"],"type":"object"},"proofInvariantContribution":{"$comment":"Resolver accepts this kind only for net documents, where it lowers to proofs.invariants.","properties":{"kind":{"const":"proof.invariant"},"target":{"$ref":"#/$defs/netDocumentTarget"},"value":{"additionalProperties":false,"properties":{"constant":{"minimum":0,"type":"integer"},"name":{"minLength":1,"type":"string"},"terms":{"items":{"additionalProperties":false,"properties":{"place":{"$ref":"#/$defs/name"},"weight":{"minimum":1,"type":"integer"}},"required":["place","weight"],"type":"object"},"minItems":1,"type":"array"}},"required":["terms"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"relativePosition":{"$comment":"Authored relative view position: the rendered subject is offset from 'from' by 'delta'. The resolver checks shape and target references here, requires a place position for a bare place base and a copy position for a place-copy base, and resolves the chain at render time (ADR 0024).","additionalProperties":false,"properties":{"delta":{"$ref":"#/$defs/coordinatePoint"},"from":{"oneOf":[{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/placeCopyTarget"},{"$ref":"#/$defs/transitionTarget"}]}},"required":["from","delta"],"type":"object"},"relativeSourceId":{"$comment":"A logical source-relative identifier. The resolver, not this schema, verifies that it is relative to the loading root and identifies an available source.","minLength":1,"pattern":"^(?!/)(?![A-Za-z]:[\\\\/])(?![A-Za-z][A-Za-z0-9+.-]*:).+$","type":"string"},"span":{"$comment":"A half-open source span. start and end refer to the same UTF-8 source; end MUST NOT precede start. Equality with the containing contribution id.source is enforced by the resolver.","additionalProperties":false,"properties":{"end":{"$ref":"#/$defs/position"},"source":{"$ref":"#/$defs/relativeSourceId"},"start":{"$ref":"#/$defs/position"}},"required":["source","start","end"],"type":"object"},"taggedArray":{"additionalProperties":false,"properties":{"items":{"items":{"$ref":"#/$defs/taggedJsonValue"},"type":"array"},"type":{"const":"array"}},"required":["type","items"],"type":"object"},"taggedBoolean":{"additionalProperties":false,"properties":{"type":{"const":"boolean"},"value":{"type":"boolean"}},"required":["type","value"],"type":"object"},"taggedJsonValue":{"description":"A closed lossless representation of an RFC 8259 JSON value. Objects use ordered entries so object-entry order and number lexemes survive target-neutral reconstruction.","oneOf":[{"$ref":"#/$defs/taggedNull"},{"$ref":"#/$defs/taggedBoolean"},{"$ref":"#/$defs/taggedNumber"},{"$ref":"#/$defs/taggedString"},{"$ref":"#/$defs/taggedArray"},{"$ref":"#/$defs/taggedObject"}]},"taggedNull":{"additionalProperties":false,"properties":{"type":{"const":"null"}},"required":["type"],"type":"object"},"taggedNumber":{"$comment":"The resolver MUST parse lexeme as a finite IEEE-754 binary64 value. Integer lexemes MUST be in [-9007199254740991, 9007199254740991]. These numeric-profile checks cannot be expressed portably in JSON Schema.","additionalProperties":false,"properties":{"lexeme":{"description":"Original RFC 8259 number lexeme.","pattern":"^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$","type":"string"},"type":{"const":"number"}},"required":["type","lexeme"],"type":"object"},"taggedObject":{"additionalProperties":false,"properties":{"entries":{"$comment":"Entries are retained in source order. The resolver rejects duplicate keys.","items":{"$ref":"#/$defs/taggedObjectEntry"},"type":"array"},"type":{"const":"object"}},"required":["type","entries"],"type":"object"},"taggedObjectEntry":{"additionalProperties":false,"properties":{"key":{"type":"string"},"value":{"$ref":"#/$defs/taggedJsonValue"}},"required":["key","value"],"type":"object"},"taggedString":{"additionalProperties":false,"properties":{"type":{"const":"string"},"value":{"type":"string"}},"required":["type","value"],"type":"object"},"templateDefineContribution":{"properties":{"kind":{"const":"template.define"},"target":{"$ref":"#/$defs/templateTarget"},"value":{"additionalProperties":false,"properties":{"value":{"$ref":"#/$defs/taggedJsonValue"}},"required":["value"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"templateTarget":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"template"}},"required":["type","name"],"type":"object"},"tokenLiteral":{"additionalProperties":false,"properties":{"color":{"$ref":"#/$defs/name"},"data":{"$ref":"#/$defs/taggedJsonValue"}},"required":["color","data"],"type":"object"},"transitionBindingNameContribution":{"properties":{"kind":{"const":"transition.binding-name"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"place":{"$ref":"#/$defs/placeTarget"}},"required":["name","place"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionDeclareContribution":{"properties":{"kind":{"const":"transition.declare"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionGuardContribution":{"properties":{"kind":{"const":"transition.guard"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"guard":{"$ref":"#/$defs/name"}},"required":["guard"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionHandlerContribution":{"properties":{"kind":{"const":"transition.handler"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"handler":{"$ref":"#/$defs/name"}},"required":["handler"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionOrderContribution":{"properties":{"kind":{"const":"order.transition"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"rank":{"minimum":1,"type":"integer"}},"required":["rank"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionPriorityContribution":{"properties":{"kind":{"const":"transition.priority"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"priority":{"minimum":0,"type":"integer"}},"required":["priority"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionTarget":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"transition"}},"required":["type","name"],"type":"object"},"transitionTimerBindContribution":{"properties":{"kind":{"const":"transition.timer-bind"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"place":{"$ref":"#/$defs/placeTarget"}},"required":["name","place"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionTimerContribution":{"properties":{"kind":{"const":"transition.timer"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"cel":{"$ref":"#/$defs/name"},"clock":{"$ref":"#/$defs/placeTarget"}},"required":["clock","cel"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"transitionTimerMaturityContribution":{"properties":{"kind":{"const":"transition.timer-maturity"},"target":{"$ref":"#/$defs/transitionTarget"},"value":{"additionalProperties":false,"properties":{"maturity":{"$ref":"#/$defs/name"}},"required":["maturity"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"typedReference":{"oneOf":[{"$ref":"#/$defs/documentTarget"},{"$ref":"#/$defs/netDocumentTarget"},{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"},{"$ref":"#/$defs/arcTarget"},{"$ref":"#/$defs/templateTarget"},{"$ref":"#/$defs/viewTarget"},{"$ref":"#/$defs/colorTarget"}]},"viewDetailContribution":{"$comment":"Resolver accepts this kind only for net documents. It sets the label detail level a renderer uses when it applies the view.","properties":{"kind":{"const":"view.detail"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"detail":{"enum":["full","summary","structure"]}},"required":["detail"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewFusionContribution":{"$comment":"This net view chooses whether to draw a place as a single node or as per-transition copies.","properties":{"kind":{"const":"view.fusion"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"mode":{"enum":["single","copies"]},"place":{"$ref":"#/$defs/name"}},"required":["place","mode"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewPositionContribution":{"$comment":"Resolver accepts this kind only for net documents and validates position as the v1 {x:number,y:number} value or the v1 additive relative {from,delta} shape.","properties":{"kind":{"const":"view.position"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"position":{"oneOf":[{"$ref":"#/$defs/coordinatePoint"},{"$ref":"#/$defs/relativePosition"}]},"subject":{"$ref":"#/$defs/viewPositionSubjectTarget"}},"required":["subject","position"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewPositionSubjectTarget":{"oneOf":[{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/placeCopyTarget"},{"$ref":"#/$defs/transitionTarget"}]},"viewRouteContribution":{"$comment":"Resolver accepts this kind only for net documents and validates each point as the v1 {x:number,y:number} value.","properties":{"kind":{"const":"view.route"},"target":{"$ref":"#/$defs/arcHandleTarget"},"value":{"additionalProperties":false,"properties":{"points":{"items":{"$ref":"#/$defs/coordinatePoint"},"minItems":1,"type":"array"},"view":{"$ref":"#/$defs/viewTarget"}},"required":["view","points"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewSplinesContribution":{"$comment":"Resolver accepts this kind only for net documents. It sets the Graphviz edge style a renderer uses when it applies the view.","properties":{"kind":{"const":"view.splines"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"splines":{"enum":["ortho","spline","curved","polyline","line"]}},"required":["splines"],"type":"object"}},"required":["kind","target","value"],"type":"object"},"viewTarget":{"additionalProperties":false,"properties":{"name":{"$ref":"#/$defs/name"},"type":{"const":"view"}},"required":["type","name"],"type":"object"},"wireEndpoint":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"place":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored alias-dot-place endpoint.","$ref":"#/$defs/span"}},"required":["alias","place","span"],"type":"object"}},"$id":"https://velocitron.dev/spec/petrinet-contribution-ir.schema.json","$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"description":"A portable, progressive, target-neutral intermediate representation for .petrinet source documents.","properties":{"contributions":{"$comment":"Items MUST have unique source-derived id values and ordinal values 0..length-1 without gaps, ordered by ordinal.","items":{"$ref":"#/$defs/contribution"},"type":"array"},"document":{"$ref":"#/$defs/documentIdentity"},"documentKind":{"description":"The source document's explicit kind.","enum":["net","composition"]},"format":{"const":"velocitron.petrinet/contribution-ir","description":"The only supported IR format identifier."},"version":{"const":1,"description":"The only supported IR format version."}},"required":["format","version","documentKind","document","contributions"],"title":"Velocitron Petri Net Contribution IR v1","type":"object"};
+const schema32 = {"$comment":"The oneOf is deliberately closed: every kind has an exact typed target and exact value structure. No generic target or arbitrary host-language value is permitted.","additionalProperties":false,"oneOf":[{"$ref":"#/$defs/netHeaderContribution"},{"$ref":"#/$defs/compositionHeaderContribution"},{"$ref":"#/$defs/arcDeclareContribution"},{"$ref":"#/$defs/placeDeclareContribution"},{"$ref":"#/$defs/transitionDeclareContribution"},{"$ref":"#/$defs/arcHandleContribution"},{"$ref":"#/$defs/transitionHandlerContribution"},{"$ref":"#/$defs/transitionGuardContribution"},{"$ref":"#/$defs/transitionPriorityContribution"},{"$ref":"#/$defs/transitionTimerContribution"},{"$ref":"#/$defs/transitionTimerBindContribution"},{"$ref":"#/$defs/transitionTimerMaturityContribution"},{"$ref":"#/$defs/transitionBindingNameContribution"},{"$ref":"#/$defs/transitionOrderContribution"},{"$ref":"#/$defs/arcRunOrderContribution"},{"$ref":"#/$defs/arcPredicateContribution"},{"$ref":"#/$defs/arcWeightContribution"},{"$ref":"#/$defs/arcCorrelateContribution"},{"$ref":"#/$defs/arcProduceCelContribution"},{"$ref":"#/$defs/arcProduceDataContribution"},{"$ref":"#/$defs/placeAcceptsContribution"},{"$ref":"#/$defs/placePortContribution"},{"$ref":"#/$defs/placeCapacityContribution"},{"$ref":"#/$defs/templateDefineContribution"},{"$ref":"#/$defs/markingAppendContribution"},{"$ref":"#/$defs/descriptionContribution"},{"$ref":"#/$defs/annotationContribution"},{"$ref":"#/$defs/extensionsContribution"},{"$ref":"#/$defs/namedMarkingContribution"},{"$ref":"#/$defs/viewPositionContribution"},{"$ref":"#/$defs/viewRouteContribution"},{"$ref":"#/$defs/viewSplinesContribution"},{"$ref":"#/$defs/viewDetailContribution"},{"$ref":"#/$defs/viewFusionContribution"},{"$ref":"#/$defs/decorationHighlightContribution"},{"$ref":"#/$defs/decorationNoteContribution"},{"$ref":"#/$defs/decorationSummaryContribution"},{"$ref":"#/$defs/decorationQuietContribution"},{"$ref":"#/$defs/decorationBesideContribution"},{"$ref":"#/$defs/decorationSingleContribution"},{"$ref":"#/$defs/decorationCopiesContribution"},{"$ref":"#/$defs/decorationShowContribution"},{"$ref":"#/$defs/domainValuesContribution"},{"$ref":"#/$defs/proofFinalContribution"},{"$ref":"#/$defs/proofInvariantContribution"},{"$ref":"#/$defs/actorDeclareContribution"},{"$ref":"#/$defs/compositionUseContribution"},{"$ref":"#/$defs/compositionWireContribution"},{"$ref":"#/$defs/compositionFinalContribution"},{"$ref":"#/$defs/compositionShareContribution"},{"$ref":"#/$defs/compositionRefineContribution"}],"properties":{"id":{"$ref":"#/$defs/contributionIdentity"},"kind":{"type":"string"},"ordinal":{"minimum":0,"type":"integer"},"span":{"$ref":"#/$defs/span"},"target":{"$ref":"#/$defs/typedReference"},"value":{}},"required":["id","ordinal","span","kind","target","value"],"type":"object"};
 const schema33 = {"properties":{"kind":{"const":"document.net-header"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"description":{"type":"string"},"name":{"$ref":"#/$defs/name"}},"required":["name"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 const schema34 = {"additionalProperties":false,"properties":{"type":{"const":"document"}},"required":["type"],"type":"object"};
 const schema35 = {"minLength":1,"type":"string"};
@@ -8557,7 +8557,7 @@ return errors === 0;
 }
 validate189.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema134 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].views. It chooses whether that view draws one fusion place as a single node or as per-transition copies.","properties":{"kind":{"const":"view.fusion"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"mode":{"enum":["single","copies"]},"place":{"$ref":"#/$defs/name"}},"required":["place","mode"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema134 = {"$comment":"This net view chooses whether to draw a place as a single node or as per-transition copies.","properties":{"kind":{"const":"view.fusion"},"target":{"$ref":"#/$defs/viewTarget"},"value":{"additionalProperties":false,"properties":{"mode":{"enum":["single","copies"]},"place":{"$ref":"#/$defs/name"}},"required":["place","mode"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
 function validate192(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -9429,7 +9429,7 @@ return errors === 0;
 }
 validate209.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema143 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Only a place annotated fusion true has local copies to place.","properties":{"kind":{"const":"decoration.beside"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"share":{"const":false},"side":{"enum":["left","right"]}},"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema143 = {"$comment":"The resolver accepts this net decoration for fusion places and places with copies in a decoration or any view.","properties":{"kind":{"const":"decoration.beside"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"share":{"const":false},"side":{"enum":["left","right"]}},"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
 function validate213(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -9558,7 +9558,7 @@ return errors === 0;
 }
 validate213.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema144 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Only a place annotated fusion true is drawn as local copies, so only that place has a fused drawing to collapse to one node.","properties":{"kind":{"const":"decoration.single"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{},"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema144 = {"$comment":"The resolver accepts this net decoration only for a place annotated fusion true.","properties":{"kind":{"const":"decoration.single"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{},"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
 function validate216(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -9660,13 +9660,115 @@ return errors === 0;
 }
 validate216.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema145 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Names the token fields a renderer shows for a color, in source order.","properties":{"kind":{"const":"decoration.show"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{"fields":{"items":{"$comment":"A token field path: non-empty keys joined by dots. A dotted path reaches into a nested object.","pattern":"^[^.]+(\\.[^.]+)*$","type":"string"},"minItems":1,"type":"array","uniqueItems":true}},"required":["fields"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
-const pattern9 = new RegExp("^[^.]+(\\.[^.]+)*$", "u");
+const schema145 = {"$comment":"This net decoration requests local copies of a place without changing its fusion annotation.","properties":{"kind":{"const":"decoration.copies"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{},"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
 function validate219(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
 const evaluated0 = validate219.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.kind === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.target === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "target"},message:"must have required property '"+"target"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(data.value === undefined){
+const err2 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "value"},message:"must have required property '"+"value"+"'"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+if(data.kind !== undefined){
+if("decoration.copies" !== data.kind){
+const err3 = {instancePath:instancePath+"/kind",schemaPath:"#/properties/kind/const",keyword:"const",params:{allowedValue: "decoration.copies"},message:"must be equal to constant"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+}
+if(data.target !== undefined){
+if(!(validate31(data.target, {instancePath:instancePath+"/target",parentData:data,parentDataProperty:"target",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate31.errors : vErrors.concat(validate31.errors);
+errors = vErrors.length;
+}
+}
+if(data.value !== undefined){
+let data2 = data.value;
+if(data2 && typeof data2 == "object" && !Array.isArray(data2)){
+for(const key0 in data2){
+const err4 = {instancePath:instancePath+"/value",schemaPath:"#/properties/value/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+}
+else {
+const err5 = {instancePath:instancePath+"/value",schemaPath:"#/properties/value/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+}
+}
+else {
+const err6 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+validate219.errors = vErrors;
+return errors === 0;
+}
+validate219.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+
+const schema146 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Names the token fields a renderer shows for a color, in source order.","properties":{"kind":{"const":"decoration.show"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{"fields":{"items":{"$comment":"A token field path: non-empty keys joined by dots. A dotted path reaches into a nested object.","pattern":"^[^.]+(\\.[^.]+)*$","type":"string"},"minItems":1,"type":"array","uniqueItems":true}},"required":["fields"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const pattern9 = new RegExp("^[^.]+(\\.[^.]+)*$", "u");
+
+function validate222(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate222.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -9845,17 +9947,17 @@ vErrors.push(err12);
 }
 errors++;
 }
-validate219.errors = vErrors;
+validate222.errors = vErrors;
 return errors === 0;
 }
-validate219.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate222.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema146 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers to the net's domains member under the key color.path. The engine enforces it (ADR 0037).","properties":{"kind":{"const":"domain.values"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{"path":{"$comment":"A token field path: non-empty keys joined by dots.","pattern":"^[^.]+(\\.[^.]+)*$","type":"string"},"values":{"items":{"oneOf":[{"$ref":"#/$defs/taggedBoolean"},{"$ref":"#/$defs/taggedNumber"},{"$ref":"#/$defs/taggedString"}]},"minItems":1,"type":"array"}},"required":["path","values"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema147 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers to the net's domains member under the key color.path. The engine enforces it (ADR 0037).","properties":{"kind":{"const":"domain.values"},"target":{"$ref":"#/$defs/colorTarget"},"value":{"additionalProperties":false,"properties":{"path":{"$comment":"A token field path: non-empty keys joined by dots.","pattern":"^[^.]+(\\.[^.]+)*$","type":"string"},"values":{"items":{"oneOf":[{"$ref":"#/$defs/taggedBoolean"},{"$ref":"#/$defs/taggedNumber"},{"$ref":"#/$defs/taggedString"}]},"minItems":1,"type":"array"}},"required":["path","values"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
-function validate222(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate225(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate222.evaluated;
+const evaluated0 = validate225.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -10301,17 +10403,17 @@ vErrors.push(err32);
 }
 errors++;
 }
-validate222.errors = vErrors;
+validate225.errors = vErrors;
 return errors === 0;
 }
-validate222.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate225.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema150 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers to proofs.final. One contribution per final marking: the target is its first place, and `with` lists the other places that must also hold a token.","properties":{"kind":{"const":"proof.final"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"with":{"items":{"$ref":"#/$defs/name"},"minItems":1,"type":"array"}},"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema151 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers to proofs.final. One contribution per final marking: the target is its first place, and `with` lists the other places that must also hold a token.","properties":{"kind":{"const":"proof.final"},"target":{"$ref":"#/$defs/placeTarget"},"value":{"additionalProperties":false,"properties":{"with":{"items":{"$ref":"#/$defs/name"},"minItems":1,"type":"array"}},"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
-function validate225(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate228(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate225.evaluated;
+const evaluated0 = validate228.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -10456,17 +10558,17 @@ vErrors.push(err10);
 }
 errors++;
 }
-validate225.errors = vErrors;
+validate228.errors = vErrors;
 return errors === 0;
 }
-validate225.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate228.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema152 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers to proofs.invariants.","properties":{"kind":{"const":"proof.invariant"},"target":{"$ref":"#/$defs/netDocumentTarget"},"value":{"additionalProperties":false,"properties":{"constant":{"minimum":0,"type":"integer"},"name":{"minLength":1,"type":"string"},"terms":{"items":{"additionalProperties":false,"properties":{"place":{"$ref":"#/$defs/name"},"weight":{"minimum":1,"type":"integer"}},"required":["place","weight"],"type":"object"},"minItems":1,"type":"array"}},"required":["terms"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema153 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers to proofs.invariants.","properties":{"kind":{"const":"proof.invariant"},"target":{"$ref":"#/$defs/netDocumentTarget"},"value":{"additionalProperties":false,"properties":{"constant":{"minimum":0,"type":"integer"},"name":{"minLength":1,"type":"string"},"terms":{"items":{"additionalProperties":false,"properties":{"place":{"$ref":"#/$defs/name"},"weight":{"minimum":1,"type":"integer"}},"required":["place","weight"],"type":"object"},"minItems":1,"type":"array"}},"required":["terms"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
-function validate228(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate231(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate228.evaluated;
+const evaluated0 = validate231.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -10808,17 +10910,17 @@ vErrors.push(err27);
 }
 errors++;
 }
-validate228.errors = vErrors;
+validate231.errors = vErrors;
 return errors === 0;
 }
-validate228.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate231.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema155 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers to the net annotation actors: one {name, kind} entry per actor, in source order.","properties":{"kind":{"const":"actor.declare"},"target":{"$ref":"#/$defs/netDocumentTarget"},"value":{"additionalProperties":false,"properties":{"kind":{"enum":["person","system","record"]},"name":{"minLength":1,"type":"string"}},"required":["name","kind"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema156 = {"$comment":"Resolver accepts this kind only for net documents, where it lowers to the net annotation actors: one {name, kind} entry per actor, in source order.","properties":{"kind":{"const":"actor.declare"},"target":{"$ref":"#/$defs/netDocumentTarget"},"value":{"additionalProperties":false,"properties":{"kind":{"enum":["person","system","record"]},"name":{"minLength":1,"type":"string"}},"required":["name","kind"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
-function validate230(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate233(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate230.evaluated;
+const evaluated0 = validate233.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -10977,7 +11079,7 @@ errors++;
 if(data4.kind !== undefined){
 let data5 = data4.kind;
 if(!(((data5 === "person") || (data5 === "system")) || (data5 === "record"))){
-const err13 = {instancePath:instancePath+"/value/kind",schemaPath:"#/properties/value/properties/kind/enum",keyword:"enum",params:{allowedValues: schema155.properties.value.properties.kind.enum},message:"must be equal to one of the allowed values"};
+const err13 = {instancePath:instancePath+"/value/kind",schemaPath:"#/properties/value/properties/kind/enum",keyword:"enum",params:{allowedValues: schema156.properties.value.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -11035,17 +11137,17 @@ vErrors.push(err17);
 }
 errors++;
 }
-validate230.errors = vErrors;
+validate233.errors = vErrors;
 return errors === 0;
 }
-validate230.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate233.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema157 = {"$comment":"Resolver accepts this kind only for composition documents and resolves ref relative to the containing source.","properties":{"kind":{"const":"composition.use"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"ref":{"minLength":1,"type":"string"}},"required":["ref","alias"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema158 = {"$comment":"Resolver accepts this kind only for composition documents and resolves ref relative to the containing source.","properties":{"kind":{"const":"composition.use"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"ref":{"minLength":1,"type":"string"}},"required":["ref","alias"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
-function validate232(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate235(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate232.evaluated;
+const evaluated0 = validate235.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -11252,18 +11354,18 @@ vErrors.push(err16);
 }
 errors++;
 }
-validate232.errors = vErrors;
+validate235.errors = vErrors;
 return errors === 0;
 }
-validate232.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate235.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema160 = {"$comment":"Resolver accepts this kind only for composition documents and validates output-to-input direction and equal port colors.","properties":{"kind":{"const":"composition.wire"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"from":{"$ref":"#/$defs/wireEndpoint"},"to":{"$ref":"#/$defs/wireEndpoint"}},"required":["from","to"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
-const schema162 = {"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"place":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored alias-dot-place endpoint.","$ref":"#/$defs/span"}},"required":["alias","place","span"],"type":"object"};
+const schema161 = {"$comment":"Resolver accepts this kind only for composition documents and validates output-to-input direction and equal port colors.","properties":{"kind":{"const":"composition.wire"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"from":{"$ref":"#/$defs/wireEndpoint"},"to":{"$ref":"#/$defs/wireEndpoint"}},"required":["from","to"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema163 = {"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"place":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored alias-dot-place endpoint.","$ref":"#/$defs/span"}},"required":["alias","place","span"],"type":"object"};
 
-function validate235(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate238(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate235.evaluated;
+const evaluated0 = validate238.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -11380,16 +11482,16 @@ vErrors.push(err8);
 }
 errors++;
 }
-validate235.errors = vErrors;
+validate238.errors = vErrors;
 return errors === 0;
 }
-validate235.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate238.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate234(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate237(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate234.evaluated;
+const evaluated0 = validate237.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -11524,14 +11626,14 @@ errors++;
 }
 }
 if(data3.from !== undefined){
-if(!(validate235(data3.from, {instancePath:instancePath+"/value/from",parentData:data3,parentDataProperty:"from",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate235.errors : vErrors.concat(validate235.errors);
+if(!(validate238(data3.from, {instancePath:instancePath+"/value/from",parentData:data3,parentDataProperty:"from",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate238.errors : vErrors.concat(validate238.errors);
 errors = vErrors.length;
 }
 }
 if(data3.to !== undefined){
-if(!(validate235(data3.to, {instancePath:instancePath+"/value/to",parentData:data3,parentDataProperty:"to",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate235.errors : vErrors.concat(validate235.errors);
+if(!(validate238(data3.to, {instancePath:instancePath+"/value/to",parentData:data3,parentDataProperty:"to",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate238.errors : vErrors.concat(validate238.errors);
 errors = vErrors.length;
 }
 }
@@ -11558,17 +11660,17 @@ vErrors.push(err12);
 }
 errors++;
 }
-validate234.errors = vErrors;
+validate237.errors = vErrors;
 return errors === 0;
 }
-validate234.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate237.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema165 = {"$comment":"Resolver accepts this kind only for composition documents, where it lowers to the composition's final markings; every alias must be declared by a use fact. One contribution per final fact; each marking lists places that must all hold a token.","properties":{"kind":{"const":"composition.final"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"markings":{"items":{"items":{"$ref":"#/$defs/wireEndpoint"},"minItems":1,"type":"array"},"minItems":1,"type":"array"}},"required":["markings"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema166 = {"$comment":"Resolver accepts this kind only for composition documents, where it lowers to the composition's final markings; every alias must be declared by a use fact. One contribution per final fact; each marking lists places that must all hold a token.","properties":{"kind":{"const":"composition.final"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"markings":{"items":{"items":{"$ref":"#/$defs/wireEndpoint"},"minItems":1,"type":"array"},"minItems":1,"type":"array"}},"required":["markings"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
-function validate240(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate243(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate240.evaluated;
+const evaluated0 = validate243.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -11721,8 +11823,8 @@ errors++;
 }
 const len1 = data5.length;
 for(let i1=0; i1<len1; i1++){
-if(!(validate235(data5[i1], {instancePath:instancePath+"/value/markings/" + i0+"/" + i1,parentData:data5,parentDataProperty:i1,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate235.errors : vErrors.concat(validate235.errors);
+if(!(validate238(data5[i1], {instancePath:instancePath+"/value/markings/" + i0+"/" + i1,parentData:data5,parentDataProperty:i1,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate238.errors : vErrors.concat(validate238.errors);
 errors = vErrors.length;
 }
 }
@@ -11773,17 +11875,17 @@ vErrors.push(err15);
 }
 errors++;
 }
-validate240.errors = vErrors;
+validate243.errors = vErrors;
 return errors === 0;
 }
-validate240.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate243.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema167 = {"$comment":"Resolver accepts this kind only for composition documents; every alias must be declared by a use fact. A share has no direction: its places need not be ports.","properties":{"kind":{"const":"composition.share"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"places":{"items":{"$ref":"#/$defs/wireEndpoint"},"minItems":2,"type":"array"}},"required":["places"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema168 = {"$comment":"Resolver accepts this kind only for composition documents; every alias must be declared by a use fact. A share has no direction: its places need not be ports.","properties":{"kind":{"const":"composition.share"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"places":{"items":{"$ref":"#/$defs/wireEndpoint"},"minItems":2,"type":"array"}},"required":["places"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
-function validate243(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate246(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate243.evaluated;
+const evaluated0 = validate246.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -11922,8 +12024,8 @@ errors++;
 }
 const len0 = data4.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate235(data4[i0], {instancePath:instancePath+"/value/places/" + i0,parentData:data4,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate235.errors : vErrors.concat(validate235.errors);
+if(!(validate238(data4[i0], {instancePath:instancePath+"/value/places/" + i0,parentData:data4,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate238.errors : vErrors.concat(validate238.errors);
 errors = vErrors.length;
 }
 }
@@ -11962,17 +12064,17 @@ vErrors.push(err13);
 }
 errors++;
 }
-validate243.errors = vErrors;
+validate246.errors = vErrors;
 return errors === 0;
 }
-validate243.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate246.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema169 = {"$comment":"Resolver accepts this kind only for composition documents; both aliases must be declared by use facts and differ.","properties":{"kind":{"const":"composition.refine"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"by":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored refining alias.","$ref":"#/$defs/span"}},"required":["alias","span"],"type":"object"},"transition":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"name":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored alias-dot-transition endpoint.","$ref":"#/$defs/span"}},"required":["alias","name","span"],"type":"object"}},"required":["transition","by"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
+const schema170 = {"$comment":"Resolver accepts this kind only for composition documents; both aliases must be declared by use facts and differ.","properties":{"kind":{"const":"composition.refine"},"target":{"$ref":"#/$defs/documentTarget"},"value":{"additionalProperties":false,"properties":{"by":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored refining alias.","$ref":"#/$defs/span"}},"required":["alias","span"],"type":"object"},"transition":{"additionalProperties":false,"properties":{"alias":{"$ref":"#/$defs/name"},"name":{"$ref":"#/$defs/name"},"span":{"$comment":"The exact half-open span of the authored alias-dot-transition endpoint.","$ref":"#/$defs/span"}},"required":["alias","name","span"],"type":"object"}},"required":["transition","by"],"type":"object"}},"required":["kind","target","value"],"type":"object"};
 
-function validate246(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate249(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate246.evaluated;
+const evaluated0 = validate249.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -12320,17 +12422,17 @@ vErrors.push(err27);
 }
 errors++;
 }
-validate246.errors = vErrors;
+validate249.errors = vErrors;
 return errors === 0;
 }
-validate246.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
+validate249.evaluated = {"props":{"kind":true,"target":true,"value":true},"dynamicProps":false,"dynamicItems":false};
 
-const schema174 = {"$comment":"Deterministically derived from the source document, source statement, and expanded statement part. It is not a runtime-generated UUID.","additionalProperties":false,"properties":{"part":{"minimum":0,"type":"integer"},"source":{"$ref":"#/$defs/relativeSourceId"},"statement":{"minimum":0,"type":"integer"}},"required":["source","statement","part"],"type":"object"};
+const schema175 = {"$comment":"Deterministically derived from the source document, source statement, and expanded statement part. It is not a runtime-generated UUID.","additionalProperties":false,"properties":{"part":{"minimum":0,"type":"integer"},"source":{"$ref":"#/$defs/relativeSourceId"},"statement":{"minimum":0,"type":"integer"}},"required":["source","statement","part"],"type":"object"};
 
-function validate250(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate253(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate250.evaluated;
+const evaluated0 = validate253.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -12476,17 +12578,17 @@ vErrors.push(err11);
 }
 errors++;
 }
-validate250.errors = vErrors;
+validate253.errors = vErrors;
 return errors === 0;
 }
-validate250.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate253.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema176 = {"oneOf":[{"$ref":"#/$defs/documentTarget"},{"$ref":"#/$defs/netDocumentTarget"},{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"},{"$ref":"#/$defs/arcTarget"},{"$ref":"#/$defs/templateTarget"},{"$ref":"#/$defs/viewTarget"},{"$ref":"#/$defs/colorTarget"}]};
+const schema177 = {"oneOf":[{"$ref":"#/$defs/documentTarget"},{"$ref":"#/$defs/netDocumentTarget"},{"$ref":"#/$defs/placeTarget"},{"$ref":"#/$defs/transitionTarget"},{"$ref":"#/$defs/arcHandleTarget"},{"$ref":"#/$defs/arcTarget"},{"$ref":"#/$defs/templateTarget"},{"$ref":"#/$defs/viewTarget"},{"$ref":"#/$defs/colorTarget"}]};
 
-function validate253(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate256(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate253.evaluated;
+const evaluated0 = validate256.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -12786,11 +12888,11 @@ vErrors = null;
 }
 }
 }
-validate253.errors = vErrors;
+validate256.errors = vErrors;
 evaluated0.props = props0;
 return errors === 0;
 }
-validate253.evaluated = {"dynamicProps":true,"dynamicItems":false};
+validate256.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
 
 function validate21(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -13724,8 +13826,8 @@ props0.value = true;
 }
 }
 const _errs47 = errors;
-if(!(validate230(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate230.errors : vErrors.concat(validate230.errors);
+if(!(validate231(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate231.errors : vErrors.concat(validate231.errors);
 errors = vErrors.length;
 }
 var _valid0 = _errs47 === errors;
@@ -13745,8 +13847,8 @@ props0.value = true;
 }
 }
 const _errs48 = errors;
-if(!(validate232(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate232.errors : vErrors.concat(validate232.errors);
+if(!(validate233(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate233.errors : vErrors.concat(validate233.errors);
 errors = vErrors.length;
 }
 var _valid0 = _errs48 === errors;
@@ -13766,8 +13868,8 @@ props0.value = true;
 }
 }
 const _errs49 = errors;
-if(!(validate234(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate234.errors : vErrors.concat(validate234.errors);
+if(!(validate235(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate235.errors : vErrors.concat(validate235.errors);
 errors = vErrors.length;
 }
 var _valid0 = _errs49 === errors;
@@ -13787,8 +13889,8 @@ props0.value = true;
 }
 }
 const _errs50 = errors;
-if(!(validate240(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate240.errors : vErrors.concat(validate240.errors);
+if(!(validate237(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate237.errors : vErrors.concat(validate237.errors);
 errors = vErrors.length;
 }
 var _valid0 = _errs50 === errors;
@@ -13847,6 +13949,28 @@ props0 = props0 || {};
 props0.kind = true;
 props0.target = true;
 props0.value = true;
+}
+}
+const _errs53 = errors;
+if(!(validate249(data, {instancePath,parentData,parentDataProperty,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate249.errors : vErrors.concat(validate249.errors);
+errors = vErrors.length;
+}
+var _valid0 = _errs53 === errors;
+if(_valid0 && valid0){
+valid0 = false;
+passing0 = [passing0, 50];
+}
+else {
+if(_valid0){
+valid0 = true;
+passing0 = 50;
+if(props0 !== true){
+props0 = props0 || {};
+props0.kind = true;
+props0.target = true;
+props0.value = true;
+}
 }
 }
 }
@@ -13993,8 +14117,8 @@ errors++;
 }
 }
 if(data.id !== undefined){
-if(!(validate250(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate250.errors : vErrors.concat(validate250.errors);
+if(!(validate253(data.id, {instancePath:instancePath+"/id",parentData:data,parentDataProperty:"id",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate253.errors : vErrors.concat(validate253.errors);
 errors = vErrors.length;
 }
 }
@@ -14042,8 +14166,8 @@ errors = vErrors.length;
 }
 }
 if(data.target !== undefined){
-if(!(validate253(data.target, {instancePath:instancePath+"/target",parentData:data,parentDataProperty:"target",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate253.errors : vErrors.concat(validate253.errors);
+if(!(validate256(data.target, {instancePath:instancePath+"/target",parentData:data,parentDataProperty:"target",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate256.errors : vErrors.concat(validate256.errors);
 errors = vErrors.length;
 }
 }
@@ -14063,12 +14187,12 @@ return errors === 0;
 }
 validate21.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema179 = {"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/relativeSourceId"}},"required":["id"],"type":"object"};
+const schema180 = {"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/relativeSourceId"}},"required":["id"],"type":"object"};
 
-function validate263(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate266(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate263.evaluated;
+const evaluated0 = validate266.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -14144,10 +14268,10 @@ vErrors.push(err5);
 }
 errors++;
 }
-validate263.errors = vErrors;
+validate266.errors = vErrors;
 return errors === 0;
 }
-validate263.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate266.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
 function validate20(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -14247,8 +14371,8 @@ errors++;
 }
 }
 if(data.document !== undefined){
-if(!(validate263(data.document, {instancePath:instancePath+"/document",parentData:data,parentDataProperty:"document",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate263.errors : vErrors.concat(validate263.errors);
+if(!(validate266(data.document, {instancePath:instancePath+"/document",parentData:data,parentDataProperty:"document",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate266.errors : vErrors.concat(validate266.errors);
 errors = vErrors.length;
 }
 }

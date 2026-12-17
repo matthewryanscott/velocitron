@@ -38,7 +38,7 @@ because a merged or drawn net is the engine's net type in Python. `petrinet`
 may import `spec`, `ir`, `grammar`, `cel`, `dsl`, `engine`, `merge`, and `viz`: compiling a `.petrinet` document lowers
 through `dsl`, resolves contribution IR, compiles CEL, and closes through
 the JSON parser, which builds the engine net and calls `merge` for
-composition ports. Resolution asks `viz` which fusion copies a `(P)@[T]`
+composition ports. Resolution asks `viz` which place copies a `(P)@[T]`
 position names, the same layout the renderer draws. `dsl` may import `viz` because canonical emission renders JSON through it. The lowerer still vendors its parser. The engine takes a
 CEL adapter instead of importing `velocitron_cel`. Nothing `petrinet`
 depends on imports `petrinet`. `play-check` may import `analysis`, `cel`, `dsl`, `play`,
@@ -53,7 +53,7 @@ depends on imports `runtime`. `analysis` may import `cel`, `engine`,
 `kernel`, `petrinet`, `merge`, `runtime`, and `viz`: prove explores through the
 engine, compiles CEL, loads a `.petrinet` document, merges a composition,
 reads intended waits, and on the fast path hands the tables it fills to the
-kernel. The fusion-place position lint asks `viz` how many copies a place
+kernel. The position lint asks `viz` how many copies a place
 draws. Nothing `analysis` depends on imports `analysis`. The TypeScript package reads a proof
 report and does not explore a net. `kernel` imports no other Velocitron
 layer: it is a compiled module that explores a net from the tables

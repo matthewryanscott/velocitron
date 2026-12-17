@@ -1,0 +1,27 @@
+{
+  "diagnostic": {
+    "code": "PN202",
+    "column": 1,
+    "file": "copies.other-view.petrinet",
+    "help": "use `decorate (seed) copies` or position the place",
+    "line": 7,
+    "message": "view 'lanes' positions place copy (seed)@[emit], but (seed) has no copies in this view",
+    "span": {
+      "end": {
+        "byteOffset": 145,
+        "column": 54,
+        "line": 7
+      },
+      "source": "copies.other-view.petrinet",
+      "start": {
+        "byteOffset": 92,
+        "column": 1,
+        "line": 7
+      }
+    }
+  },
+  "source": {
+    "sourceId": "copies.other-view.petrinet",
+    "text": "net copies\n\n(seed) -pulse-> [emit]\n\ndecorate (seed) beside\nview detail fusion (seed) copies\nview lanes position (seed)@[emit] at {\"x\": 1, \"y\": 0}\n"
+  }
+}

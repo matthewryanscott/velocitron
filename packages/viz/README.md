@@ -7,8 +7,12 @@ The net → view / render library, in two language packages:
 
 `net_to_dot` / `netToDot` draws an already-built net as Graphviz DOT.
 `apply_view` / `applyView` pins an authored view onto that drawing through
-the render model's line index. Fusion places draw as one local copy per
-connected transition. Two neighbor transitions of one choice can share a
+the render model's line index. `decorate (P) copies` draws a solid gray
+copy at each connected transition without making `P` a fusion place.
+Each copy shows the same marking, even when several arcs use it. Fusion
+places draw dashed gray copies by default. `view V fusion (P) single`
+or `copies` overrides the drawing for either kind of place in that view.
+Two neighbor transitions of one choice can share a
 copy when the place is `beside` and names no side. `beside unshared` keeps
 one copy per transition and pushes a choice's copies outward. A view places
 a copy from a `place:<P>@transition:<T>` entry, else from the whole-place
@@ -27,7 +31,7 @@ renderer is a port of the standalone-net surface.
 
 - Places, ports, transitions, and consume / read / inhibit / produce arcs
 - A selected marking inside each place
-- Fusion copies and `beside` rows, including a shared copy between neighbors
+- Plain and fusion place copies and `beside` rows, including a shared copy between neighbors
 - Decorations: highlight, note, summary, quiet colors, and shown token fields
 - Authored views: positions, orthogonal routes, and spline style
 
@@ -61,8 +65,8 @@ is not on `PATH`, the command exits with an error.
 
 Before layout, each arc edge is stamped `id="arc:<handle>"` on the statement
 `RenderModel.arc_lines` names. An arc with an authored handle uses that
-handle; any other arc uses its declaration index. A fusion copy is a
-separate drawn edge and keeps the source arc's id. The report names each
+handle; any other arc uses its declaration index. An edge to a place copy
+keeps the source arc's id. The report names each
 crossing as `a→b × c→d` together with those ids.
 
 `crossings` counts interior crossings of visible edges. A hit within ε of an

@@ -1,0 +1,45 @@
+{
+  "diagnostic": {
+    "code": "PN202",
+    "column": 1,
+    "file": "copies.single-first.petrinet",
+    "help": "remove one declaration",
+    "line": 6,
+    "message": "conflicting single and copies decorations for (switch)",
+    "related": [
+      {
+        "message": "first single decoration was declared here",
+        "span": {
+          "end": {
+            "byteOffset": 62,
+            "column": 25,
+            "line": 5
+          },
+          "source": "copies.single-first.petrinet",
+          "start": {
+            "byteOffset": 38,
+            "column": 1,
+            "line": 5
+          }
+        }
+      }
+    ],
+    "span": {
+      "end": {
+        "byteOffset": 87,
+        "column": 25,
+        "line": 6
+      },
+      "source": "copies.single-first.petrinet",
+      "start": {
+        "byteOffset": 63,
+        "column": 1,
+        "line": 6
+      }
+    }
+  },
+  "source": {
+    "sourceId": "copies.single-first.petrinet",
+    "text": "net copies\n\n(switch) -flag-> [start]\n\ndecorate (switch) single\ndecorate (switch) copies\n"
+  }
+}

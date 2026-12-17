@@ -811,6 +811,9 @@
           "$ref": "#/$defs/decorationSingleContribution"
         },
         {
+          "$ref": "#/$defs/decorationCopiesContribution"
+        },
+        {
           "$ref": "#/$defs/decorationShowContribution"
         },
         {
@@ -966,7 +969,7 @@
       ]
     },
     "decorationBesideContribution": {
-      "$comment": "Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Only a place annotated fusion true has local copies to place.",
+      "$comment": "The resolver accepts this net decoration for fusion places and places with copies in a decoration or any view.",
       "properties": {
         "kind": {
           "const": "decoration.beside"
@@ -987,6 +990,28 @@
               ]
             }
           },
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "value"
+      ],
+      "type": "object"
+    },
+    "decorationCopiesContribution": {
+      "$comment": "This net decoration requests local copies of a place without changing its fusion annotation.",
+      "properties": {
+        "kind": {
+          "const": "decoration.copies"
+        },
+        "target": {
+          "$ref": "#/$defs/placeTarget"
+        },
+        "value": {
+          "additionalProperties": false,
+          "properties": {},
           "type": "object"
         }
       },
@@ -1111,7 +1136,7 @@
       "type": "object"
     },
     "decorationSingleContribution": {
-      "$comment": "Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].decorations. Only a place annotated fusion true is drawn as local copies, so only that place has a fused drawing to collapse to one node.",
+      "$comment": "The resolver accepts this net decoration only for a place annotated fusion true.",
       "properties": {
         "kind": {
           "const": "decoration.single"
@@ -1560,26 +1585,6 @@
       ],
       "type": "object"
     },
-    "placeDeclareContribution": {
-      "properties": {
-        "kind": {
-          "const": "place.declare"
-        },
-        "target": {
-          "$ref": "#/$defs/placeTarget"
-        },
-        "value": {
-          "additionalProperties": false,
-          "type": "object"
-        }
-      },
-      "required": [
-        "kind",
-        "target",
-        "value"
-      ],
-      "type": "object"
-    },
     "placeCopyTarget": {
       "additionalProperties": false,
       "properties": {
@@ -1597,6 +1602,26 @@
         "type",
         "place",
         "transition"
+      ],
+      "type": "object"
+    },
+    "placeDeclareContribution": {
+      "properties": {
+        "kind": {
+          "const": "place.declare"
+        },
+        "target": {
+          "$ref": "#/$defs/placeTarget"
+        },
+        "value": {
+          "additionalProperties": false,
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "value"
       ],
       "type": "object"
     },
@@ -2392,7 +2417,7 @@
       "type": "object"
     },
     "viewFusionContribution": {
-      "$comment": "Resolver accepts this kind only for net documents, where it lowers below annotations['petrinet.dsl/v1'].views. It chooses whether that view draws one fusion place as a single node or as per-transition copies.",
+      "$comment": "This net view chooses whether to draw a place as a single node or as per-transition copies.",
       "properties": {
         "kind": {
           "const": "view.fusion"

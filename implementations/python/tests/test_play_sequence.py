@@ -189,8 +189,7 @@ def test_reading_a_lived_place_is_a_dashed_arrow_with_the_value_read() -> None:
     assert ("annex", "Clerk", "a hold waiting on the clerk", True) in messages
     # and: a step that writes back into the column it reads draws no read
     assert not any(
-        source == "Desk sign" and target == "Clerk"
-        for source, target, _, _ in messages
+        source == "Desk sign" and target == "Clerk" for source, target, _, _ in messages
     )
 
 
@@ -418,6 +417,73 @@ def test_setup_injections_into_a_lived_place_draw_nothing(tmp_path: Path) -> Non
         ("Owner", "Shop", "Owner", True),
         ("Ops", "Owner", "Owner changed", False),
     ]
+
+
+def test_local_copies_do_not_split_a_sequence_lifeline(tmp_path: Path) -> None:
+    # given: two steps use the same place in the same column
+    net = (
+        "(a) -> [first] -> (b) -> [second] -> (c)\n"
+        '(b) lives in "Queue"\n'
+        'net actor "Worker"\n'
+    )
+    play = 'play s\nnet "n.petrinet"\ninject (a) <- {}\nfire [first]\nfire [second]\n'
+    plain = _played(tmp_path, {"n.petrinet": net}, play)
+
+    # when: only the net drawing requests separate copies
+    copies = _played(tmp_path, {"n.petrinet": net + "decorate (b) copies\n"}, play)
+
+    # then: the sequence still has the same queue and messages
+    expected = render_plantuml(sequence_view(plain))
+    assert "Queue" in expected
+    assert render_plantuml(sequence_view(copies)) == expected
+
+
+def test_walkthrough_uses_the_default_views_plain_copies(tmp_path: Path) -> None:
+    # given: a view that splits a plain place and pins its first copy
+    net = (
+        "(a) -> [put] -> (held) -> [take] -> (b)\n"
+        "marking initial (a) <- 1\n"
+        "view default fusion (held) copies\n"
+        'view default position (held)@[put] at {"x": 20, "y": 40}\n'
+    )
+    play = 'play s\nnet "n.petrinet"\nfire [put]\nfire [take]\n'
+    trace = _played(tmp_path, {"n.petrinet": net}, play)
+
+    # when: the walkthrough draws the same subnet at each step
+    document = walkthrough_document(trace, scope="subnet")
+
+    # then: the stage uses the pin, and both halves keep the local nodes
+    stage = document["stage"]["dot"]
+    assert 'pos="20,40!"' in next(
+        line for line in stage.splitlines() if '"held@put" [' in line
+    )
+    for key in ("before_dot", "after_dot"):
+        dot = document["steps"][0][key]
+        assert "held@put" in dot and "held@take" in dot
+
+
+def test_subnet_does_not_share_copies_with_different_pins(tmp_path: Path) -> None:
+    # given: a and b share a copy in the full net, but c has its own
+    net = (
+        "(ready) -> [a] -> (done)\n"
+        "(ready) -> [b] -> (done)\n"
+        "(ready) -> [c] -> (done)\n"
+        "(clock) -token->? [a]\n(clock) -token->? [b]\n(clock) -token->? [c]\n"
+        "marking initial (ready) <- 2\nmarking initial (clock) <- 1\n"
+        "decorate (clock) copies\ndecorate (clock) beside\n"
+        'view default position (clock)@[b] at {"x": 20, "y": 40}\n'
+        'view default position (clock)@[c] at {"x": 60, "y": 40}\n'
+    )
+    play = 'play s\nnet "n.petrinet"\nfire [b]\nfire [c]\n'
+
+    # when: the play omits a, so b and c become neighbors
+    trace = _played(tmp_path, {"n.petrinet": net}, play)
+    stage = walkthrough_document(trace)["stage"]["dot"]
+
+    # then: each pin still lands on its own copy
+    for name, x in (("b", 20), ("c", 60)):
+        node = next(line for line in stage.splitlines() if f'"clock@{name}" [' in line)
+        assert f'pos="{x},40!"' in node
 
 
 def test_the_first_advance_of_a_clock_draws_nothing(tmp_path: Path) -> None:
@@ -1116,9 +1182,7 @@ def test_show_sequence_sets_the_play_and_path_modes() -> None:
 
 def test_a_quoted_sequence_is_still_a_color() -> None:
     # when
-    play = parse_play(
-        'play s\nnet "n.petrinet"\nshow "sequence" id\nperson Ops\n'
-    )
+    play = parse_play('play s\nnet "n.petrinet"\nshow "sequence" id\nperson Ops\n')
 
     # then
     assert play.sequence is None
@@ -1145,8 +1209,7 @@ def test_sequence_and_actor_settings_reject_repeats(body: str, code: str) -> Non
 def test_record_and_box_lines_parse() -> None:
     # when
     play = parse_play(
-        'play s\nnet "n.petrinet"\nrecord "Branch home"\n'
-        'box "Night crew" Runner Desk\n'
+        'play s\nnet "n.petrinet"\nrecord "Branch home"\nbox "Night crew" Runner Desk\n'
     )
 
     # then

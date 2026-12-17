@@ -492,9 +492,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--no-fusion",
         action="store_true",
         help=(
-            "Deprecated. Render every fusion-annotated place as one ordinary "
-            "node instead of per-transition copies. Still wins over "
-            "`decorate (P) single` and `view V fusion (P) single`."
+            "Deprecated. Draw every place once as an ordinary node. "
+            "This overrides copies from decorations and views. "
+            "Use `decorate (P) single` for a fusion place or "
+            "`view V fusion (P) single` for any place in one view."
         ),
     )
     view_options = parser.add_mutually_exclusive_group()

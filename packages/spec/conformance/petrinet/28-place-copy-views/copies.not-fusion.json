@@ -3,22 +3,22 @@
     "code": "PN202",
     "column": 1,
     "file": "copies.not-fusion.petrinet",
+    "help": "use `decorate (seed) copies` or position the place",
     "line": 6,
-    "message": "view 'lanes' positions place copy (seed)@[emit], but (seed) is not a fusion place",
+    "message": "view 'lanes' positions place copy (seed)@[emit], but (seed) has no copies in this view",
     "span": {
+      "end": {
+        "byteOffset": 145,
+        "column": 54,
+        "line": 6
+      },
       "source": "copies.not-fusion.petrinet",
       "start": {
         "byteOffset": 92,
-        "line": 6,
-        "column": 1
-      },
-      "end": {
-        "byteOffset": 145,
-        "line": 6,
-        "column": 54
+        "column": 1,
+        "line": 6
       }
-    },
-    "help": "annotate (seed) with `fusion true`, or position the place"
+    }
   },
   "source": {
     "sourceId": "copies.not-fusion.petrinet",

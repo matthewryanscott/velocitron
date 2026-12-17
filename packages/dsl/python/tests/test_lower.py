@@ -44,6 +44,30 @@ def test_lower_petrinet_text_lowers_a_net_without_resolving_it() -> None:
     assert not hasattr(lower_module, "resolve_contribution_ir")
 
 
+def test_copies_can_name_the_place_and_its_decoration() -> None:
+    # given: a place named after the decoration
+    text = "net demo\ndecorate (copies) copies\n"
+    # when: the source is lowered without resolving the place
+    fact = lower_petrinet_text(text, "demo.petrinet")["contributions"][-1]
+    # then: the keyword names a place and requests local copies
+    assert fact["kind"] == "decoration.copies"
+    assert fact["target"] == {"type": "place", "name": "copies"}
+    assert fact["value"] == {}
+
+
+@pytest.mark.parametrize("target", ["[start]", "@job"])
+def test_copies_rejects_non_place_targets(target: str) -> None:
+    # given: a transition or arc handle
+    text = f"net demo\ndecorate {target} copies\n"
+    # when: lowering rejects the decoration
+    with pytest.raises(PetrinetDslError) as error:
+        lower_petrinet_text(text, "demo.petrinet")
+    # then: the diagnostic identifies the invalid target
+    assert error.value.diagnostic.message == (
+        f"copies decorations apply to places; {target} cannot be drawn as local copies"
+    )
+
+
 def test_lower_petrinet_text_lowers_a_composition_without_merging_it() -> None:
     # given: a composition whose use targets are not on disk
     # when: the package lowers it

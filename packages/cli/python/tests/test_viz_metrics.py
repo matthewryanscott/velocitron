@@ -95,6 +95,51 @@ def test_a_rendered_net_stamps_arc_ids(
     assert 'id="arc:1"' in captured.out
 
 
+def test_plain_copies_follow_the_selected_view_and_keep_arc_ids(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # given: the default view swaps which place has a local copy
+    path = tmp_path / "sample.petrinet"
+    path.write_text(
+        _LEAF
+        + """
+decorate (src) copies
+decorate (src) beside
+decorate (dst) beside
+view default fusion (src) single
+view default fusion (dst) copies
+view default position (src) at {"x": 3, "y": 4}
+view default position (src)@[go] at {"x": 5, "y": 6}
+view default position (dst)@[go] at {"x": 250, "y": 0}
+""",
+        encoding="utf-8",
+    )
+
+    def draw(*args: str) -> str:
+        code = viz_main([str(path), *args])
+        captured = capsys.readouterr()
+        assert code == 0, captured.err
+        return captured.out
+
+    # when: the command selects the default, no view, another view or no copies
+    default = draw()
+    bare = draw("--no-view")
+    placed = draw("--view", "placed")
+    flat = draw("--no-fusion")
+    # then: the default uses the place point for src and the copy point for dst
+    assert '"src" -> "go"' in default and '"go" -> "dst@go"' in default
+    assert 'pos="3,4!"' in default and 'pos="5,6!"' not in default
+    assert 'pos="250,0!"' in default
+    assert 'id="arc:0"' in default and 'id="arc:1"' in default
+    # and: other views and no view use the decoration, not the default view
+    for dot in (bare, placed):
+        assert '"src@go" -> "go"' in dot and '"go" -> "dst"' in dot
+        assert dot.count('class="copy"') == 1
+    assert "cluster_beside" in bare and "cluster_beside" not in placed
+    assert '"go" -> "dst"' in flat and '"src" -> "go"' in flat
+    assert 'class="copy"' not in flat and 'pos="250,0!"' not in flat
+
+
 def test_metrics_reports_a_missing_graphviz(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -135,7 +180,7 @@ def test_metrics_runs_the_engine_named_in_the_dot(
 ) -> None:
     # given: a net whose placed view pins positions, so the DOT names neato
     path = tmp_path / "sample.petrinet"
-    path.write_text(_LEAF, encoding="utf-8")
+    path.write_text(_LEAF + "\nview placed fusion (src) copies\n", encoding="utf-8")
     # when: metrics runs with no view, then with the pinned view
     plain = viz_main([str(path), "--metrics"])
     plain_out = capsys.readouterr()
@@ -148,6 +193,11 @@ def test_metrics_runs_the_engine_named_in_the_dot(
     viewed_report = json.loads(viewed_out.out)
     assert plain_report["engine"] == "dot"
     assert viewed_report["engine"] == "neato"
+    # and: the edge to a local copy still names its source arc
+    assert {edge["id"] for edge in viewed_report["edge_length"]["longest"]} == {
+        "arc:0",
+        "arc:1",
+    }
     assert isinstance(plain_report["crossings"], int)
     assert isinstance(viewed_report["crossings"], int)
     assert plain_report["graphviz_version"]

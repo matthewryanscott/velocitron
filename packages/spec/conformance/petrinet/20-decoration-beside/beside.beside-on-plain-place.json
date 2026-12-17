@@ -3,9 +3,9 @@
     "code": "PN202",
     "column": 1,
     "file": "beside.beside-on-plain-place.petrinet",
-    "help": "annotate it with `(switch) annotation fusion true`, or remove the beside decoration",
+    "help": "use `decorate (switch) copies` or remove the beside decoration",
     "line": 6,
-    "message": "beside decoration needs a fusion place; (switch) is drawn once, so it has no local copies to place",
+    "message": "beside decoration needs local copies of (switch)",
     "span": {
       "end": {
         "byteOffset": 110,

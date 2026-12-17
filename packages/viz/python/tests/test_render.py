@@ -206,6 +206,62 @@ def test_a_fusion_place_is_one_local_copy_per_transition() -> None:
     assert "window@" not in flat
 
 
+def test_plain_copies_repeat_the_marking_and_reuse_each_transitions_node() -> None:
+    # given: gated both reads from and writes to the same marked place
+    net = _feature_net()
+    payload = {"decorations": {"place:buffer": {"copies": True}}}
+    decorations = velocitron_viz.read_decorations(
+        {"annotations": {"petrinet.dsl/v1": payload}}
+    )
+    raw = _lanes(
+        {
+            "place:buffer": {"x": 5, "y": 10},
+            "place:buffer@transition:gated": {"x": 40, "y": 80},
+        }
+    )
+    # when: the view pins one copy and gives the place a fallback position
+    model = net_render_model(net, decorations=decorations)
+    dot = apply_view(model, raw, "lanes")
+    single = apply_view(
+        net_render_model(
+            net, decorations=decorations, fusion_modes={"buffer": "single"}
+        ),
+        raw,
+        "lanes",
+    )
+    # then: both solid copies show the marking, and each has its own point
+    assert dot.count('class="copy", style=solid, color="gray40"') == 2
+    assert 'class="fusion"' not in dot
+    for name, point in (("gated", "40,80"), ("work", "5,10")):
+        node = _node(dot, f"buffer@{name}")
+        assert "● × 2 job" in node
+        assert f'pos="{point}!"' in node
+    assert '"buffer@gated" -> "gated"' in dot
+    assert '"gated" -> "buffer@gated"' in dot
+    assert '"buffer" [' not in dot
+    # and: a single plain node ignores copy positions and keeps its normal style
+    assert 'pos="5,10!"' in _node(single, "buffer")
+    assert "40,80" not in single and 'class="copy"' not in single
+    assert 'class="fusion"' not in single
+
+
+def test_a_plain_place_without_arcs_keeps_one_visible_marking() -> None:
+    # given: a walkthrough step shows only a place that normally has copies
+    net = Net(
+        name="step",
+        places=[Place("pending", ["job"])],
+        transitions=[],
+        arcs=[],
+        initial_marking=Marking({"pending": [Token("job", {})]}),
+    )
+    decorations = Decorations(nodes={"place:pending": Decoration(copies=True)})
+    # when: the drawing has no transition for a local copy
+    dot = net_to_dot(net, decorations=decorations)
+    # then: the ordinary place and its token remain visible
+    assert '"pending" [shape=ellipse' in dot
+    assert "● job" in dot and 'class="copy"' not in dot
+
+
 def test_single_draws_one_dashed_fusion_node_and_a_view_can_override_it() -> None:
     """decorate single keeps the fusion style; a view wins; --no-fusion wins."""
     # given: switch asks to be one node, and budget stays a beside copy
@@ -359,6 +415,53 @@ def _read_switch(name: str) -> Arc:
         to_transition=name,
         consume=ConsumePattern("job", None, "read"),
     )
+
+
+def test_an_ignored_copy_position_preserves_other_beside_clusters() -> None:
+    # given: pending is one node and switch sits beside the transitions
+    switch = Place("switch", ["job"], annotations={"fusion": True})
+    net = _choice(
+        [_read_switch("hold"), _read_switch("skip")], [switch], ["hold", "skip"]
+    )
+    model = net_render_model(
+        net,
+        decorations=Decorations(nodes={"place:switch": Decoration(beside=True)}),
+        fusion_modes={"pending": "single"},
+    )
+    raw = _lanes({"place:pending@transition:hold": {"x": 40, "y": 80}})
+    # when: the only position names a copy that is not drawn
+    dot = apply_view(model, raw, "lanes")
+    # then: the layout keeps the switch cluster and has no pinned nodes
+    assert "cluster_beside" in dot
+    assert "layout=neato" not in dot
+    assert 'pos="' not in dot
+
+
+def test_only_inputs_drawn_once_determine_which_plain_copies_share() -> None:
+    # given: both transitions use one plain input and one fusion input
+    switch = Place("switch", ["job"], annotations={"fusion": True})
+    net = _choice(
+        [_read_switch("hold"), _read_switch("skip")], [switch], ["hold", "skip"]
+    )
+    beside = Decorations(nodes={"place:pending": Decoration(beside=True)})
+    unshared = Decorations(
+        nodes={"place:pending": Decoration(beside=True, beside_share=False)}
+    )
+    modes = {"pending": "copies", "switch": "single"}
+    # when: a view copies pending and draws switch once
+    separate = net_to_dot(net, decorations=beside, fusion_modes={"pending": "copies"})
+    shared = net_to_dot(net, decorations=beside, fusion_modes=modes)
+    outward = net_to_dot(net, decorations=unshared, fusion_modes=modes)
+    flat = net_to_dot(net, decorations=beside, fusion_modes=modes, render_fusion=False)
+    # then: only the single switch makes these transitions siblings
+    assert '"pending@hold"' in separate and '"pending@skip"' in separate
+    assert '"pending@hold+skip" -> "hold"' in shared
+    assert '"pending@hold+skip" -> "skip"' in shared
+    assert shared.count('class="copy"') == 1
+    assert 'class="fusion", style=dashed' in shared
+    assert '"pending@hold"; "hold"; "skip"; "pending@skip"' in outward
+    assert '"pending" -> "hold"' in flat
+    assert "pending@" not in flat and "cluster_beside" not in flat
 
 
 def test_neighbor_siblings_share_one_fusion_copy() -> None:

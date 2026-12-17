@@ -18,7 +18,7 @@ workloads.
 
 `netToDot` draws one net. `netRenderModel` returns that DOT plus the line
 index a view needs. `applyView` writes positions and routes through that
-index. `fusionLayout` places fusion copies, including one shared copy
+index. `fusionLayout` places plain and fusion copies, including one shared copy
 between two neighbor transitions of one choice.
 
 Pass a net in the same shape `@velocitron/engine` accepts (`Net`, `Place`,

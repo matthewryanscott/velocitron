@@ -2,7 +2,7 @@
  * Graphviz DOT for one already-built net.
  *
  * Port of the standalone-net path in `velocitron.viz`: places, ports,
- * transitions, consume and produce arcs, markings, fusion copies, and
+ * transitions, consume and produce arcs, markings, local copies, and
  * beside rows. Composition diagrams, the feature legend, paired
  * walkthrough graphs, and per-token step marks stay in the Python
  * library. This module does not parse a document or install a console
@@ -84,7 +84,7 @@ export interface NetRenderOptions {
   readonly style?: RenderStyle;
   readonly renderFusion?: boolean;
   readonly decorations?: Decorations;
-  /** Place name to `"single"` or `"copies"`. A view's choice; it wins over `decorate single`. */
+  /** A view's `"single"` or `"copies"` choice overrides the place decoration. */
   readonly fusionModes?: Readonly<Record<string, string>>;
 }
 
@@ -108,7 +108,7 @@ export interface RenderModel {
   readonly graphAttrLine: number;
   readonly besideLines: readonly number[];
   readonly besidePlacements: readonly BesidePlacement[];
-  /** Drawn fusion copy `(place, transition)` → node line. A shared copy is one line under both transitions. */
+  /** Drawn copy `(place, transition)` → node line. A shared copy is one line under both transitions. */
   readonly copyLines: ReadonlyMap<string, number>;
 }
 
@@ -330,6 +330,19 @@ export function fusionLayout(
 ): FusionLayout {
   const ranks = flowRanks(net);
   const instances = fusionInstances(net, fusion, ranks);
+  if (instances.length === 0) return {copies: new Map(), rows: []};
+
+  const transitionNames = new Set(net.transitions.map((transition) => transition.name));
+  const usedIds = new Set(transitionNames);
+  for (const place of net.places) usedIds.add(place.name);
+  let fallback = 1;
+  const copyId = (candidate: string): string => {
+    // A fallback without @ cannot take another copy's preferred ID.
+    while (usedIds.has(candidate)) candidate = `copy_${fallback++}`;
+    usedIds.add(candidate);
+    return candidate;
+  };
+
   const besideOf = (place: string): Decoration | undefined => {
     const decoration = decorations.nodes[`place:${place}`];
     return decoration?.beside === true ? decoration : undefined;
@@ -370,7 +383,7 @@ export function fusionLayout(
           for (let index = 0; index < run.length - 1; index += 2) {
             const left = run[index]!;
             const right = run[index + 1]!;
-            const copy = copyId(place, [left, right]);
+            const copy = copyId(`${place}@${left}+${right}`);
             shared.set(pairKey(place, left), copy);
             shared.set(pairKey(place, right), copy);
             pushMap(gaps, edgeKey(left, right), place);
@@ -390,6 +403,11 @@ export function fusionLayout(
         first = index + 1;
       }
     }
+  }
+  const copies = new Map<string, string>();
+  for (const [place, transition] of instances) {
+    const key = pairKey(place, transition);
+    copies.set(key, shared.get(key) ?? copyId(`${place}@${transition}`));
   }
   const segmentOf = new Map<string, number>();
   segments.forEach((segment, index) => {
@@ -420,12 +438,12 @@ export function fusionLayout(
                 : left.length + sharedLeft <= right.length + sharedRight
                   ? "left"
                   : "right";
-        (side === "left" ? left : right).push(copyId(place, [transition]));
+        (side === "left" ? left : right).push(copies.get(key)!);
       }
       order.push(...left.reverse(), transition, ...right);
       if (after !== undefined) {
         for (const place of gaps.get(edgeKey(transition, after)) ?? []) {
-          order.push(copyId(place, [transition, after]));
+          order.push(copies.get(pairKey(place, transition))!);
         }
       }
     }
@@ -451,19 +469,11 @@ export function fusionLayout(
     seenRows.add(key);
     rows.push(row(segment === undefined ? [transition] : segments[segment]!));
   }
-  const transitionNames = new Set(net.transitions.map((transition) => transition.name));
   rows.sort((left, right) => {
     const leftName = left.find((node) => transitionNames.has(node)) ?? "";
     const rightName = right.find((node) => transitionNames.has(node)) ?? "";
     return compareOrder([...nodeOrder("transition", leftName, ranks)], [...nodeOrder("transition", rightName, ranks)]);
   });
-  const copies = new Map<string, string>();
-  for (const [place, transition] of instances) {
-    copies.set(
-      pairKey(place, transition),
-      shared.get(pairKey(place, transition)) ?? copyId(place, [transition]),
-    );
-  }
   return {copies, rows};
 }
 
@@ -670,18 +680,7 @@ function netBody(
     ? undefined
     : (args.marking ?? net.initialMarking);
   const copyPlaces = new Set<string>();
-  const singlePlaces = new Set<string>();
-  if (args.renderFusion) {
-    for (const place of net.places) {
-      if (!isFusionPlace(place)) continue;
-      if (resolveFusionMode(place.name, args.decorations, args.fusionModes) === "single") {
-        singlePlaces.add(place.name);
-      } else {
-        copyPlaces.add(place.name);
-      }
-    }
-  }
-  const fusion = copyPlaces;
+  let connected: Set<string> | undefined;
   const tokensOf = (place: Place): readonly Token[] => selected?.[place.name] ?? [];
   const nodeDecoration = (key: string): Decoration => args.decorations.nodes[key] ?? NO_DECORATION;
   const lines: string[] = [];
@@ -691,12 +690,26 @@ function netBody(
     compareOrder([...nodeOrder("place", left.name, ranks)], [...nodeOrder("place", right.name, ranks)]),
   );
   for (const place of placesInOrder) {
-    if (fusion.has(place.name)) continue;
+    const fusion = args.renderFusion && isFusionPlace(place);
+    if (
+      args.renderFusion &&
+      resolveFusionMode(place.name, args.decorations, args.fusionModes, fusion) === "copies"
+    ) {
+      // A walkthrough can show a plain place without any of its arcs.
+      if (!fusion && connected === undefined) {
+        connected = new Set<string>();
+        for (const arc of net.arcs) connected.add(isConsume(arc) ? arc.from.place : arc.to.place);
+      }
+      if (fusion || connected?.has(place.name)) {
+        copyPlaces.add(place.name);
+        continue;
+      }
+    }
     args.recorder?.recordNode(`place:${place.name}`, lines.length);
     const attrs = placeAttrs(place, tokensOf(place), {
       label: memberLabel(place.name),
       style: args.style,
-      fusion: singlePlaces.has(place.name),
+      fusion,
       decoration: nodeDecoration(`place:${place.name}`),
     });
     lines.push(`${indent}${quote(`${prefix}${place.name}`)} [${attrs}];`);
@@ -713,9 +726,9 @@ function netBody(
     lines.push(`${indent}${quote(`${prefix}${transition.name}`)} [${attrs}];`);
   }
   lines.push("");
-  const layout = fusionLayout(net, fusion, args.decorations);
+  const layout = fusionLayout(net, copyPlaces, args.decorations);
   const drawn = new Map<string, {line: number; place: string}>();
-  if (fusion.size > 0) {
+  if (copyPlaces.size > 0) {
     const places = new Map(net.places.map((place) => [place.name, place]));
     const transitions = new Map(net.transitions.map((transition) => [transition.name, transition]));
     const copies = [...layout.copies].sort((left, right) => {
@@ -745,7 +758,8 @@ function netBody(
       const attrs = placeAttrs(place, tokensOf(place), {
         label,
         style: args.style,
-        fusion: true,
+        fusion: isFusionPlace(place),
+        copy: true,
         decoration: nodeDecoration(`place:${placeName}`),
       });
       lines.push(`${indent}${quote(`${prefix}${copy}`)} [${attrs}];`);
@@ -822,7 +836,7 @@ function measureTransition(
 function placeAttrs(
   place: Place,
   tokens: readonly Token[],
-  args: {label: string; style: Style; fusion?: boolean; decoration: Decoration},
+  args: {label: string; style: Style; fusion: boolean; copy?: boolean; decoration: Decoration},
 ): string {
   const accepted = place.accepts.filter((type) => type !== GENERIC);
   const lines = args.style.htmlLabels
@@ -839,8 +853,10 @@ function placeAttrs(
   lines.push(...decorationLines(args.decoration, args.style));
   lines.push(...markingLines(tokens, args.style));
   let attrs = `shape=ellipse, ${labelAttr(lines, args.style)}`;
-  if (args.fusion === true) {
-    attrs += `, class="fusion", style=dashed, color="${FUSION_BORDER}", fontcolor="${FUSION_FONT}"`;
+  if (args.fusion || args.copy) {
+    const nodeClass = args.fusion ? "fusion" : "copy";
+    const outline = args.fusion ? "dashed" : "solid";
+    attrs += `, class="${nodeClass}", style=${outline}, color="${FUSION_BORDER}", fontcolor="${FUSION_FONT}"`;
   } else if (place.port !== undefined) {
     const [fill, border] = place.port.direction === "input"
       ? [INPUT_PORT_FILL, INPUT_PORT_BORDER]
@@ -1125,10 +1141,6 @@ function isConsume(arc: Arc): arc is ConsumeArc {
 
 function isProduce(arc: Arc): arc is ProduceArc {
   return "produce" in arc;
-}
-
-function copyId(place: string, transitions: readonly string[]): string {
-  return `${place}@${transitions.join("+")}`;
 }
 
 function pairKey(place: string, transition: string): string {

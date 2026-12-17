@@ -30,20 +30,17 @@ from velocitron_dsl import (
     valid_capacity_key,
     valid_field_path,
 )
-from velocitron_engine import (
-    Arc,
-    ConsumePattern,
-    Net,
-    Place,
-    ProduceTemplate,
-    Transition,
-)
 from velocitron_ir import (
     CONTRIBUTION_IR_FORMAT,
     CONTRIBUTION_IR_VERSION,
     contribution_ir_schema,
 )
-from velocitron_viz import Decoration, Decorations, fusion_layout
+from velocitron_viz import (
+    fusion_layout,
+    read_decorations,
+    read_fusion_modes,
+    resolve_fusion_mode,
+)
 
 from .parse import NetValidationError, parse_composition, parse_net
 
@@ -344,6 +341,7 @@ _INVALID_CONTRIBUTION_MESSAGES: Final[Mapping[str, str]] = {
     "decoration.quiet": "invalid quiet decoration contribution",
     "decoration.beside": "invalid beside decoration contribution",
     "decoration.single": "invalid single decoration contribution",
+    "decoration.copies": "invalid copies decoration contribution",
     "decoration.show": "invalid show decoration contribution",
     "document.extensions": "invalid document extensions contribution",
     "domain.values": "invalid domain contribution",
@@ -1119,93 +1117,6 @@ def _view_position_target(raw: object) -> tuple[str, str] | None:
 def _copy_parts(key: str) -> tuple[str, str]:
     place, transition = key.removeprefix("place:").split("@transition:", 1)
     return place, transition
-
-
-def _fusion_copy_ids(
-    accepts: Mapping[str, Sequence[str]],
-    transition_names: Sequence[str],
-    arcs: Sequence[Mapping[str, Any]],
-    annotations: Mapping[tuple[str, str], Mapping[str, tuple[Any, Any]]],
-    decorations: Mapping[str, Mapping[str, tuple[Any, Any]]],
-) -> dict[tuple[str, str], str]:
-    """The drawn copy id of each fusion place at each transition that uses it.
-
-    Shared ids match ``fusion_layout`` (ADR 0035): two neighbor transitions
-    that share one non-fusion input and a ``beside`` place with no side draw
-    one copy. ``share: false`` keeps one id per transition (ADR 0070).
-    """
-    nodes: dict[str, Decoration] = {}
-    for subject, facts in decorations.items():
-        beside = facts.get("beside")
-        if beside is None or not subject.startswith("place:"):
-            continue
-        raw_beside = beside[0]
-        side_value = (
-            cast(Mapping[str, Any], raw_beside).get("side")
-            if isinstance(raw_beside, Mapping)
-            else None
-        )
-        share = (
-            cast(Mapping[str, Any], raw_beside).get("share")
-            if isinstance(raw_beside, Mapping)
-            else None
-        )
-        nodes[subject] = Decoration(
-            beside=True,
-            beside_side=side_value if isinstance(side_value, str) else None,
-            beside_share=share is not False,
-        )
-    places: list[Place] = []
-    fusion: set[str] = set()
-    for name, colors in accepts.items():
-        fact = annotations.get(("place", name), {}).get("fusion")
-        is_fusion = fact is not None and fact[0] is True
-        if is_fusion:
-            fusion.add(name)
-        places.append(
-            Place(
-                name,
-                list(colors),
-                annotations={"fusion": True} if is_fusion else None,
-            )
-        )
-    engine_arcs: list[Arc] = []
-    for arc in arcs:
-        if "consume" in arc:
-            consume = cast(Mapping[str, Any], arc["consume"])
-            mode = consume.get("mode", "consume")
-            engine_arcs.append(
-                Arc(
-                    from_place=cast(str, arc["from"]["place"]),
-                    to_transition=cast(str, arc["to"]["transition"]),
-                    consume=ConsumePattern(
-                        type=cast(str, consume["type"]),
-                        predicate=None,
-                        mode=mode
-                        if mode in {"consume", "read", "inhibit"}
-                        else "consume",
-                    ),
-                )
-            )
-        else:
-            produce = cast(Mapping[str, Any], arc["produce"])
-            engine_arcs.append(
-                Arc(
-                    from_transition=cast(str, arc["from"]["transition"]),
-                    to_place=cast(str, arc["to"]["place"]),
-                    produce=ProduceTemplate(
-                        type=cast(str, produce["type"]),
-                        destination=cast(str, produce["destination"]),
-                    ),
-                )
-            )
-    net = Net(
-        name="place-copies",
-        places=places,
-        transitions=[Transition(name) for name in transition_names],
-        arcs=engine_arcs,
-    )
-    return dict(fusion_layout(net, fusion, Decorations(nodes=nodes)).copies)
 
 
 def resolve_contribution_ir(
@@ -2474,6 +2385,7 @@ def resolve_contribution_ir(
             "decoration.quiet",
             "decoration.beside",
             "decoration.single",
+            "decoration.copies",
             "decoration.show",
         ):
             member = kind.removeprefix("decoration.")
@@ -2482,7 +2394,7 @@ def resolve_contribution_ir(
                 {"color"}
                 if member in ("quiet", "show")
                 else {"place"}
-                if member in ("beside", "single")
+                if member in ("beside", "single", "copies")
                 else {"transition", "arcHandle"}
                 if member == "summary"
                 else {"place", "transition", "arcHandle"}
@@ -2500,10 +2412,7 @@ def resolve_contribution_ir(
                     and ("share" not in value or value.get("share") is False)
                 )
                 decoration_value = dict(value)
-            elif member == "single":
-                valid_value = not value
-                decoration_value = True
-            elif member == "quiet":
+            elif member in ("single", "copies", "quiet"):
                 valid_value = not value
                 decoration_value = True
             elif member == "show":
@@ -3075,11 +2984,18 @@ def resolve_contribution_ir(
     needs_copies = any(
         subject_type == "placeCopy" for _, subject_type in positions
     ) or any(base_kind == "placeCopy" for _, base_kind, _, _ in relative_bases)
-    copy_ids = (
-        _fusion_copy_ids(accepts, list(transitions), arcs, annotations, decorations)
+    touching: set[tuple[str, str]] = (
+        {(arc["place"], arc["transition"]) for arc in arc_declarations}
         if needs_copies
-        else {}
+        else set()
     )
+    copied_in_views = {
+        place for (_, place), (mode, _) in view_fusions.items() if mode == "copies"
+    }
+
+    def is_fusion_place(place: str) -> bool:
+        fact = annotations.get(("place", place), {}).get("fusion")
+        return fact is not None and fact[0] is True
 
     def reject_copy(
         view_name: str,
@@ -3105,16 +3021,20 @@ def resolve_contribution_ir(
                 fact_span,
                 "declare the transition in topology before positioning it",
             )
-        fusion = annotations.get(("place", place), {}).get("fusion")
-        if fusion is None or fusion[0] is not True:
+        mode = view_fusions.get((view_name, place))
+        if (
+            not is_fusion_place(place)
+            and "copies" not in decorations.get(f"place:{place}", {})
+            and (mode is None or mode[0] != "copies")
+        ):
             raise _resolution_error(
                 "PN202",
                 f"view {view_name!r} {role} ({place})@[{transition}], but "
-                f"({place}) is not a fusion place",
+                f"({place}) has no copies in this view",
                 fact_span,
-                f"annotate ({place}) with `fusion true`, or position the place",
+                f"use `decorate ({place}) copies` or position the place",
             )
-        if (place, transition) not in copy_ids:
+        if (place, transition) not in touching:
             raise _resolution_error(
                 "PN202",
                 f"view {view_name!r} {role} ({place})@[{transition}], but "
@@ -3123,13 +3043,9 @@ def resolve_contribution_ir(
                 f"draw an arc between ({place}) and [{transition}]",
             )
 
-    shared_groups: dict[
-        tuple[str, str, str],
-        list[tuple[str, dict[str, Any], Mapping[str, Any]]],
-    ] = {}
     for (view_name, subject_type), view_positions in positions.items():
         if subject_type == "placeCopy":
-            for subject_key, (position, fact_span) in view_positions.items():
+            for subject_key, (_, fact_span) in view_positions.items():
                 place, transition = _copy_parts(subject_key)
                 reject_copy(
                     view_name,
@@ -3137,10 +3053,6 @@ def resolve_contribution_ir(
                     transition,
                     fact_span,
                     role="positions place copy",
-                )
-                copy = copy_ids[(place, transition)]
-                shared_groups.setdefault((view_name, place, copy), []).append(
-                    (transition, position, fact_span)
                 )
             continue
         known = (
@@ -3172,25 +3084,6 @@ def resolve_contribution_ir(
                     target_span,
                     f"declare the {subject_type} in topology before positioning it",
                 )
-    for (view_name, place, _), entries in shared_groups.items():
-        if len(entries) < 2:
-            continue
-        first_position = entries[0][1]
-        if all(
-            json_values_equal(position, first_position) for _, position, _ in entries
-        ):
-            continue
-        labels = " and ".join(
-            f"({place})@[{transition}]" for transition, _, _ in entries
-        )
-        raise _resolution_error(
-            "PN202",
-            f"conflicting position facts for shared place copy {labels} "
-            f"in view {view_name!r}",
-            entries[-1][2],
-            "give the shared copy one position",
-            (("first position was declared here", entries[0][2]),),
-        )
     for view_name, base_kind, base_name, fact_span in relative_bases:
         if base_kind == "placeCopy":
             place, transition = _copy_parts(base_name)
@@ -3269,63 +3162,52 @@ def resolve_contribution_ir(
                 next(iter(facts.values()))[1],
                 f"declare the {noun} before decorating it",
             )
-        fusion = annotations.get(("place", subject_name), {}).get("fusion")
-        fusion_true = fusion is not None and fusion[0] is True
-        missing_fusion = [
-            member
-            for member in ("beside", "single")
-            if member in facts and not fusion_true
-        ]
-        if missing_fusion:
-            member = min(
-                missing_fusion,
-                key=lambda item: facts[item][1]["start"]["byteOffset"],
-            )
-            if member == "beside":
-                message = (
-                    f"beside decoration needs a fusion place; ({subject_name}) is "
-                    "drawn once, so it has no local copies to place"
+        if "single" in facts:
+            for other in ("copies", "beside"):
+                if other not in facts:
+                    continue
+                single_span = facts["single"][1]
+                other_span = facts[other][1]
+                if (
+                    single_span["start"]["byteOffset"]
+                    <= other_span["start"]["byteOffset"]
+                ):
+                    earlier, earlier_span, later_span = (
+                        "single",
+                        single_span,
+                        other_span,
+                    )
+                else:
+                    earlier, earlier_span, later_span = other, other_span, single_span
+                raise _resolution_error(
+                    "PN202",
+                    f"conflicting single and {other} decorations for ({subject_name})",
+                    later_span,
+                    "remove one declaration"
+                    if other == "copies"
+                    else "a single node has no copies to place; remove one declaration",
+                    ((f"first {earlier} decoration was declared here", earlier_span),),
                 )
-                help_text = (
-                    f"annotate it with `({subject_name}) annotation fusion true`, "
-                    "or remove the beside decoration"
-                )
-            else:
-                message = (
+            if not is_fusion_place(subject_name):
+                raise _resolution_error(
+                    "PN202",
                     f"single decoration needs a fusion place; ({subject_name}) is "
-                    "drawn once, so there is no fused drawing to collapse"
+                    "not annotated fusion true",
+                    facts["single"][1],
+                    "remove the single decoration",
                 )
-                help_text = (
-                    f"annotate it with `({subject_name}) annotation fusion true`, "
-                    "or remove the single decoration"
-                )
+        if (
+            "beside" in facts
+            and "copies" not in facts
+            and subject_name not in copied_in_views
+            and not is_fusion_place(subject_name)
+        ):
             raise _resolution_error(
                 "PN202",
-                message,
-                facts[member][1],
-                help_text,
-            )
-        if "single" in facts and "beside" in facts:
-            single_span = facts["single"][1]
-            beside_span = facts["beside"][1]
-            if single_span["start"]["byteOffset"] <= beside_span["start"]["byteOffset"]:
-                earlier, earlier_span, later_span = (
-                    "single",
-                    single_span,
-                    beside_span,
-                )
-            else:
-                earlier, earlier_span, later_span = (
-                    "beside",
-                    beside_span,
-                    single_span,
-                )
-            raise _resolution_error(
-                "PN202",
-                f"conflicting single and beside decorations for ({subject_name})",
-                later_span,
-                "a single node has no copies to place; remove one declaration",
-                ((f"first {earlier} decoration was declared here", earlier_span),),
+                f"beside decoration needs local copies of ({subject_name})",
+                facts["beside"][1],
+                f"use `decorate ({subject_name}) copies` or remove the "
+                "beside decoration",
             )
     for (view_name, place), (_, fact_span) in view_fusions.items():
         if place not in accepts:
@@ -3335,16 +3217,6 @@ def resolve_contribution_ir(
                 f"{place!r}; presentation facts cannot declare semantic objects",
                 fact_span,
                 "declare the place in topology before choosing how to draw it",
-            )
-        fusion = annotations.get(("place", place), {}).get("fusion")
-        if fusion is None or fusion[0] is not True:
-            raise _resolution_error(
-                "PN202",
-                f"view {view_name!r} fusion fact needs a fusion place; "
-                f"({place}) is not annotated fusion true",
-                fact_span,
-                f"annotate it with `({place}) annotation fusion true`, "
-                "or remove the fusion fact",
             )
     for key, (_, fact_span) in domains.items():
         color = key.split(".", 1)[0]
@@ -3644,7 +3516,7 @@ def resolve_contribution_ir(
         result.setdefault("annotations", {})["petrinet.dsl/v1"] = payload
 
     try:
-        parse_net(result)
+        parsed_net = parse_net(result)
     except NetValidationError as error:
         parser_message = str(error)
         for transition, keys in binding_names.items():
@@ -3696,4 +3568,45 @@ def resolve_contribution_ir(
                     "fix the CEL expression syntax",
                 ) from None
         raise
+    if needs_copies and decorations:
+        # Pair copies on the final net so structural order includes the marking.
+        drawing = read_decorations(result)
+        for (view_name, subject_type), view_positions in positions.items():
+            if subject_type != "placeCopy" or len(view_positions) < 2:
+                continue
+            modes = read_fusion_modes(result, view_name)
+            copied = {
+                name
+                for name in accepts
+                if resolve_fusion_mode(
+                    name, drawing, modes, fusion=is_fusion_place(name)
+                )
+                == "copies"
+            }
+            if not any("beside" in decorations.get(f"place:{p}", {}) for p in copied):
+                continue
+            copy_ids = fusion_layout(parsed_net, copied, drawing).copies
+            shared: dict[
+                tuple[str, str], tuple[str, dict[str, Any], Mapping[str, Any]]
+            ] = {}
+            for subject_key, (position, fact_span) in view_positions.items():
+                place, transition = _copy_parts(subject_key)
+                if place not in copied:
+                    continue
+                copy_key = (place, copy_ids[place, transition])
+                first_transition, first_point, first_span = shared.setdefault(
+                    copy_key, (transition, position, fact_span)
+                )
+                if first_transition != transition and not json_values_equal(
+                    position, first_point
+                ):
+                    raise _resolution_error(
+                        "PN202",
+                        f"conflicting position facts for shared place copy "
+                        f"({place})@[{first_transition}] and ({place})@[{transition}] "
+                        f"in view {view_name!r}",
+                        fact_span,
+                        "give the shared copy one position",
+                        (("first position was declared here", first_span),),
+                    )
     return result

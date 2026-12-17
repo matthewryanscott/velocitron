@@ -102,6 +102,25 @@ describe("contribution IR shape loader", () => {
     );
   });
 
+  for (const [type, value] of [
+    ["transition", {}],
+    ["arcHandle", {}],
+    ["place", { copies: true }],
+  ]) {
+    it(`rejects copies on ${type} with value ${JSON.stringify(value)}`, () => {
+      // given: a non-place target or a resolved decoration value
+      const original = document("minimal-net.contribution-ir.json");
+      Object.assign(original.contributions[0], {
+        kind: "decoration.copies",
+        target: { type, name: "slot" },
+        value,
+      });
+      // when: the shape loader validates the fact
+      // then: the wire schema rejects the malformed contribution
+      assert.throws(() => loadContributionIr(original), ContributionIrShapeError);
+    });
+  }
+
   it("rejects an unsupported format before the schema walk", () => {
     // given: a document whose format is not the contribution-IR identifier
     const original = document("minimal-net.contribution-ir.json");

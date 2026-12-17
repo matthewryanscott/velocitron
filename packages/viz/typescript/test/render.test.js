@@ -15,6 +15,8 @@ import {
   fusionLayout,
   netRenderModel,
   netToDot,
+  readDecorations,
+  readFusionModes,
   siblingGroups,
 } from "../dist/index.js";
 
@@ -167,6 +169,99 @@ describe("net rendering", () => {
     assert.equal(dot.split("● tok").length - 1, 3);
     assert.ok(flat.includes('"window" ['));
     assert.equal(flat.includes("window@"), false);
+  });
+
+  it("repeats the marking on plain copies and reuses one node per transition", () => {
+    // given: gated both reads from and writes to the same marked place
+    const net = featureNet();
+    const decorations = readDecorations({
+      annotations: {"petrinet.dsl/v1": {decorations: {"place:buffer": {copies: true}}}},
+    });
+    const raw = lanes({
+      "place:buffer": {x: 5, y: 10},
+      "place:buffer@transition:gated": {x: 40, y: 80},
+    });
+    // when: the view pins one copy and gives the place a fallback position
+    const model = netRenderModel(net, {decorations});
+    const dot = applyView(model, raw, "lanes");
+    const single = applyView(netRenderModel(net, {decorations, fusionModes: {buffer: "single"}}), raw, "lanes");
+    // then: both solid copies show the marking, and each has its own point
+    assert.equal(dot.match(/class="copy", style=solid, color="gray40"/g)?.length, 2);
+    assert.ok(!dot.includes('class="fusion"'));
+    for (const [name, point] of [["gated", "40,80"], ["work", "5,10"]]) {
+      const node = nodeLine(dot, `buffer@${name}`);
+      assert.ok(node.includes("● × 2 job"));
+      assert.ok(node.includes(`pos="${point}!"`));
+    }
+    assert.ok(dot.includes('"buffer@gated" -> "gated"'));
+    assert.ok(dot.includes('"gated" -> "buffer@gated"'));
+    assert.ok(!dot.includes('"buffer" ['));
+    // and: a single plain node ignores copy positions and keeps its normal style
+    assert.ok(nodeLine(single, "buffer").includes('pos="5,10!"'));
+    assert.ok(!single.includes("40,80") && !single.includes('class="copy"'));
+    assert.ok(!single.includes('class="fusion"'));
+  });
+
+  it("keeps a place named __proto__ in the view's fusion choices", () => {
+    // given: the view requests copies for a place named __proto__
+    const raw = lanes({});
+    raw.annotations["petrinet.dsl/v1"].views.lanes.fusion = {"place:__proto__": "copies"};
+    // when: the renderer reads the view
+    const modes = readFusionModes(raw, "lanes");
+    // then: the place is an own key with its authored mode
+    assert.deepEqual(modes, {["__proto__"]: "copies"});
+  });
+
+  it("preserves other beside clusters when the only copy position is ignored", () => {
+    // given: pending is one node and switch sits beside the transitions
+    const net = choice(["hold", "skip"], ["hold", "skip"]);
+    const model = netRenderModel(net, {decorations: beside, fusionModes: {pending: "single"}});
+    const raw = lanes({"place:pending@transition:hold": {x: 40, y: 80}});
+    // when: the only position names a copy that is not drawn
+    const dot = applyView(model, raw, "lanes");
+    // then: the layout keeps the switch cluster and has no pinned nodes
+    assert.ok(dot.includes("cluster_beside"));
+    assert.ok(!dot.includes("layout=neato"));
+    assert.ok(!dot.includes('pos="'));
+  });
+
+  it("counts only inputs drawn once when grouping plain copies", () => {
+    // given: both transitions use one plain input and one fusion input
+    const net = choice(["hold", "skip"], ["hold", "skip"]);
+    const decorations = {...beside, nodes: {"place:pending": {beside: true}}};
+    const outwardOnly = {...beside, nodes: {"place:pending": {beside: true, besideShare: false}}};
+    const fusionModes = {pending: "copies", switch: "single"};
+    // when: a view copies pending and draws switch once
+    const separate = netToDot(net, {decorations, fusionModes: {pending: "copies"}});
+    const shared = netToDot(net, {decorations, fusionModes});
+    const outward = netToDot(net, {decorations: outwardOnly, fusionModes});
+    const flat = netToDot(net, {decorations, fusionModes, renderFusion: false});
+    // then: only the single switch makes these transitions siblings
+    assert.ok(separate.includes('"pending@hold"') && separate.includes('"pending@skip"'));
+    assert.ok(shared.includes('"pending@hold+skip" -> "hold"'));
+    assert.ok(shared.includes('"pending@hold+skip" -> "skip"'));
+    assert.equal(shared.match(/class="copy"/g)?.length, 1);
+    assert.ok(shared.includes('class="fusion", style=dashed'));
+    assert.ok(outward.includes('"pending@hold"; "hold"; "skip"; "pending@skip"'));
+    assert.ok(flat.includes('"pending" -> "hold"'));
+    assert.ok(!flat.includes("pending@") && !flat.includes("cluster_beside"));
+  });
+
+  it("keeps one visible marking on a plain place without arcs", () => {
+    // given: a walkthrough step shows only a place that normally has copies
+    const net = {
+      name: "step",
+      places: [{name: "pending", accepts: ["job"]}],
+      transitions: [],
+      arcs: [],
+      initialMarking: {pending: [{type: "job", data: {}}]},
+    };
+    const decorations = {...beside, nodes: {"place:pending": {copies: true}}};
+    // when: the drawing has no transition for a local copy
+    const dot = netToDot(net, {decorations});
+    // then: the ordinary place and its token remain visible
+    assert.ok(dot.includes('"pending" [shape=ellipse'));
+    assert.ok(dot.includes("● job") && !dot.includes('class="copy"'));
   });
 
   it("draws a single fusion place as one dashed node and lets a view override it", () => {

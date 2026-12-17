@@ -131,6 +131,7 @@ class Decoration:
     single: bool = False
     failure: bool = False
     faded: bool = False
+    copies: bool = False
 
 
 @dataclass(frozen=True)
@@ -170,6 +171,10 @@ def read_decorations(raw: Mapping[str, Any]) -> Decorations:
         if not isinstance(raw_entry, Mapping):
             raise ViewApplicationError(f"invalid decoration {subject!r}")
         entry = cast(Mapping[str, Any], raw_entry)
+        if "copies" in entry and (
+            kind != "place" or entry["copies"] is not True or "single" in entry
+        ):
+            raise ViewApplicationError(f"invalid decoration {subject!r}")
         if kind == "color":
             if entry.get("quiet") is True:
                 quiet_colors.add(name)
@@ -204,6 +209,7 @@ def read_decorations(raw: Mapping[str, Any]) -> Decorations:
                 else True
             ),
             single=entry.get("single") is True,
+            copies=entry.get("copies") is True,
         )
         if kind in ("place", "transition"):
             nodes[subject] = decoration
@@ -398,19 +404,20 @@ def resolve_fusion_mode(
     place: str,
     decorations: Decorations,
     fusion_modes: Mapping[str, str],
+    *,
+    fusion: bool = True,
 ) -> str:
-    """How one fusion place is drawn: view, then decoration, then copies.
-
-    ``--no-fusion`` is decided by the caller, before this. A view value of
-    ``single`` or ``copies`` wins over ``decorate (place) single``.
-    """
+    """Choose the view mode, then the decoration, then the place default."""
     mode = fusion_modes.get(place)
     if mode in ("single", "copies"):
         return cast(str, mode)
     decoration = decorations.nodes.get(f"place:{place}")
-    if decoration is not None and decoration.single:
-        return "single"
-    return "copies"
+    if decoration is not None:
+        if decoration.single:
+            return "single"
+        if decoration.copies:
+            return "copies"
+    return "copies" if fusion else "single"
 
 
 def text_width(text: str, point_size: int) -> float:
@@ -498,7 +505,7 @@ def _pos_statement_line(line: str, rendered: str) -> str:
 
 
 def _drawn_once(model: "RenderModel", place: str) -> bool:
-    """Whether ``place`` is one node, not a set of fusion copies."""
+    """Whether ``place`` is one node, not a set of local copies."""
     if any(drawn == place for drawn, _transition in model.copy_lines):
         return False
     return bool(model.node_lines.get(f"place:{place}"))
@@ -517,7 +524,7 @@ def apply_view(
     the view's own ``splines`` style. A
     view that positions any node also selects ``layout=neato`` with
     ``inputscale=72``. The ``beside`` rank clusters are removed, because
-    ``neato`` ignores them. A fusion copy is placed by the first fact that
+    ``neato`` ignores them. A local copy is placed by the first fact that
     names it (ADR 0072): its ``place:<P>@transition:<T>`` entry, else the
     whole-place entry, else the ``beside`` offset from its pinned transition
     (ADR 0067). A shared copy uses that one agreed point. ``relative (P)``
@@ -594,7 +601,7 @@ def apply_view(
             f"view {view_name!r} has invalid splines {splines!r}"
         )
     graph_attrs = [f"    splines={splines};"]
-    if resolved:
+    if pinned:
         # Graphviz's default `dot` engine ignores `pos`. `neato` keeps pinned
         # nodes where they are and places the other nodes around them, and
         # `inputscale=72` reads the coordinates as points with y pointing up.

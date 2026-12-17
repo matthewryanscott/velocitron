@@ -1869,6 +1869,51 @@
           "source": "28-place-copy-views/copies.source.json"
         }
       }
+    },
+    {
+      "id": "29-decoration-copies",
+      "invalid": [
+        {
+          "expectation": "29-decoration-copies/copies.on-transition.json",
+          "id": "on-transition",
+          "phase": "parse",
+          "structureParses": false
+        },
+        {
+          "expectation": "29-decoration-copies/copies.on-handle.json",
+          "id": "on-handle",
+          "phase": "parse",
+          "structureParses": false
+        },
+        {
+          "expectation": "29-decoration-copies/copies.single-first.json",
+          "id": "single-first",
+          "phase": "resolution",
+          "structureParses": true
+        },
+        {
+          "expectation": "29-decoration-copies/copies.copies-first.json",
+          "id": "copies-first",
+          "phase": "resolution",
+          "structureParses": true
+        },
+        {
+          "expectation": "29-decoration-copies/copies.other-view.json",
+          "id": "other-view",
+          "phase": "resolution",
+          "structureParses": true
+        }
+      ],
+      "valid": {
+        "canonicalNet": "29-decoration-copies/copies.net.json",
+        "canonicalSource": "29-decoration-copies/copies.canonical.source.json",
+        "contributionIr": "29-decoration-copies/copies.contribution-ir.json",
+        "expect": {
+          "canonicalSourceFixedPoint": true,
+          "contributionIrVersion": 1,
+          "source": "29-decoration-copies/copies.source.json"
+        }
+      }
     }
   ],
   "format": "velocitron.petrinet/conformance-corpus",

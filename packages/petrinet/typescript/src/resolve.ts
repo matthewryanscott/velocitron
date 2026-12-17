@@ -1,6 +1,6 @@
 import {createDefaultCelAdapter} from "@velocitron/cel";
 import type {Net} from "@velocitron/engine";
-import {fusionLayout, type Decorations} from "@velocitron/viz";
+import {fusionLayout, readDecorations, readFusionModes, resolveFusionMode} from "@velocitron/viz";
 import {
   PETRINET_RESOURCE_LIMITS,
   PetrinetDslError,
@@ -519,6 +519,7 @@ function invalidContributionMessage(contribution: AnyObject): string {
     case "decoration.quiet": return "invalid quiet decoration contribution";
     case "decoration.beside": return "invalid beside decoration contribution";
     case "decoration.single": return "invalid single decoration contribution";
+    case "decoration.copies": return "invalid copies decoration contribution";
     case "decoration.show": return "invalid show decoration contribution";
     case "document.extensions": return "invalid document extensions contribution";
     case "domain.values": return "invalid domain contribution";
@@ -1207,52 +1208,6 @@ function copyParts(key: string): readonly [string, string] {
   const body = key.slice("place:".length);
   const marker = body.indexOf("@transition:");
   return [body.slice(0, marker), body.slice(marker + "@transition:".length)];
-}
-
-function fusionCopyIds(
-  accepts: ReadonlyMap<string, readonly string[]>,
-  transitionNames: readonly string[],
-  arcs: readonly AnyObject[],
-  annotations: ReadonlyMap<string, ReadonlyMap<string, Fact<JsonValue>>>,
-  decorations: ReadonlyMap<string, ReadonlyMap<string, Fact<JsonValue>>>,
-): ReadonlyMap<string, string> {
-  const nodes: Record<string, {beside: true; besideSide: string | null; besideShare: boolean}> = {};
-  for (const [subject, facts] of decorations) {
-    const beside = facts.get("beside");
-    if (beside === undefined || !subject.startsWith("place:")) continue;
-    const rawBeside: unknown = beside.value;
-    const side = isObject(rawBeside) ? rawBeside.side : undefined;
-    const share = isObject(rawBeside) ? rawBeside.share : undefined;
-    nodes[subject] = {
-      beside: true,
-      besideSide: typeof side === "string" ? side : null,
-      besideShare: share !== false,
-    };
-  }
-  const places = [...accepts].map(([name, colors]) => {
-    const fusion = annotations.get(JSON.stringify(["place", name]))?.get("fusion");
-    return {
-      name,
-      accepts: colors,
-      ...(fusion?.value === true ? {annotations: {fusion: true}} : {}),
-    };
-  });
-  const net: Net = {
-    name: "place-copies",
-    places,
-    transitions: transitionNames.map((name) => ({name})),
-    arcs: arcs as Net["arcs"],
-  };
-  const layoutDecorations: Decorations = {
-    nodes,
-    arcs: {},
-    quietColors: [],
-    shownFields: {},
-  };
-  const fusion = new Set(
-    places.filter((place) => place.annotations?.fusion === true).map((place) => place.name),
-  );
-  return fusionLayout(net, fusion, layoutDecorations).copies;
 }
 
 /** Resolve closed v1 Contribution IR into canonical net or composition JSON. */
@@ -2489,6 +2444,7 @@ export function resolveContributionIr(
       kind === "decoration.quiet" ||
       kind === "decoration.beside" ||
       kind === "decoration.single" ||
+      kind === "decoration.copies" ||
       kind === "decoration.show"
     ) {
       const member = kind.slice("decoration.".length);
@@ -2496,7 +2452,7 @@ export function resolveContributionIr(
       const targetName = target.name;
       const allowedTypes = member === "quiet" || member === "show"
         ? ["color"]
-        : member === "beside" || member === "single"
+        : member === "beside" || member === "single" || member === "copies"
           ? ["place"]
           : member === "summary"
             ? ["transition", "arcHandle"]
@@ -2519,10 +2475,7 @@ export function resolveContributionIr(
         if (typeof side === "string") besideValue.side = side;
         if (share === false) besideValue.share = false;
         decorationValue = besideValue;
-      } else if (member === "single") {
-        validValue = Object.keys(value).length === 0;
-        decorationValue = true;
-      } else if (member === "quiet") {
+      } else if (member === "single" || member === "copies" || member === "quiet") {
         validValue = Object.keys(value).length === 0;
         decorationValue = true;
       } else if (member === "show") {
@@ -3099,9 +3052,16 @@ export function resolveContributionIr(
     const [, subjectType] = JSON.parse(key) as [string, string];
     return subjectType === "placeCopy";
   }) || relativeBases.some((base) => base.baseType === "placeCopy");
-  const copyIds = needsCopies
-    ? fusionCopyIds(accepts, transitions, arcs, annotations, decorations)
-    : new Map<string, string>();
+  const touching = new Set<string>();
+  if (needsCopies) {
+    for (const arc of arcDeclarations) touching.add(`${arc.place}\0${arc.transition}`);
+  }
+  const copiedInViews = new Set<string>();
+  for (const [key, fact] of viewFusions) {
+    if (fact.value === "copies") copiedInViews.add((JSON.parse(key) as [string, string])[1]);
+  }
+  const isFusionPlace = (place: string): boolean =>
+    annotations.get(metadataKey("place", place))?.get("fusion")?.value === true;
   const rejectCopy = (
     viewName: string,
     place: string,
@@ -3125,16 +3085,19 @@ export function resolveContributionIr(
         "declare the transition in topology before positioning it",
       );
     }
-    const fusion = annotations.get(metadataKey("place", place))?.get("fusion");
-    if (fusion?.value !== true) {
+    if (
+      !isFusionPlace(place) &&
+      !decorations.get(`place:${place}`)?.has("copies") &&
+      viewFusions.get(viewSubjectKey(viewName, place))?.value !== "copies"
+    ) {
       throw resolutionError(
         "PN202",
-        `view ${pythonRepr(viewName)} ${role} (${place})@[${transition}], but (${place}) is not a fusion place`,
+        `view ${pythonRepr(viewName)} ${role} (${place})@[${transition}], but (${place}) has no copies in this view`,
         span,
-        `annotate (${place}) with \`fusion true\`, or position the place`,
+        `use \`decorate (${place}) copies\` or position the place`,
       );
     }
-    if (!copyIds.has(`${place}\0${transition}`)) {
+    if (!touching.has(`${place}\0${transition}`)) {
       throw resolutionError(
         "PN202",
         `view ${pythonRepr(viewName)} ${role} (${place})@[${transition}], but [${transition}] does not use (${place})`,
@@ -3143,18 +3106,12 @@ export function resolveContributionIr(
       );
     }
   };
-  const sharedGroups = new Map<string, {transition: string; position: AnyObject; span: IrSpan}[]>();
   for (const [key, viewPositions] of positions) {
     const [viewName, subjectType] = JSON.parse(key) as [string, string];
     if (subjectType === "placeCopy") {
       for (const [subjectKey, fact] of viewPositions) {
         const [place, transition] = copyParts(subjectKey);
         rejectCopy(viewName, place, transition, fact.span, "positions place copy");
-        const copy = copyIds.get(`${place}\0${transition}`);
-        const groupKey = JSON.stringify([viewName, place, copy]);
-        const group = sharedGroups.get(groupKey) ?? [];
-        group.push({transition, position: fact.value, span: fact.span});
-        sharedGroups.set(groupKey, group);
       }
       continue;
     }
@@ -3180,21 +3137,6 @@ export function resolveContributionIr(
         );
       }
     }
-  }
-  for (const [groupKey, entries] of sharedGroups) {
-    if (entries.length < 2) continue;
-    const first = entries[0]!;
-    if (entries.every((entry) => jsonValuesEqual(entry.position, first.position))) continue;
-    const [viewName, place] = JSON.parse(groupKey) as [string, string, string];
-    const labels = entries.map((entry) => `(${place})@[${entry.transition}]`).join(" and ");
-    const last = entries[entries.length - 1]!;
-    throw resolutionError(
-      "PN202",
-      `conflicting position facts for shared place copy ${labels} in view ${pythonRepr(viewName)}`,
-      last.span,
-      "give the shared copy one position",
-      [["first position was declared here", first.span]],
-    );
   }
   for (const base of relativeBases) {
     if (base.baseType === "placeCopy") {
@@ -3268,48 +3210,44 @@ export function resolveContributionIr(
         `declare the ${noun} before decorating it`,
       );
     }
-    const fusion = annotations.get(metadataKey("place", subjectName))?.get("fusion");
-    const fusionTrue = fusion?.value === true;
-    const missingFusion = (["beside", "single"] as const).filter(
-      (member) => facts.get(member) !== undefined && !fusionTrue,
-    );
-    if (missingFusion.length > 0) {
-      const member = missingFusion.reduce((earliest, candidate) => {
-        const earliestFact = facts.get(earliest) as Fact<JsonValue>;
-        const candidateFact = facts.get(candidate) as Fact<JsonValue>;
-        return candidateFact.span.start.byteOffset < earliestFact.span.start.byteOffset
-          ? candidate
-          : earliest;
-      });
-      const fact = facts.get(member) as Fact<JsonValue>;
-      if (member === "beside") {
+    const singleFact = facts.get("single");
+    if (singleFact !== undefined) {
+      for (const other of ["copies", "beside"]) {
+        const otherFact = facts.get(other);
+        if (otherFact === undefined) continue;
+        const singleFirst = singleFact.span.start.byteOffset <= otherFact.span.start.byteOffset;
+        const earlier = singleFirst ? "single" : other;
+        const earlierSpan = singleFirst ? singleFact.span : otherFact.span;
+        const laterSpan = singleFirst ? otherFact.span : singleFact.span;
         throw resolutionError(
           "PN202",
-          `beside decoration needs a fusion place; (${subjectName}) is drawn once, so it has no local copies to place`,
-          fact.span,
-          `annotate it with \`(${subjectName}) annotation fusion true\`, or remove the beside decoration`,
+          `conflicting single and ${other} decorations for (${subjectName})`,
+          laterSpan,
+          other === "copies"
+            ? "remove one declaration"
+            : "a single node has no copies to place; remove one declaration",
+          [[`first ${earlier} decoration was declared here`, earlierSpan]],
         );
       }
-      throw resolutionError(
-        "PN202",
-        `single decoration needs a fusion place; (${subjectName}) is drawn once, so there is no fused drawing to collapse`,
-        fact.span,
-        `annotate it with \`(${subjectName}) annotation fusion true\`, or remove the single decoration`,
-      );
+      if (!isFusionPlace(subjectName)) {
+        throw resolutionError(
+          "PN202",
+          `single decoration needs a fusion place; (${subjectName}) is not annotated fusion true`,
+          singleFact.span,
+          "remove the single decoration",
+        );
+      }
     }
-    const singleFact = facts.get("single");
     const besideFact = facts.get("beside");
-    if (singleFact !== undefined && besideFact !== undefined) {
-      const singleFirst = singleFact.span.start.byteOffset <= besideFact.span.start.byteOffset;
-      const earlier = singleFirst ? "single" : "beside";
-      const earlierSpan = singleFirst ? singleFact.span : besideFact.span;
-      const laterSpan = singleFirst ? besideFact.span : singleFact.span;
+    if (
+      besideFact !== undefined && !facts.has("copies") &&
+      !copiedInViews.has(subjectName) && !isFusionPlace(subjectName)
+    ) {
       throw resolutionError(
         "PN202",
-        `conflicting single and beside decorations for (${subjectName})`,
-        laterSpan,
-        "a single node has no copies to place; remove one declaration",
-        [[`first ${earlier} decoration was declared here`, earlierSpan]],
+        `beside decoration needs local copies of (${subjectName})`,
+        besideFact.span,
+        `use \`decorate (${subjectName}) copies\` or remove the beside decoration`,
       );
     }
   }
@@ -3321,15 +3259,6 @@ export function resolveContributionIr(
         `view ${pythonRepr(viewName)} fusion fact references unknown place ${pythonRepr(place)}; presentation facts cannot declare semantic objects`,
         fact.span,
         "declare the place in topology before choosing how to draw it",
-      );
-    }
-    const fusion = annotations.get(metadataKey("place", place))?.get("fusion");
-    if (fusion?.value !== true) {
-      throw resolutionError(
-        "PN202",
-        `view ${pythonRepr(viewName)} fusion fact needs a fusion place; (${place}) is not annotated fusion true`,
-        fact.span,
-        `annotate it with \`(${place}) annotation fusion true\`, or remove the fusion fact`,
       );
     }
   }
@@ -3801,5 +3730,42 @@ export function resolveContributionIr(
     }
   }
 
+  if (needsCopies && decorations.size > 0) {
+    // Pair copies on the final net so structural order includes the marking.
+    const drawing = readDecorations(result);
+    for (const [key, viewPositions] of positions) {
+      const [viewName, subjectType] = JSON.parse(key) as [string, string];
+      if (subjectType !== "placeCopy" || viewPositions.size < 2) continue;
+      const modes = readFusionModes(result, viewName);
+      const copied = new Set<string>();
+      let hasBeside = false;
+      for (const name of accepts.keys()) {
+        if (resolveFusionMode(name, drawing, modes, isFusionPlace(name)) !== "copies") continue;
+        copied.add(name);
+        if (drawing.nodes[`place:${name}`]?.beside) hasBeside = true;
+      }
+      if (!hasBeside) continue;
+      const copyIds = fusionLayout(result as Net, copied, drawing).copies;
+      const shared = new Map<string, {transition: string; fact: Fact<AnyObject>}>();
+      for (const [subjectKey, fact] of viewPositions) {
+        const [place, transition] = copyParts(subjectKey);
+        if (!copied.has(place)) continue;
+        const copy = copyIds.get(`${place}\0${transition}`)!;
+        const group = `${place}\0${copy}`;
+        const first = shared.get(group);
+        if (first === undefined) {
+          shared.set(group, {transition, fact});
+        } else if (!jsonValuesEqual(fact.value, first.fact.value)) {
+          throw resolutionError(
+            "PN202",
+            `conflicting position facts for shared place copy (${place})@[${first.transition}] and (${place})@[${transition}] in view ${pythonRepr(viewName)}`,
+            fact.span,
+            "give the shared copy one position",
+            [["first position was declared here", first.fact.span]],
+          );
+        }
+      }
+    }
+  }
   return result as ReadonlyJsonObject;
 }

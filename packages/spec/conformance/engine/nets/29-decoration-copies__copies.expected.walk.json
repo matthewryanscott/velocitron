@@ -1,0 +1,27 @@
+{
+  "events": [
+    {
+      "error": null,
+      "kind": "firing",
+      "metadata": {},
+      "outputs": {},
+      "status": "completed",
+      "transition": "start"
+    }
+  ],
+  "final": {
+    "power": [
+      {
+        "data": {},
+        "type": "flag"
+      }
+    ],
+    "switch": [
+      {
+        "data": {},
+        "type": "flag"
+      }
+    ]
+  },
+  "raised": null
+}

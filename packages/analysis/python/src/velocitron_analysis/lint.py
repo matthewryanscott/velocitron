@@ -72,7 +72,7 @@ RULE_READ_ONLY_PRODUCER = "read-only-producer"
 # keeps that copy off the point. ``beside`` does not.
 RULE_FUSION_PLACE_POSITION = "fusion-place-position"
 
-# A `(P)@[T]` position on a fusion place drawn as one node. The place has
+# A `(P)@[T]` position on a place drawn as one node. The place has
 # one position, so the copy fact does not apply (ADR 0071, ADR 0072).
 RULE_SINGLE_COPY_POSITION = "single-copy-position"
 
@@ -109,7 +109,7 @@ class LintFinding:
     message: str
     arc: int | None = None  # index in net.arcs of the flagged arc, if any
     inscription: Literal["predicate", "correlate"] | None = None  # flagged CEL
-    place: str | None = None  # fusion place a view positions as one point
+    place: str | None = None  # place named by a layout finding
     view: str | None = None  # the view that carries that position
 
 
@@ -372,8 +372,12 @@ def _read_only_producer_finding(net: Net, transition: str) -> LintFinding | None
     )
 
 
-def _is_fusion_place(annotations: Mapping[str, Any] | None) -> bool:
-    return bool(annotations and annotations.get("fusion"))
+def _is_fusion_place(place: Place) -> bool:
+    return bool(place.annotations and place.annotations.get("fusion"))
+
+
+def _place_label(place: Place) -> str:
+    return "fusion place" if _is_fusion_place(place) else "place"
 
 
 def _copy_target(subject: str) -> tuple[str, str] | None:
@@ -387,133 +391,70 @@ def _copy_target(subject: str) -> tuple[str, str] | None:
     return place, transition
 
 
-def _single_copy_position_findings(
-    views: Mapping[str, Any],
-    fusion: Mapping[str, Place],
+def _view_position_findings(
+    net: Net,
+    places: Mapping[str, Place],
     decorations: Decorations,
+    view_name: str,
+    view: Mapping[str, Any],
 ) -> list[LintFinding]:
-    """Copy positions on a fusion place that this view draws as one node.
-
-    The place has one position, so ``(P)@[T]`` does not apply (ADR 0071,
-    ADR 0072). One finding per view and place.
-    """
+    """Check positions against the copies this view actually draws."""
+    positions_raw = view.get("positions")
+    if not isinstance(positions_raw, Mapping) or not positions_raw:
+        return []
+    positions = cast("Mapping[str, Any]", positions_raw)
+    modes = fusion_modes_of(view)
+    copy_places = {
+        name
+        for name, place in places.items()
+        if resolve_fusion_mode(name, decorations, modes, fusion=_is_fusion_place(place))
+        == "copies"
+    }
     findings: list[LintFinding] = []
-    for view_name, view_raw in views.items():
-        if not isinstance(view_raw, Mapping):
-            continue
-        view = cast("Mapping[str, Any]", view_raw)
-        modes = fusion_modes_of(view)
-        positions_raw = view.get("positions")
-        if not isinstance(positions_raw, Mapping):
-            continue
-        positions = cast("Mapping[str, Any]", positions_raw)
-        warned: set[str] = set()
-        for subject in positions:
-            parsed = _copy_target(subject)
-            if parsed is None or parsed[0] not in fusion or parsed[0] in warned:
-                continue
-            if resolve_fusion_mode(parsed[0], decorations, modes) != "single":
-                continue
-            warned.add(parsed[0])
-            if RULE_SINGLE_COPY_POSITION in suppressed_rules(
-                fusion[parsed[0]].annotations
-            ):
+    targets: dict[str, set[str]] = {}
+    whole: list[str] = []
+    for subject in positions:
+        parsed = _copy_target(subject)
+        if parsed is not None:
+            name, transition = parsed
+            targets.setdefault(name, set()).add(transition)
+        elif subject.startswith("place:"):
+            name = subject.removeprefix("place:")
+            if name in copy_places:
+                whole.append(name)
+    for name in targets:
+        if name in places and name not in copy_places:
+            place = places[name]
+            if RULE_SINGLE_COPY_POSITION in suppressed_rules(place.annotations):
                 continue
             findings.append(
                 LintFinding(
                     rule=RULE_SINGLE_COPY_POSITION,
                     transition="",
-                    place=parsed[0],
+                    place=name,
                     view=view_name,
                     message=(
-                        f"view {view_name!r} positions a copy of fusion place "
-                        f"{parsed[0]!r}, which is drawn as one node; the copy "
+                        f"view {view_name!r} positions a copy of {_place_label(place)} "
+                        f"{name!r}, which is drawn as one node; the copy "
                         "position does not apply"
                     ),
                 )
             )
-    return findings
-
-
-def _fusion_position_findings(net: Net) -> list[LintFinding]:
-    """Whole-place positions that pin every copy of a fusion place at once."""
-    annotations = net.annotations or {}
-    payload_raw = annotations.get("petrinet.dsl/v1")
-    if not isinstance(payload_raw, Mapping):
-        return []
-    payload = cast("Mapping[str, Any]", payload_raw)
-    views_raw = payload.get("views")
-    if not isinstance(views_raw, Mapping):
-        return []
-    views = cast("Mapping[str, Any]", views_raw)
-    fusion = {
-        place.name: place for place in net.places if _is_fusion_place(place.annotations)
-    }
-    if not fusion:
-        return []
-    try:
-        decorations = read_decorations({"annotations": annotations})
-    except ViewApplicationError:
-        return []
-    try:
-        findings = _single_copy_position_findings(views, fusion, decorations)
-    except ViewApplicationError:
-        return []
-    candidates: list[tuple[str, str]] = []
-    for view_name, view_raw in views.items():
-        if not isinstance(view_raw, Mapping):
-            continue
-        view = cast("Mapping[str, Any]", view_raw)
-        positions_raw = view.get("positions")
-        if not isinstance(positions_raw, Mapping):
-            continue
-        positions = cast("Mapping[str, Any]", positions_raw)
-        for subject in positions:
-            if not subject.startswith("place:"):
-                continue
-            name = subject.removeprefix("place:")
-            if name in fusion:
-                candidates.append((view_name, name))
-    if not candidates:
+    if not whole:
         return findings
-    reported: set[tuple[str, str]] = set()
-    drawn_by_view: dict[str, dict[str, set[str]]] = {}
-    layouts: dict[str, Any] = {}
-    for view_name, name in candidates:
-        if view_name not in drawn_by_view:
-            view = cast("Mapping[str, Any]", views[view_name])
-            try:
-                modes = fusion_modes_of(view)
-            except ViewApplicationError:
-                return []
-            copy_places = {
-                place_name
-                for place_name in fusion
-                if resolve_fusion_mode(place_name, decorations, modes) == "copies"
-            }
-            layout = fusion_layout(net, copy_places, decorations)
-            drawn: dict[str, set[str]] = {}
-            for (place_name, _transition), copy in layout.copies.items():
-                drawn.setdefault(place_name, set()).add(copy)
-            drawn_by_view[view_name] = drawn
-            layouts[view_name] = layout
-        if (view_name, name) in reported:
-            continue
-        reported.add((view_name, name))
-        view = cast("Mapping[str, Any]", views[view_name])
-        view_positions = cast("Mapping[str, Any]", view.get("positions", {}))
-        layout = layouts[view_name]
-        drawn = drawn_by_view[view_name]
-        positioned_copies: set[str] = set()
-        for subject in view_positions:
-            parsed = _copy_target(str(subject))
-            if parsed is None or parsed[0] != name:
-                continue
-            copy = layout.copies.get((name, parsed[1]))
-            if copy is not None:
-                positioned_copies.add(copy)
+    layout = fusion_layout(net, copy_places, decorations)
+    drawn: dict[str, set[str]] = {}
+    for (name, _transition), copy in layout.copies.items():
+        drawn.setdefault(name, set()).add(copy)
+    for name in whole:
+        place = places[name]
         copies = drawn.get(name, set())
-        suppressed = suppressed_rules(fusion[name].annotations)
+        positioned_copies = {
+            copy
+            for transition in targets.get(name, ())
+            if (copy := layout.copies.get((name, transition))) is not None
+        }
+        suppressed = suppressed_rules(place.annotations)
         receiving = copies - positioned_copies
         if copies and not receiving:
             if RULE_PLACE_POSITION_OVERRIDDEN in suppressed:
@@ -525,7 +466,7 @@ def _fusion_position_findings(net: Net) -> list[LintFinding]:
                     place=name,
                     view=view_name,
                     message=(
-                        f"view {view_name!r} positions fusion place {name!r}, and "
+                        f"view {view_name!r} positions {_place_label(place)} {name!r}, and "
                         "every drawn copy overrides that position"
                     ),
                 )
@@ -540,12 +481,36 @@ def _fusion_position_findings(net: Net) -> list[LintFinding]:
                 place=name,
                 view=view_name,
                 message=(
-                    f"view {view_name!r} positions fusion place {name!r}, which "
+                    f"view {view_name!r} positions {_place_label(place)} {name!r}, which "
                     f"draws {len(receiving)} copies; a whole-place position "
                     "stacks every copy on one point"
                 ),
             )
         )
+    return findings
+
+
+def _fusion_position_findings(net: Net) -> list[LintFinding]:
+    annotations = net.annotations or {}
+    payload = annotations.get("petrinet.dsl/v1")
+    if not isinstance(payload, Mapping):
+        return []
+    views = cast("Mapping[str, Any]", payload).get("views")
+    if not isinstance(views, Mapping):
+        return []
+    places = {place.name: place for place in net.places}
+    findings: list[LintFinding] = []
+    try:
+        decorations = read_decorations({"annotations": annotations})
+        for name, view in cast("Mapping[str, Any]", views).items():
+            if isinstance(view, Mapping):
+                findings.extend(
+                    _view_position_findings(
+                        net, places, decorations, name, cast("Mapping[str, Any]", view)
+                    )
+                )
+    except ViewApplicationError:
+        return []
     return findings
 
 
