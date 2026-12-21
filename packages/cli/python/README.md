@@ -35,6 +35,17 @@ optional.
 The console scripts are `velocitron = velocitron_cli:main` and
 `velocitron-viz = velocitron_cli:viz_main`. `main` calls
 `install_default_hooks` before it parses arguments.
+
+```sh
+velocitron-viz design.petrinet --format svg -o design.svg
+velocitron-viz design.json --format scene --routing bezier --crossings hop --style inscriptions
+```
+
+The default format is `dot`. SVG and scene JSON accept standalone nets and need no Graphviz.
+For these formats, choose `--routing rounded-ortho|bezier`, `--crossings gap|plain|hop`,
+and `--style minimal|inscriptions|callout`. The first value in each list is the default.
+Use `--view NAME` or `--no-view` to override the default view.
+
 `velocitron-viz --metrics` prints layout metrics for a net. It runs the
 Graphviz engine named in the DOT, and `--metrics -` reads `-Tjson` from
 stdin. Compare the numbers only across the same Graphviz version.

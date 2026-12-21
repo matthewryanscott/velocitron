@@ -44,12 +44,15 @@ from velocitron_viz import (
     composition_ports_dot,
     composition_to_dot,
     has_view,
+    layout,
     layout_metrics,
     legend_dot,
     net_render_model,
     net_to_dot,
     read_decorations,
     read_fusion_modes,
+    render_svg,
+    scene_json,
     stamp_arc_ids,
     view_setting,
 )
@@ -331,6 +334,10 @@ def _measure_json(text: str) -> dict[str, Any]:
 
 def _write_metrics(report: Mapping[str, Any], output: Path | None) -> int:
     text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+    return _write_output(text, output)
+
+
+def _write_output(text: str, output: Path | None) -> int:
     try:
         if output is not None:
             output.write_text(text, encoding="utf-8")
@@ -346,12 +353,12 @@ def _write_metrics(report: Mapping[str, Any], output: Path | None) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """CLI: render a net or composition document to Graphviz DOT."""
+    """Render a net as DOT, SVG, or scene JSON, or a composition as DOT."""
     parser = argparse.ArgumentParser(
         prog="velocitron-viz",
         description=(
-            "Render a velocitron Net or composition JSON/.petrinet document "
-            "as a Graphviz DOT digraph (to stdout or a .dot file)."
+            "Render a net as Graphviz DOT, SVG, or scene JSON. "
+            "Compositions support DOT only."
         ),
         epilog=(
             "Marking selection (standalone Net sources only):\n"
@@ -366,6 +373,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "\n"
             "Examples:\n"
             "  velocitron-viz design.petrinet\n"
+            "  velocitron-viz design.petrinet --format svg -o design.svg\n"
+            "  velocitron-viz design.petrinet --format scene --routing bezier\n"
             "  velocitron-viz design.petrinet --marking queued\n"
             "  velocitron-viz design.petrinet --marking-json "
             '\'{"request_in":[{"type":"request","data":{"id":"r-17"}}]}\'\n'
@@ -389,7 +398,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         "-o",
         "--output",
         type=Path,
-        help="Write DOT here instead of stdout.",
+        help="Write the output here instead of stdout.",
+    )
+    parser.add_argument(
+        "--format",
+        choices=("dot", "svg", "scene"),
+        default="dot",
+        help="Output format (default: dot). SVG and scene JSON need no Graphviz.",
+    )
+    parser.add_argument(
+        "--routing",
+        choices=("rounded-ortho", "bezier"),
+        help="Arc routing for SVG and scene JSON (default: rounded-ortho).",
+    )
+    parser.add_argument(
+        "--crossings",
+        choices=("gap", "plain", "hop"),
+        help="Arc crossings for SVG and scene JSON (default: gap).",
+    )
+    parser.add_argument(
+        "--style",
+        choices=("minimal", "inscriptions", "callout"),
+        help="Decoration style for SVG and scene JSON (default: minimal).",
     )
     parser.add_argument(
         "--direction",
@@ -528,6 +558,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.format == "dot":
+        if args.routing or args.crossings or args.style:
+            parser.error(
+                "--routing, --crossings and --style require --format svg or scene"
+            )
+    else:
+        for flag in (
+            "metrics",
+            "legend",
+            "fence",
+            "doc",
+            "detail",
+            "quiet_color",
+            "plain_labels",
+            "no_tooltips",
+            "rankdir",
+            "no_fusion",
+            "merged",
+            "ports_only",
+            "overview",
+        ):
+            if getattr(args, flag):
+                parser.error(f"--{flag.replace('_', '-')} requires --format dot")
+
     if args.metrics and args.fence:
         parser.error("--fence cannot be combined with --metrics")
     if args.metrics and args.legend:
@@ -580,19 +634,34 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.overview:
                     parser.error("--overview only applies to composition documents")
                 assert isinstance(document, Net)
-                selected_marking: Marking | None = None
+                raw_marking: Mapping[str, Any] | None = None
                 if args.marking is not None:
-                    selected_marking = _validate_selected_marking(
-                        _named_marking(raw_document, args.marking), document
-                    )
+                    raw_marking = _named_marking(raw_document, args.marking)
                 elif args.marking_json is not None:
-                    selected_marking = _validate_selected_marking(
-                        _decode_json_object(
-                            args.marking_json,
-                            context="inline marking JSON",
-                        ),
-                        document,
+                    raw_marking = _decode_json_object(
+                        args.marking_json, context="inline marking JSON"
                     )
+                selected_marking = (
+                    _validate_selected_marking(raw_marking, document)
+                    if raw_marking is not None
+                    else None
+                )
+                if args.format != "dot":
+                    if args.no_marking or raw_marking is not None:
+                        raw_document["initialMarking"] = raw_marking or {}
+                    if args.no_view and has_view(raw_document, DEFAULT_VIEW):
+                        del raw_document["annotations"]["petrinet.dsl/v1"]["views"]
+                    scene = layout(
+                        raw_document,
+                        view=args.view,
+                        routing=args.routing or "rounded-ortho",
+                        crossings=args.crossings or "gap",
+                        style=args.style or "minimal",
+                    )
+                    text = (
+                        render_svg(scene) if args.format == "svg" else scene_json(scene)
+                    )
+                    return _write_output(text, args.output)
                 view_name = args.view
                 if (
                     view_name is None
@@ -641,6 +710,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.metrics:
                     return _write_metrics(_measure_dot(dot), args.output)
             else:
+                if args.format != "dot":
+                    raise _VizError("--format svg and scene require a standalone net")
                 if args.metrics:
                     raise _VizError("--metrics applies to a standalone net")
                 assert isinstance(document, Composition)
@@ -688,16 +759,4 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.fence:
         dot = f"```dot\n{dot}```\n"
 
-    try:
-        if args.output is not None:
-            args.output.write_text(dot, encoding="utf-8")
-        else:
-            sys.stdout.write(dot)
-    except OSError:
-        destination = args.output if args.output is not None else Path("<stdout>")
-        sys.stderr.write(
-            f"velocitron-viz: error: could not write output "
-            f"{_json_quote(str(destination))}\n"
-        )
-        return 1
-    return 0
+    return _write_output(dot, args.output)

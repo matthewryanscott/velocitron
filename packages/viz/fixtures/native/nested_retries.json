@@ -1,0 +1,352 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "ready"
+      },
+      "to": {
+        "transition": "local_pickup"
+      }
+    },
+    {
+      "from": {
+        "transition": "local_pickup"
+      },
+      "produce": {
+        "destination": "collected",
+        "type": "token"
+      },
+      "to": {
+        "place": "collected"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "collected"
+      },
+      "to": {
+        "transition": "receipt"
+      }
+    },
+    {
+      "from": {
+        "transition": "receipt"
+      },
+      "produce": {
+        "destination": "complete",
+        "type": "token"
+      },
+      "to": {
+        "place": "complete"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "ready"
+      },
+      "to": {
+        "transition": "courier"
+      }
+    },
+    {
+      "from": {
+        "transition": "courier"
+      },
+      "produce": {
+        "destination": "address",
+        "type": "token"
+      },
+      "to": {
+        "place": "address"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "address"
+      },
+      "to": {
+        "transition": "verify"
+      }
+    },
+    {
+      "from": {
+        "transition": "verify"
+      },
+      "produce": {
+        "destination": "routed",
+        "type": "token"
+      },
+      "to": {
+        "place": "routed"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "routed"
+      },
+      "to": {
+        "transition": "dispatch"
+      }
+    },
+    {
+      "from": {
+        "transition": "dispatch"
+      },
+      "produce": {
+        "destination": "on_road",
+        "type": "token"
+      },
+      "to": {
+        "place": "on_road"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "address"
+      },
+      "to": {
+        "transition": "reject"
+      }
+    },
+    {
+      "from": {
+        "transition": "reject"
+      },
+      "produce": {
+        "destination": "invalid",
+        "type": "token"
+      },
+      "to": {
+        "place": "invalid"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "invalid"
+      },
+      "to": {
+        "transition": "correct"
+      }
+    },
+    {
+      "from": {
+        "transition": "correct"
+      },
+      "produce": {
+        "destination": "address",
+        "type": "token"
+      },
+      "to": {
+        "place": "address"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "on_road"
+      },
+      "to": {
+        "transition": "deliver"
+      }
+    },
+    {
+      "from": {
+        "transition": "deliver"
+      },
+      "produce": {
+        "destination": "collected",
+        "type": "token"
+      },
+      "to": {
+        "place": "collected"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "on_road"
+      },
+      "to": {
+        "transition": "miss"
+      }
+    },
+    {
+      "from": {
+        "transition": "miss"
+      },
+      "produce": {
+        "destination": "undelivered",
+        "type": "token"
+      },
+      "to": {
+        "place": "undelivered"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "undelivered"
+      },
+      "to": {
+        "transition": "reschedule"
+      }
+    },
+    {
+      "from": {
+        "transition": "reschedule"
+      },
+      "produce": {
+        "destination": "routed",
+        "type": "token"
+      },
+      "to": {
+        "place": "routed"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "undelivered"
+      },
+      "to": {
+        "transition": "return_to_depot"
+      }
+    },
+    {
+      "from": {
+        "transition": "return_to_depot"
+      },
+      "produce": {
+        "destination": "ready",
+        "type": "token"
+      },
+      "to": {
+        "place": "ready"
+      }
+    }
+  ],
+  "description": "Shipment exceptions",
+  "initialMarking": {
+    "ready": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ]
+  },
+  "name": "nested_retries",
+  "places": [
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "ready"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "collected"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "complete"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "address"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "routed"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "on_road"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "invalid"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "undelivered"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "local_pickup"
+    },
+    {
+      "name": "receipt"
+    },
+    {
+      "name": "courier"
+    },
+    {
+      "name": "verify"
+    },
+    {
+      "name": "dispatch"
+    },
+    {
+      "name": "reject"
+    },
+    {
+      "name": "correct"
+    },
+    {
+      "name": "deliver"
+    },
+    {
+      "name": "miss"
+    },
+    {
+      "name": "reschedule"
+    },
+    {
+      "name": "return_to_depot"
+    }
+  ]
+}

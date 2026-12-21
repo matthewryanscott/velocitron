@@ -30,6 +30,34 @@ function libraryFixture(t) {
 }
 
 describe("velocitron-ts", () => {
+  it("draws a standalone net as DOT, scene JSON, or SVG", (t) => {
+    const {cwd, input, run} = fixture(t);
+    const dot = run("viz", input);
+    assert.equal(dot.status, 0, dot.stderr);
+    assert.match(dot.stdout, /digraph/);
+
+    const options = ["--routing", "bezier", "--crossings", "hop", "--style", "inscriptions"];
+    const scene = run("viz", input, "--format", "scene", ...options);
+    assert.equal(scene.status, 0, scene.stderr);
+    const drawing = JSON.parse(scene.stdout);
+    assert.deepEqual(drawing.options, {routing: "bezier", crossings: "hop", style: "inscriptions"});
+    assert.equal(drawing.places.length, 2);
+    assert.equal(drawing.arcs.length, 2);
+
+    const svg = run("viz", input, "--format", "svg", ...options, "-o", "net.svg");
+    assert.equal(svg.status, 0, svg.stderr);
+    assert.equal(svg.stdout, "");
+    assert.match(readFileSync(join(cwd, "net.svg"), "utf8"), /<svg/);
+  });
+
+  it("rejects native options with DOT output", (t) => {
+    const {input, run} = fixture(t);
+    const result = run("viz", input, "--format", "dot", "--routing", "bezier");
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--format/);
+    assert.equal(result.stdout, "");
+  });
+
   it("writes the net module beside its source unless --out names another file", (t) => {
     // given: a source whose file name and net name differ
     const {cwd, input, run} = fixture(t);

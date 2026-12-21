@@ -95,6 +95,47 @@ def test_a_rendered_net_stamps_arc_ids(
     assert 'id="arc:1"' in captured.out
 
 
+def test_native_scene_and_svg(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "sample.petrinet"
+    path.write_text(_LEAF, encoding="utf-8")
+    svg = tmp_path / "sample.svg"
+    options = [
+        str(path),
+        "--view",
+        "placed",
+        "--routing",
+        "bezier",
+        "--crossings",
+        "hop",
+        "--style",
+        "inscriptions",
+    ]
+
+    assert viz_main([*options, "--format", "scene"]) == 0
+    scene = json.loads(capsys.readouterr().out)
+    assert scene["options"] == {
+        "routing": "bezier",
+        "crossings": "hop",
+        "style": "inscriptions",
+    }
+    assert len(scene["places"]) == 2
+    assert len(scene["arcs"]) == 2
+    assert viz_main([*options, "--format", "svg", "-o", str(svg)]) == 0
+    assert capsys.readouterr().out == ""
+    assert "<svg" in svg.read_text(encoding="utf-8")
+
+
+def test_native_options_require_a_native_format(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as caught:
+        viz_main(["--format", "dot", "--routing", "bezier", "--legend"])
+    assert caught.value.code == 2
+    assert "--format" in capsys.readouterr().err
+
+
 def test_plain_copies_follow_the_selected_view_and_keep_arc_ids(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -22,13 +22,13 @@ export const VIZ_PROGRAM = "velocitron-viz";
 export class CliUnavailableError extends Error {
   constructor() {
     super(
-      "Use the Python package velocitron_cli to run velocitron-viz.",
+      "Run velocitron-ts viz in Node or Deno, or use the Python command velocitron-viz.",
     );
     this.name = "CliUnavailableError";
   }
 }
 
-/** Python `viz_main`. This package does not draw. */
+/** The browser-safe entry point cannot run the Python `velocitron-viz` script. */
 export function vizMain(): never {
   throw new CliUnavailableError();
 }

@@ -1,0 +1,139 @@
+import type {JsonValue, ReadonlyJsonObject} from "../schema/types.js";
+import type {NetDocument} from "./model.js";
+import {decorated_edges} from "./crossings.js";
+import {bounds} from "./measure.js";
+import {build_model} from "./model.js";
+import {layout as place} from "./placement.js";
+import {canonical, compare} from "./util.js";
+
+export interface LayoutOptions {
+  view?: string;
+  routing?: "rounded-ortho" | "bezier";
+  crossings?: "gap" | "plain" | "hop";
+  style?: "minimal" | "inscriptions" | "callout";
+}
+
+type Point = [number, number];
+type Box = [number, number, number, number];
+export type Command = ["M" | "L", ...Point] | ["C", ...Point, ...Point, ...Point];
+export interface Label {
+  kind: "name" | "type" | "guard" | "callout" | "inscription";
+  box: Box;
+  lines: {text: string; x: number; y: number; width: number}[];
+  leader?: [Point, Point];
+}
+interface Node {
+  id: string;
+  detail: ReadonlyJsonObject;
+  label: Label;
+  tags: (Label & {kind: "type" | "guard" | "callout"})[];
+}
+interface Place extends Node {
+  center: Point;
+  radius: number;
+  tokens: number;
+  copy: boolean;
+  fusion: boolean;
+}
+interface Transition extends Node {
+  box: Box;
+  orientation: "horizontal" | "vertical";
+  ports: {arc: number; point: Point}[];
+}
+interface Arc {
+  source: string;
+  target: string;
+  kind: "consume" | "produce" | "read" | "inhibit";
+  weight: number;
+  inscription: string;
+  detail: ReadonlyJsonObject;
+  commands: Command[];
+  bridges: Command[];
+  gaps: Box[];
+  label?: Label;
+  arrow: {kind: "circle"; center: Point; radius: number} | {kind: "polygon"; points: Point[]};
+}
+export interface LayoutScene {
+  version: 1;
+  name: string;
+  viewBox: Box;
+  options: Required<Omit<LayoutOptions, "view">>;
+  places: Place[];
+  transitions: Transition[];
+  arcs: Arc[];
+}
+
+export function sceneJson(scene: LayoutScene): string {
+  return canonical(scene as unknown as JsonValue);
+}
+
+const q = (value: number): number => Math.floor(value * 1000 + 0.5) / 1000;
+const point = (p: number[]): Point => [q(p[0]), q(-p[1])];
+const box = (b: number[]): Box => [q(b[0]), q(-b[3]), q(b[2] - b[0]), q(b[3] - b[1])];
+
+function label(text: string, b: number[], kind: Label["kind"]): Label {
+  const [left, bottom, right, top] = b;
+  const lines = text.split("\n");
+  const x = q((left + right) / 2), y = -(bottom + top) / 2 - 8 * (lines.length - 1);
+  const advance = kind === "name" ? 6.6 : 6;
+  const width = right - left - (kind === "callout" ? 16 : 4);
+  return {kind, box: box(b), lines: lines.flatMap((line, i) => line ? [{
+    text: line, x, y: q(y + 16 * i + 3.7), width: q(Math.min(advance * [...line].length, width)),
+  }] : [])};
+}
+
+function commands(path: Command[]): Command[] {
+  return path.map(([op, ...coords]) => [op, ...coords.map((v, i) => q(i % 2 ? -v : v))] as Command);
+}
+
+function arrow(path: Command[], kind: string): Arc["arrow"] {
+  const last = path.at(-1)!;
+  const [x,y] = last.slice(-2) as Point;
+  const [u,v] = (last[0] === "C" ? last.slice(-4, -2) : path.at(-2)!.slice(-2)) as Point;
+  const length = Math.hypot(u - x, v - y), dx = (u - x) / length, dy = (v - y) / length;
+  const offset = (a: number, b: number) => point([x + a * dx - b * dy, y + a * dy + b * dx]);
+  if (kind === "inhibit") return {kind: "circle", center: offset(4, 0), radius: 3.5};
+  return {kind: "polygon", points: [offset(0, 0), offset(9, 4), offset(7, 0), offset(9, -4)]};
+}
+
+/** Lay out a validated net document in points, with positive y down. */
+export function layout(raw: NetDocument, options: LayoutOptions = {}): LayoutScene {
+  const {view, routing = "rounded-ortho", crossings = "gap", style = "minimal"} = options;
+  if (!["rounded-ortho", "bezier"].includes(routing)) throw new Error(`Unknown routing: ${routing}`);
+  if (!["gap", "plain", "hop"].includes(crossings)) throw new Error(`Unknown crossings: ${crossings}`);
+  if (!["minimal", "inscriptions", "callout"].includes(style)) throw new Error(`Unknown style: ${style}`);
+  const graph = place(build_model(raw, view), "causal", routing === "rounded-ortho" ? "ortho" : routing, style);
+  const [left, bottom, right, top] = bounds(graph);
+  const scene: LayoutScene = {
+    version: 1, name: graph.name, viewBox: box([left - 8, bottom - 8, right + 8, top + 8]),
+    options: {routing, crossings, style}, places: [], transitions: [], arcs: [],
+  };
+  const ports = new Map<string, Transition["ports"]>();
+  for (const id of Object.keys(graph.nodes).sort(compare)) {
+    const n = graph.nodes[id], {x,y,w,h} = n;
+    const tags: Node["tags"] = [];
+    for (const item of n.extras ?? []) {
+      const tag = label(item.text, item.box, item.kind);
+      if (item.leader) tag.leader = [point(item.leader[0]), point(item.leader[1])];
+      tags.push({...tag, kind: item.kind});
+    }
+    const node = {id, detail: n.detail, label: label(n.label, n.label_box, "name"), tags};
+    if (n.kind === "place") {
+      scene.places.push({...node, center: point([x,y]), radius: q(w/2), tokens: n.tokens, copy: n.copy, fusion: n.fusion});
+    } else {
+      const attached: Transition["ports"] = [];
+      ports.set(id, attached);
+      scene.transitions.push({...node, box: box([x-w/2, y-h/2, x+w/2, y+h/2]), orientation: w < h ? "vertical" : "horizontal", ports: attached});
+    }
+  }
+  for (const [i,e] of decorated_edges(graph, crossings).entries()) {
+    const {commands: path, source, target, kind, weight, inscription, detail} = e;
+    const [bar, endpoint] = ports.has(source) ? [source, path[0]] : [target, path.at(-1)];
+    ports.get(bar)!.push({arc: i, point: point(endpoint.slice(-2))});
+    const arc: Arc = {source, target, kind, weight, inscription, detail, commands: commands(path),
+      bridges: commands(e.bridges), gaps: e.gaps.map(box), arrow: arrow(path, kind)};
+    if (e.label_box) arc.label = label(e.label, e.label_box, "inscription");
+    scene.arcs.push(arc);
+  }
+  return scene;
+}

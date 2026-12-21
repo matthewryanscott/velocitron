@@ -1,0 +1,406 @@
+{
+  "annotations": {
+    "petrinet.dsl/v1": {
+      "arcHandles": {},
+      "decorations": {
+        "place:clock": {
+          "beside": {
+            "side": "right"
+          }
+        },
+        "place:lock": {
+          "beside": {
+            "side": "left"
+          }
+        }
+      },
+      "extensions": {},
+      "markings": {},
+      "views": {
+        "detail": {
+          "fusion": {
+            "place:clock": "copies",
+            "place:lock": "copies"
+          },
+          "positions": {},
+          "routes": {}
+        },
+        "overview": {
+          "fusion": {
+            "place:clock": "single",
+            "place:lock": "single"
+          },
+          "positions": {},
+          "routes": {}
+        }
+      }
+    }
+  },
+  "arcs": [
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "batch"
+      },
+      "to": {
+        "transition": "split"
+      }
+    },
+    {
+      "from": {
+        "transition": "split"
+      },
+      "produce": {
+        "destination": "east_queue",
+        "type": "token"
+      },
+      "to": {
+        "place": "east_queue"
+      }
+    },
+    {
+      "from": {
+        "transition": "split"
+      },
+      "produce": {
+        "destination": "west_queue",
+        "type": "token"
+      },
+      "to": {
+        "place": "west_queue"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "east_queue"
+      },
+      "to": {
+        "transition": "take_east"
+      }
+    },
+    {
+      "from": {
+        "transition": "take_east"
+      },
+      "produce": {
+        "destination": "east_busy",
+        "type": "token"
+      },
+      "to": {
+        "place": "east_busy"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "east_busy"
+      },
+      "to": {
+        "transition": "post_east"
+      }
+    },
+    {
+      "from": {
+        "transition": "post_east"
+      },
+      "produce": {
+        "destination": "east_done",
+        "type": "token"
+      },
+      "to": {
+        "place": "east_done"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "lock"
+      },
+      "to": {
+        "transition": "take_east"
+      }
+    },
+    {
+      "from": {
+        "transition": "post_east"
+      },
+      "produce": {
+        "destination": "lock",
+        "type": "token"
+      },
+      "to": {
+        "place": "lock"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "clock"
+      },
+      "to": {
+        "transition": "take_east"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "clock"
+      },
+      "to": {
+        "transition": "post_east"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "west_queue"
+      },
+      "to": {
+        "transition": "take_west"
+      }
+    },
+    {
+      "from": {
+        "transition": "take_west"
+      },
+      "produce": {
+        "destination": "west_busy",
+        "type": "token"
+      },
+      "to": {
+        "place": "west_busy"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "west_busy"
+      },
+      "to": {
+        "transition": "post_west"
+      }
+    },
+    {
+      "from": {
+        "transition": "post_west"
+      },
+      "produce": {
+        "destination": "west_done",
+        "type": "token"
+      },
+      "to": {
+        "place": "west_done"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "lock"
+      },
+      "to": {
+        "transition": "take_west"
+      }
+    },
+    {
+      "from": {
+        "transition": "post_west"
+      },
+      "produce": {
+        "destination": "lock",
+        "type": "token"
+      },
+      "to": {
+        "place": "lock"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "clock"
+      },
+      "to": {
+        "transition": "take_west"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "clock"
+      },
+      "to": {
+        "transition": "post_west"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "east_done"
+      },
+      "to": {
+        "transition": "balance"
+      }
+    },
+    {
+      "from": {
+        "transition": "balance"
+      },
+      "produce": {
+        "destination": "closed",
+        "type": "token"
+      },
+      "to": {
+        "place": "closed"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "west_done"
+      },
+      "to": {
+        "transition": "balance"
+      }
+    }
+  ],
+  "description": "Two workers update a shared ledger",
+  "initialMarking": {
+    "batch": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ],
+    "clock": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ],
+    "lock": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ]
+  },
+  "name": "mirrored_lanes",
+  "places": [
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "batch"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "east_queue"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "west_queue"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "east_busy"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "east_done"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "annotations": {
+        "fusion": true
+      },
+      "name": "lock"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "annotations": {
+        "fusion": true
+      },
+      "name": "clock"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "west_busy"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "west_done"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "closed"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "split"
+    },
+    {
+      "name": "take_east"
+    },
+    {
+      "name": "post_east"
+    },
+    {
+      "name": "take_west"
+    },
+    {
+      "name": "post_west"
+    },
+    {
+      "name": "balance"
+    }
+  ]
+}

@@ -27,6 +27,71 @@ console script lives in `velocitron-cli`. `python3 tools/viz_package.py
 check` fails if a retired facade grows the renderer back. The TypeScript
 renderer is a port of the standalone-net surface.
 
+## Native layout and SVG
+
+Pass a validated net **JSON document**, not DSL text or a Python `Net`
+instance. Both packages compute the drawing without Graphviz, browser APIs,
+or font measurements. Use `view` to select authored positions and copy
+modes. The native router computes its own paths.
+
+```python
+from velocitron_viz import layout, scene_json, render_svg, net_to_svg
+
+scene = layout(document, style="inscriptions")
+encoded = scene_json(scene)
+svg = render_svg(scene)
+default_svg = net_to_svg(document)
+```
+
+```ts
+import {layout, sceneJson, renderSvg, netToSvg} from "@velocitron/viz";
+
+const scene = layout(document, {style: "inscriptions"});
+const encoded = sceneJson(scene);
+const svg = renderSvg(scene);
+const defaultSvg = netToSvg(document);
+```
+
+`velocitron-viz FILE` and `velocitron-ts viz FILE` default to DOT.
+Use `--format svg` for the image or `--format scene` for the coordinates.
+Use `-o PATH` to write a file. The API accepts the same option names without `--`.
+
+| Option | Default | Alternatives |
+| --- | --- | --- |
+| `--routing` | `rounded-ortho` | `bezier` |
+| `--crossings` | `gap` | `plain`, `hop` |
+| `--style` | `minimal` | `inscriptions`, `callout` |
+
+### Layout scene, version 1
+
+[JSON Schema](layout-scene.schema.json) defines the wire format.
+`scene_json` and `sceneJson` use the package's canonical JSON encoder:
+UTF-16 key order, compact UTF-8, finite binary64 numbers, no trailing newline.
+The layout rounds geometry to 0.001 point, with ties toward positive infinity.
+`viewBox` and all boxes are `[left, top, width, height]`. Points are `[x,y]`.
+The x axis points right and the y axis points down. Coordinates can be negative.
+
+Draw `arcs` before `places` and `transitions`. Each arc starts at its
+`source` and ends at its `target`. Both refer to drawing IDs, not necessarily
+place names. `M` moves to a point, `L` draws a line, and `C` draws a cubic
+with two controls and an endpoint. Mask `gaps` out of that arc only.
+`bridges` repeat the hop curves so a dashed stroke can show a solid crest.
+Draw `arrow` as a polygon or an open inhibitor circle. Arc kinds are
+`consume`, `read`, `inhibit` (inputs), and `produce` (output).
+
+Place circles carry a token count and separate `copy` and `fusion` flags.
+Transition ports pair a point with a zero-based index into `arcs`.
+For each label, center each line at `x` on baseline `y` and fit it to
+`width`. Names use 11-point bold text. Other lines use 10-point text.
+Node `tags` hold type and guard labels or a marking card with a leader.
+The inscription style labels every arc. The callout style selects a place
+by token count and space for the card.
+
+`detail` retains the semantic record, including the marking on each place.
+SVG groups expose it as JSON in `data-detail`. Use `data-kind`, `data-id`,
+`data-name`, `data-source`, and `data-target` for inspection. The SVG
+includes token data, guards and predicates, even when the labels omit them.
+
 ## What this package draws
 
 - Places, ports, transitions, and consume / read / inhibit / produce arcs

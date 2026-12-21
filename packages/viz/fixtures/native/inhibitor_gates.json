@@ -1,0 +1,299 @@
+{
+  "annotations": {
+    "petrinet.dsl/v1": {
+      "arcHandles": {
+        "in_service": {
+          "fingerprint": {
+            "from": {
+              "place": "servicing"
+            },
+            "mode": "inhibit",
+            "to": {
+              "transition": "start"
+            },
+            "type": "token"
+          },
+          "index": 12
+        },
+        "printer_busy": {
+          "fingerprint": {
+            "from": {
+              "place": "printing"
+            },
+            "mode": "inhibit",
+            "to": {
+              "transition": "start"
+            },
+            "type": "token"
+          },
+          "index": 4
+        }
+      },
+      "decorations": {
+        "arc:in_service": {
+          "highlight": {}
+        },
+        "arc:printer_busy": {
+          "highlight": {}
+        }
+      },
+      "extensions": {},
+      "markings": {},
+      "views": {}
+    }
+  },
+  "arcs": [
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "queued"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "from": {
+        "transition": "start"
+      },
+      "produce": {
+        "destination": "printing",
+        "type": "token"
+      },
+      "to": {
+        "place": "printing"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "printing"
+      },
+      "to": {
+        "transition": "finish"
+      }
+    },
+    {
+      "from": {
+        "transition": "finish"
+      },
+      "produce": {
+        "destination": "printed",
+        "type": "token"
+      },
+      "to": {
+        "place": "printed"
+      }
+    },
+    {
+      "consume": {
+        "mode": "inhibit",
+        "type": "token"
+      },
+      "from": {
+        "place": "printing"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "request"
+      },
+      "to": {
+        "transition": "pause"
+      }
+    },
+    {
+      "from": {
+        "transition": "pause"
+      },
+      "produce": {
+        "destination": "paused",
+        "type": "token"
+      },
+      "to": {
+        "place": "paused"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "paused"
+      },
+      "to": {
+        "transition": "open_cover"
+      }
+    },
+    {
+      "from": {
+        "transition": "open_cover"
+      },
+      "produce": {
+        "destination": "servicing",
+        "type": "token"
+      },
+      "to": {
+        "place": "servicing"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "servicing"
+      },
+      "to": {
+        "transition": "resume"
+      }
+    },
+    {
+      "from": {
+        "transition": "resume"
+      },
+      "produce": {
+        "destination": "serviced",
+        "type": "token"
+      },
+      "to": {
+        "place": "serviced"
+      }
+    },
+    {
+      "consume": {
+        "mode": "inhibit",
+        "type": "token"
+      },
+      "from": {
+        "place": "paused"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "consume": {
+        "mode": "inhibit",
+        "type": "token"
+      },
+      "from": {
+        "place": "servicing"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "consume": {
+        "mode": "inhibit",
+        "type": "token"
+      },
+      "from": {
+        "place": "printing"
+      },
+      "to": {
+        "transition": "open_cover"
+      }
+    }
+  ],
+  "description": "Drain a printer for service",
+  "initialMarking": {
+    "queued": [
+      {
+        "data": {},
+        "type": "token"
+      },
+      {
+        "data": {},
+        "type": "token"
+      },
+      {
+        "data": {},
+        "type": "token"
+      },
+      {
+        "data": {},
+        "type": "token"
+      }
+    ],
+    "request": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ]
+  },
+  "name": "inhibitor_gates",
+  "places": [
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "queued"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "printing"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "printed"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "request"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "paused"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "servicing"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "serviced"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "start"
+    },
+    {
+      "name": "finish"
+    },
+    {
+      "name": "pause"
+    },
+    {
+      "name": "open_cover"
+    },
+    {
+      "name": "resume"
+    }
+  ]
+}

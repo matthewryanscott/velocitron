@@ -1,6 +1,6 @@
 # `@velocitron/cli`
 
-Generate TypeScript modules from a `.petrinet` net or composition.
+Draw a net or generate TypeScript modules from a `.petrinet` net or composition.
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
 monorepo. It is not published to npm. The package is marked `"private": true`
@@ -12,6 +12,21 @@ installs still resolve it. Downstream projects depend on a git revision of
 Version 0.1.0 is alpha software. The command may change without notice.
 Support is best-effort. Do not use Velocitron for production or sensitive
 workloads.
+
+## Draw a standalone net
+
+```sh
+velocitron-ts viz design.petrinet --format svg -o design.svg
+velocitron-ts viz design.json --format scene --routing bezier --crossings hop --style inscriptions
+```
+
+The default format is `dot`. Use `--output` (`-o` or `--out`) to write a file instead of stdout.
+`--view NAME` selects an authored view. `--no-view` skips the default view.
+`--no-marking` hides the initial marking.
+
+SVG and scene JSON need no Graphviz. For these formats, choose
+`--routing rounded-ortho|bezier`, `--crossings gap|plain|hop`, and
+`--style minimal|inscriptions|callout`. The first value in each list is the default.
 
 ## Generate a module
 

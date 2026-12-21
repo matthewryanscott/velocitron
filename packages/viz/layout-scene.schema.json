@@ -1,0 +1,425 @@
+{
+  "$defs": {
+    "arc": {
+      "additionalProperties": false,
+      "properties": {
+        "arrow": {
+          "$ref": "#/$defs/arrow"
+        },
+        "bridges": {
+          "$ref": "#/$defs/path"
+        },
+        "commands": {
+          "$ref": "#/$defs/path",
+          "minItems": 2
+        },
+        "detail": {
+          "type": "object"
+        },
+        "gaps": {
+          "items": {
+            "$ref": "#/$defs/box"
+          },
+          "type": "array"
+        },
+        "inscription": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "consume",
+            "produce",
+            "read",
+            "inhibit"
+          ]
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "weight": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "kind",
+        "weight",
+        "inscription",
+        "detail",
+        "commands",
+        "bridges",
+        "gaps",
+        "arrow"
+      ],
+      "type": "object"
+    },
+    "arrow": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "center": {
+              "$ref": "#/$defs/point"
+            },
+            "kind": {
+              "const": "circle"
+            },
+            "radius": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "center",
+            "radius"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "polygon"
+            },
+            "points": {
+              "items": {
+                "$ref": "#/$defs/point"
+              },
+              "minItems": 3,
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "points"
+          ]
+        }
+      ],
+      "type": "object"
+    },
+    "box": {
+      "description": "Left, top, width and height in points. Positive y points down.",
+      "items": {
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "type": "array"
+    },
+    "label": {
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "callout"
+          }
+        }
+      },
+      "properties": {
+        "box": {
+          "$ref": "#/$defs/box"
+        },
+        "kind": {
+          "enum": [
+            "name",
+            "type",
+            "guard",
+            "callout",
+            "inscription"
+          ]
+        },
+        "leader": {
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "lines": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "width": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "text",
+              "x",
+              "y",
+              "width"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "box",
+        "lines"
+      ],
+      "then": {
+        "required": [
+          "leader"
+        ]
+      },
+      "type": "object"
+    },
+    "node": {
+      "properties": {
+        "detail": {
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "tags": {
+          "items": {
+            "$ref": "#/$defs/label",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "type",
+                  "guard",
+                  "callout"
+                ]
+              }
+            }
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "detail",
+        "label",
+        "tags"
+      ],
+      "type": "object"
+    },
+    "path": {
+      "items": {
+        "else": {
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "if": {
+          "prefixItems": [
+            {
+              "const": "C"
+            }
+          ]
+        },
+        "items": {
+          "type": "number"
+        },
+        "prefixItems": [
+          {
+            "enum": [
+              "M",
+              "L",
+              "C"
+            ]
+          }
+        ],
+        "then": {
+          "maxItems": 7,
+          "minItems": 7
+        },
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "place": {
+      "$ref": "#/$defs/node",
+      "properties": {
+        "center": {
+          "$ref": "#/$defs/point"
+        },
+        "copy": {
+          "type": "boolean"
+        },
+        "fusion": {
+          "type": "boolean"
+        },
+        "radius": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "tokens": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "center",
+        "radius",
+        "tokens",
+        "copy",
+        "fusion"
+      ],
+      "unevaluatedProperties": false
+    },
+    "point": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "transition": {
+      "$ref": "#/$defs/node",
+      "properties": {
+        "box": {
+          "$ref": "#/$defs/box"
+        },
+        "orientation": {
+          "enum": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "ports": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "arc": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "point": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "required": [
+              "arc",
+              "point"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "box",
+        "orientation",
+        "ports"
+      ],
+      "unevaluatedProperties": false
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "arcs": {
+      "items": {
+        "$ref": "#/$defs/arc"
+      },
+      "type": "array"
+    },
+    "name": {
+      "type": "string"
+    },
+    "options": {
+      "additionalProperties": false,
+      "properties": {
+        "crossings": {
+          "enum": [
+            "gap",
+            "plain",
+            "hop"
+          ]
+        },
+        "routing": {
+          "enum": [
+            "rounded-ortho",
+            "bezier"
+          ]
+        },
+        "style": {
+          "enum": [
+            "minimal",
+            "inscriptions",
+            "callout"
+          ]
+        }
+      },
+      "required": [
+        "routing",
+        "crossings",
+        "style"
+      ],
+      "type": "object"
+    },
+    "places": {
+      "items": {
+        "$ref": "#/$defs/place"
+      },
+      "type": "array"
+    },
+    "transitions": {
+      "items": {
+        "$ref": "#/$defs/transition"
+      },
+      "type": "array"
+    },
+    "version": {
+      "const": 1
+    },
+    "viewBox": {
+      "$ref": "#/$defs/box"
+    }
+  },
+  "required": [
+    "version",
+    "name",
+    "viewBox",
+    "options",
+    "places",
+    "transitions",
+    "arcs"
+  ],
+  "title": "Velocitron layout scene",
+  "type": "object"
+}

@@ -599,7 +599,7 @@ def _label_attr(lines: list[str], style: RenderStyle) -> str:
 # ── Node attributes ──────────────────────────────────────────────────────
 
 
-def _is_fusion(place: Place) -> bool:
+def is_fusion_place(place: Place) -> bool:
     """Whether a place carries the ``annotations.fusion`` tag (CONTEXT.md
     "Fusion place"): one logical place, rendered as a local dashed instance
     at each transition that connects to it."""
@@ -1047,7 +1047,7 @@ def member_label(place: str, transition: Transition | None = None) -> str:
     return members[0]
 
 
-def _flow_ranks(net: Net) -> dict[tuple[str, str], int]:
+def flow_ranks(net: Net) -> dict[tuple[str, str], int]:
     """Distance of each place and transition from the initial marking.
 
     Rank 0 is a place that holds a token in the initial marking, a place
@@ -1229,10 +1229,10 @@ def sibling_groups(net: Net, fusion: AbstractSet[str]) -> list[tuple[str, ...]]:
 
     ``fusion`` contains the places drawn as copies in this view. Only
     inputs drawn once count. A group lists its transitions in structural order
-    (:func:`_flow_ranks`, then name); groups follow their place's structural
+    (:func:`flow_ranks`, then name); groups follow their place's structural
     order. Only groups of two or more are returned.
     """
-    ranks = _flow_ranks(net)
+    ranks = flow_ranks(net)
     inputs: dict[str, set[str]] = {}
     for arc in net.arcs:
         place, transition = arc.from_place, arc.to_transition
@@ -1297,7 +1297,7 @@ def fusion_layout(
     the ``beside`` order a view reads (ADR 0072): a copy entry, else the
     whole-place entry, else the offset of this row.
     """
-    ranks = _flow_ranks(net)
+    ranks = flow_ranks(net)
     instances = _fusion_instances(net, set(fusion), ranks)
     if not instances:
         return FusionLayout(copies={}, rows=())
@@ -1625,12 +1625,12 @@ def _net_body(
         return ()
 
     lines: list[str] = []
-    ranks = _flow_ranks(net)
+    ranks = flow_ranks(net)
     widths: dict[str, float] = {}
     copy_places: set[str] = set()
     connected: set[str] | None = None
     for place in sorted(net.places, key=lambda place: _node_order("place", place.name, ranks)):
-        fusion = render_fusion and _is_fusion(place)
+        fusion = render_fusion and is_fusion_place(place)
         if render_fusion and resolve_fusion_mode(
             place.name, decorations, fusion_modes, fusion=fusion
         ) == "copies":
@@ -1713,7 +1713,7 @@ def _net_body(
                 _tokens(place),
                 label=label,
                 style=style,
-                fusion=_is_fusion(place),
+                fusion=is_fusion_place(place),
                 copy=True,
                 decoration=_node_decoration(f"place:{place_name}"),
                 marks=_marks(place),
@@ -2034,7 +2034,7 @@ def composition_to_dot(
                 ],
             )
         if render_fusion:
-            fusion = {p.name for p in net.places if _is_fusion(p)}
+            fusion = {p.name for p in net.places if is_fusion_place(p)}
             layout = fusion_layout(net, fusion, Decorations())
             for (place, _), copy in layout.copies.items():
                 endpoints.setdefault(f"{alias}.{place}", f"{alias}.{copy}")
@@ -2096,7 +2096,7 @@ def composition_ports_dot(
 
     def leaf(alias: str, net: Net, indent: str) -> list[str]:
         body = _cluster_head(alias, net, [], indent, style)
-        ranks = _flow_ranks(net)
+        ranks = flow_ranks(net)
         for place in sorted(net.places, key=lambda place: _node_order("place", place.name, ranks)):
             if place.port is None and f"{alias}.{place.name}" not in shared:
                 continue

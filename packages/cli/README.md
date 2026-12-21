@@ -26,6 +26,8 @@ unless `configure(skill_source=...)` overrides it.
 
 - `velocitron validate`, `to-json`, `check`, `play`, `prove`, and `codegen`
 - `velocitron-viz`, including document loading
+- `velocitron-ts viz` for standalone nets. Both drawing commands support
+  `--format dot` (default), `--format svg`, and `--format scene` (JSON).
 - `velocitron-ts codegen` for TypeScript leaf nets and compositions
 - `to-petrinet`, `explain`, and `equiv`, with the default hooks `main`
   installs

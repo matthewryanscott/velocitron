@@ -1,0 +1,105 @@
+import type {NetDocument} from "./model.js";
+import {layout, type Command, type Label, type LayoutOptions, type LayoutScene} from "./scene.js";
+import {canonical} from "./util.js";
+
+const INK = "#203650", TEAL = "#007666";
+const ARCS = {
+  consume: [INK, ""], produce: [TEAL, ""],
+  read: ["#245dcc", ' stroke-dasharray="5 3"'], inhibit: ["#bd304c", ' stroke-dasharray="2 3"'],
+};
+
+function escape(text: string): string {
+  return text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/gu, "\ufffd")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
+}
+
+function rect([x,y,w,h]: number[]): string {
+  return `x="${x}" y="${y}" width="${w}" height="${h}"`;
+}
+
+function path(commands: Command[]): string {
+  return commands.map(([op, ...coords]) => op + coords.join(" ")).join(" ");
+}
+
+function label(out: string[], item: Label, color: string): void {
+  const weight = item.kind === "name" ? ' font-size="11" font-weight="600"' : "";
+  out.push(`<g class="${item.kind}" fill="${color}"${weight}>`);
+  if (item.kind === "callout") {
+    const [start,end] = item.leader!;
+    out.push(`<path d="M${start.join(" ")} L${end.join(" ")}" stroke="#559a8e"/>`);
+    out.push(`<rect ${rect(item.box)} rx="6" fill="#eaf8f5" stroke="#70ada1"/>`);
+  }
+  for (const line of item.lines) {
+    out.push(`<text x="${line.x}" y="${line.y}" textLength="${line.width}" lengthAdjust="spacingAndGlyphs">${escape(line.text)}</text>`);
+  }
+  out.push("</g>");
+}
+
+/** Draw an SVG document with semantic metadata on each node and arc. */
+export function renderSvg(scene: LayoutScene): string {
+  const view = scene.viewBox;
+  const out = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${view[2]}pt" height="${view[3]}pt" viewBox="${view.join(" ")}" role="img">`,
+    `<title>${escape(scene.name)}</title>`,
+    '<desc>Circles are places. Bars are transitions. Dark arrows consume, green arrows produce, dashed blue arrows read and red circles inhibit.</desc>',
+    `<rect ${rect(view)} fill="white"/>`,
+    '<g font-family="Menlo,Consolas,monospace" font-size="10" text-anchor="middle">',
+  ];
+  for (const [i, arc] of scene.arcs.entries()) {
+    const {kind, arrow} = arc;
+    const [color, dash] = ARCS[kind];
+    const source = escape(arc.source), target = escape(arc.target);
+    out.push(`<g class="arc" data-kind="${kind}" data-source="${source}" data-target="${target}" data-detail="${escape(canonical(arc.detail))}">`);
+    out.push(`<title>${source} → ${target} (${kind}): ${escape(arc.inscription)}</title>`);
+    let mask = "";
+    if (arc.gaps.length) {
+      out.push(`<mask id="under-${i}" maskUnits="userSpaceOnUse" ${rect(view)}><rect ${rect(view)} fill="white"/>`);
+      for (const b of arc.gaps) out.push(`<rect ${rect(b)} fill="black"/>`);
+      out.push("</mask>");
+      mask = ` mask="url(#under-${i})"`;
+    }
+    out.push(`<path d="${path(arc.commands)}" fill="none" stroke="${color}"${dash}${mask} stroke-linejoin="round" stroke-width="1.6"/>`);
+    if (dash && arc.bridges.length) {
+      out.push(`<path d="${path(arc.bridges)}" fill="none" stroke="${color}" stroke-width="1.6"/>`);
+    }
+    if (arrow.kind === "circle") {
+      out.push(`<circle cx="${arrow.center[0]}" cy="${arrow.center[1]}" r="${arrow.radius}" fill="white" stroke="${color}" stroke-width="1.6"/>`);
+    } else {
+      const points = arrow.points.map(p => p.join(" ")).join(" ");
+      out.push(`<polygon points="${points}" fill="${color}"/>`);
+    }
+    if (arc.label) label(out, arc.label, color);
+    out.push("</g>");
+  }
+  for (const nodes of [scene.places, scene.transitions]) {
+    for (const node of nodes) {
+      const kind = "center" in node ? "place" : "transition";
+      const name = escape(node.detail.name as string);
+      out.push(`<g class="${kind}" data-kind="${kind}" data-id="${escape(node.id)}" data-name="${name}" data-detail="${escape(canonical(node.detail))}"><title>${name}</title>`);
+      if ("center" in node) {
+        const stroke = node.copy || node.fusion ? "#66717f" : INK;
+        const dash = node.fusion ? ' stroke-dasharray="5 3"' : "";
+        const count = node.tokens;
+        out.push(`<g transform="translate(${node.center.join(" ")})" fill="${TEAL}"><circle r="${node.radius}" stroke="${stroke}"${dash} stroke-width="1.5" fill="white"/>`);
+        if (count <= 3) {
+          for (let j = 0; j < count; j++) out.push(`<circle cx="${(2*j-count+1)*4}" r="3"/>`);
+        } else {
+          out.push(`<text y="4" textLength="${Math.min(22, 6 * String(count).length + 6)}" lengthAdjust="spacingAndGlyphs">×${count}</text>`);
+        }
+        out.push("</g>");
+      } else {
+        out.push(`<rect ${rect(node.box)} fill="${INK}"/>`);
+      }
+      label(out, node.label, INK);
+      for (const tag of node.tags) label(out, tag, tag.kind === "callout" ? "#005f54" : tag.kind === "type" ? "#486380" : "#844d21");
+      out.push("</g>");
+    }
+  }
+  out.push("</g>", "</svg>", "");
+  return out.join("\n");
+}
+
+export function netToSvg(raw: NetDocument, options: LayoutOptions = {}): string {
+  return renderSvg(layout(raw, options));
+}
