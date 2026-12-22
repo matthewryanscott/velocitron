@@ -177,7 +177,7 @@ def layout(
     font_family: str | None = None,
 ) -> LayoutScene:
     """Lay out a validated net document in points, with positive y down."""
-    if routing not in ("rounded-ortho", "bezier"):
+    if routing not in ("rounded-ortho", "bezier", "auto"):
         raise ValueError(f"Unknown routing: {routing}")
     if crossings not in ("gap", "plain", "hop"):
         raise ValueError(f"Unknown crossings: {crossings}")
@@ -194,7 +194,11 @@ def layout(
         "version": 1,
         "name": graph["name"],
         "viewBox": _box([left - 8, bottom - 8, right + 8, top + 8]),
-        "options": {"routing": routing, "crossings": crossings, "style": style},
+        "options": {
+            "routing": "rounded-ortho" if graph["routing"] == "ortho" else "bezier",
+            "crossings": crossings,
+            "style": style,
+        },
         "places": [],
         "transitions": [],
         "arcs": [],

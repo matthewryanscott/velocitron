@@ -50,6 +50,24 @@ describe("velocitron-ts", () => {
     assert.match(readFileSync(join(cwd, "net.svg"), "utf8"), /<svg/);
   });
 
+  for (const [source, routing] of [["shallow_crossing.json", "bezier"], ["read_heavy.json", "rounded-ortho"]]) {
+    it(`selects ${routing} for ${source} with --routing auto`, (t) => {
+      // given: a net and its expected routing
+      const {run} = fixture(t);
+      const input = fileURLToPath(new URL(`../../../viz/fixtures/native/${source}`, import.meta.url));
+      const expected = run("viz", input, "--format", "svg", "--routing", routing);
+      // when: the command selects routing for both native formats
+      const scene = run("viz", input, "--format", "scene", "--routing", "auto");
+      const svg = run("viz", input, "--format", "svg", "--routing", "auto");
+      // then: the scene names the route and the SVG matches the explicit choice
+      assert.equal(scene.status, 0, scene.stderr);
+      assert.equal(JSON.parse(scene.stdout).options.routing, routing);
+      assert.equal(svg.status, 0, svg.stderr);
+      assert.equal(expected.status, 0, expected.stderr);
+      assert.equal(svg.stdout, expected.stdout);
+    });
+  }
+
   it("adds a net legend and uses the selected font in both native formats", (t) => {
     // given: a net with consume and produce arcs
     const {input, run} = fixture(t);

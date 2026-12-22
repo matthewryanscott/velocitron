@@ -51,7 +51,7 @@ function glyph(kind: LegendItem["kind"]): string {
   }
   if (kind === "transition") return `<rect x="9" y="1" width="6" height="14" fill="${INK}"/>`;
   if (kind === "token") return `<circle cx="12" cy="8" r="3" fill="${TEAL}"/>`;
-  if (kind === "count") return `<text x="12" y="12" fill="${TEAL}" textLength="12" lengthAdjust="spacingAndGlyphs">×4</text>`;
+  if (kind === "count") return `<text x="12" y="12" fill="${TEAL}" textLength="12" lengthAdjust="spacingAndGlyphs">×n</text>`;
   const [color, dash] = ARCS[kind];
   const shaft = `<path d="M1 8 H17" stroke="${color}"${dash} stroke-width="1.6"/>`;
   if (kind === "inhibit") {

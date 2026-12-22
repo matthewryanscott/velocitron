@@ -442,6 +442,7 @@
           "type": "string"
         },
         "routing": {
+          "description": "The resolved routing for all arcs. The layout replaces auto with one of these values.",
           "enum": [
             "rounded-ortho",
             "bezier"

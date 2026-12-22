@@ -58,11 +58,23 @@ Use `-o PATH` to write a file.
 
 | Option | Default | Alternatives |
 | --- | --- | --- |
-| `--routing` | `rounded-ortho` | `bezier` |
+| `--routing` | `rounded-ortho` | `bezier`, `auto` |
 | `--crossings` | `gap` | `plain`, `hop` |
 | `--style` | `minimal` | `inscriptions`, `callout` |
 | `--legend` | Off | Show only the symbols in the drawing |
 | `--font FAMILY` | `Menlo,Consolas,monospace` | A family or list, e.g. `"Helvetica Neue, Arial, sans-serif"` |
+
+Use `--routing auto`, `routing="auto"` in Python, or `routing: "auto"` in
+TypeScript to choose one style for the whole drawing. After the layout
+groups nodes and adjusts supply places, `auto` selects `bezier` if:
+
+- The highest and lowest causal ranks differ by at most two.
+- Every arc advances exactly one rank, including read and inhibitor arcs.
+
+Otherwise it selects `rounded-ortho`. This keeps lanes for returns,
+same-rank arcs, long spans, and deeper nets. The scene records the chosen
+style in `options.routing`, never `auto`. With `--crossings gap`, a mask
+breaks the lower stroke at a crossing, including on curves.
 
 `layout` and `net_to_svg` accept `legend` and `font_family` in Python.
 `layout` and `netToSvg` accept `legend` and `fontFamily` in TypeScript.

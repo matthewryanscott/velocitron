@@ -66,6 +66,10 @@ def test_native_parity(case: dict[str, Any]) -> None:
     assert sha256(text.encode()).hexdigest() == case["sceneSha256"]
     assert sha256(svg.encode()).hexdigest() == case["svgSha256"]
     SCHEMA.validate(scene)
+    if options.get("routing") == "auto":
+        assert scene["options"]["routing"] == case["resolvedRouting"]
+        explicit = {**options, "routing": case["resolvedRouting"]}
+        assert scene == layout(raw, **explicit)
     places = {n["id"] for n in scene["places"]}
     bars = {n["id"] for n in scene["transitions"]}
     assert places.isdisjoint(bars)
@@ -108,22 +112,62 @@ def test_native_parity(case: dict[str, Any]) -> None:
             line = group.find("{*}text")
             assert line is not None
             assert line.text == label["text"] == labels[item["kind"]]
+            if item["kind"] == "count":
+                assert group.findtext("{*}g/{*}text") == "×n"
             assert float(line.attrib["textLength"]) == label["width"]
             assert float(line.attrib["x"]) == label["x"]
             assert float(line.attrib["y"]) == label["y"]
+        if case["name"] == "ladder_cookie_vending":
+            storage = drawing.find("./*[@data-name='storage']")
+            assert storage is not None
+            assert storage.findtext("{*}g/{*}text") == "×5"
     else:
         assert "legend" not in scene
         assert legend is None
-    if case["name"] == "k33_nonplanar":
+    if case["name"] in ("shallow_crossing", "k33_nonplanar"):
         mode = options.get("crossings", "gap")
         assert any(a["gaps"] for a in scene["arcs"]) == (mode != "plain")
         assert any(a["bridges"] for a in scene["arcs"]) == (mode == "hop")
+        if scene["options"]["routing"] == "bezier" and mode == "gap":
+            groups = drawing.findall("./*[@class='arc']")
+            assert any(c[0] == "C" for a in scene["arcs"] for c in a["commands"])
+            for group, arc in zip(groups, scene["arcs"], strict=True):
+                if not arc["gaps"]:
+                    continue
+                mask = group.find("{*}mask")
+                path = group.find("{*}path")
+                assert mask is not None and path is not None
+                assert path.get("mask") == f"url(#{mask.attrib['id']})"
+                cuts = mask.findall("./*[@fill='black']")
+                assert len(cuts) == len(arc["gaps"])
+                for cut, gap in zip(cuts, arc["gaps"], strict=True):
+                    keys = ("x", "y", "width", "height")
+                    assert [float(cut.attrib[k]) for k in keys] == gap
     for other in (repeat, reordered):
         assert scene_json(other) == text
         assert render_svg(other) == svg
     assert render_svg(json.loads(text)) == svg
     assert net_to_svg(raw, **options) == svg
     assert raw == json.loads(source)
+
+
+@pytest.mark.parametrize("mode", ["read", "inhibit"])
+def test_auto_counts_non_consuming_return_arcs(mode: str) -> None:
+    # given: a three-rank choice with a return arc from one output to the other branch
+    raw = json.loads((FIXTURES / "ladder_guarded_curation_choice.json").read_bytes())
+    raw["arcs"].append(
+        {
+            "from": {"place": "speak_request"},
+            "to": {"transition": "speak_gate_skip"},
+            "consume": {"type": "speak_req", "mode": mode},
+        }
+    )
+
+    # when: select routing for the whole net
+    scene = layout(raw, routing="auto")
+
+    # then: the return arc rules out curves even though it consumes no tokens
+    assert scene["options"]["routing"] == "rounded-ortho"
 
 
 def test_empty_net_has_no_legend() -> None:
@@ -138,6 +182,7 @@ def test_empty_net_has_no_legend() -> None:
     assert scene == layout(raw)
     assert render_svg(scene) == net_to_svg(raw)
     SCHEMA.validate(scene)
+    assert layout(raw, routing="auto") == layout(raw, routing="bezier")
 
 
 def test_scene_schema_rejects_invalid_legend_and_font() -> None:

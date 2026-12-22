@@ -46,6 +46,9 @@ def test_native_geometry(name: str, view: str | None, routing: str, style: str) 
         for field in ("overlaps", "edge_nodes", "labels", "label_nodes", "label_arcs"):
             assert decorated[field] == 0, (mode, field)
     metrics = measure(graph)
+    assert graph["routing"] in ("ortho", "bezier")
+    if name == "shallow_crossing":
+        assert metrics["crossings"] == 1
     assert metrics["edges"] == len(model["edges"])
     assert metrics["correct"] == len(model["sides"])
     assert metrics["inferred_correct"] == len(model["inferred"])
@@ -94,7 +97,7 @@ def test_native_geometry(name: str, view: str | None, routing: str, style: str) 
                 for e in nodes["storage"]["extras"]
             )
     for edge in graph["edges"]:
-        _check_ports(edge["commands"], nodes[edge["source"]]["kind"], routing)
+        _check_ports(edge["commands"], nodes[edge["source"]]["kind"], graph["routing"])
 
 
 def _check_ports(commands: list[Any], source: str, routing: str) -> None:

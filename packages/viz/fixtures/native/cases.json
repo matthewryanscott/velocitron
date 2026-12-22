@@ -298,7 +298,7 @@
       "style": "inscriptions"
     },
     "sceneSha256": "fae5a2a9a758a6a17242677b7232cd735c75736741bdc45b92e43c56030b8db1",
-    "svgSha256": "695979fe6ab0b48e1824fb93d82e3cbe92d77d3afa0fd04f89518f4f11005b99"
+    "svgSha256": "00b694979ff2f610a77e85a6f63ad345e2a9d10223f279bbc95d809b5111054c"
   },
   {
     "legendKinds": [
@@ -354,7 +354,7 @@
       "style": "inscriptions"
     },
     "sceneSha256": "f67699a449e1ca4d6f997cea2af4982f31e90879c71e1073cf514928f59e128c",
-    "svgSha256": "9700f3aa4b670257c4b0546732e3570ecf16a8c97d29564d32ada3d11c0ccdc2"
+    "svgSha256": "7dc96ed89c83db7fc787236af6c2712bc53e8eb21195e09f250ea40a0ddb0ece"
   },
   {
     "legendKinds": [
@@ -378,5 +378,88 @@
     },
     "sceneSha256": "712dcafb3a39d11d03d37554a977e567f306e04f64fc35192beb57cb480938ae",
     "svgSha256": "5bb2953932f56aaa78825a78058f45981e0f9482d95de1852e43fae9dbd5d7bf"
+  },
+  {
+    "name": "shallow_crossing",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "167fe0a1ff831a3c71992c9ec8dc78ade2f2652da61eb0de2102c295ef4bbbfd",
+    "svgSha256": "26717a4c3703c3e02bee1d23a7919825a2bd845c8d2f199b47ee0a285d1f27bc"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "2d5d31be5aea5b8a8c12d15782a6806180b4ae3e5ff3ffaf7f26ca8bdeb137f1",
+    "svgSha256": "eccd5bef6ba7fabb13c41efcdfd1bdf6ca12bffc92f30dbdd1531891822b2b4c"
+  },
+  {
+    "name": "ladder_guarded_curation_choice",
+    "options": {
+      "routing": "auto",
+      "style": "inscriptions"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "2276fa210c2c1316aa868cec8cc01085cfc78528167bc00ea3a5e63776e77411",
+    "svgSha256": "905e8ca97458e6b12fd144ffc5eea71ac5df97b2f4e554d931fb4cf4b9d31109"
+  },
+  {
+    "name": "decoration_copies",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "85243bf0fa4e4bcdd9bcf9e4f36f40fb0902379055371fa062ddf2b56bb3a0d5",
+    "svgSha256": "8524f444e15774ee820fdfac347c3ebbf160c08963264ac1c593c124910ec58a"
+  },
+  {
+    "name": "read_heavy",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "e941fc6e0389b616e862cd562ac6b9d671e31e896915707a1098dc845efa1f17",
+    "svgSha256": "be27657ad9d31c6794b38c5a8fee742da35df652549e0a45003cec67684fb6c9"
+  },
+  {
+    "name": "nested_retries",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "aedbdc1f23fb4a9f6477118e159780db25cf5918d5214366b1f2b64d82237b73",
+    "svgSha256": "989bafdfb0732ad9d0f6407091eb5b4fcf4439c13aaf9b5e817afb28b2ea6cb3"
+  },
+  {
+    "name": "mirrored_lanes",
+    "options": {
+      "routing": "auto",
+      "view": "detail"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "46b7c676d9906220484765536a0fffcac8127f9fdb7e852f7e4329806031f76c",
+    "svgSha256": "ac6139f1f95f6127c02b36366d8f5500df52e1d9d406a80a03aca88a749acbea"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "token",
+      "count"
+    ],
+    "name": "ladder_cookie_vending",
+    "options": {
+      "legend": true,
+      "routing": "auto"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "55e38f37bd570a949b652cd4369e35a2c613cc13fb5cb60feb48bf2241fd4f87",
+    "svgSha256": "254c76b255a5a0be56a893b074a6397954b87bc75ec1c30ef7e5e33662ffafa0"
   }
 ]

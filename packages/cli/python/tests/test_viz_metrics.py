@@ -127,6 +127,29 @@ def test_native_scene_and_svg(
     assert "<svg" in svg.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    ("source", "routing"),
+    [("shallow_crossing.json", "bezier"), ("read_heavy.json", "rounded-ortho")],
+)
+def test_auto_routing_in_scene_and_svg(
+    source: str, routing: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # given: a net and its expected routing
+    path = Path(__file__).resolve().parents[3] / "viz/fixtures/native" / source
+    args = [str(path), "--format"]
+    # when: the command selects routing for both native formats
+    scene_code = viz_main([*args, "scene", "--routing", "auto"])
+    scene = capsys.readouterr()
+    svg_code = viz_main([*args, "svg", "--routing", "auto"])
+    svg = capsys.readouterr()
+    # then: the scene names the route and the SVG matches the explicit choice
+    assert scene_code == 0, scene.err
+    assert json.loads(scene.out)["options"]["routing"] == routing
+    assert svg_code == 0, svg.err
+    assert viz_main([*args, "svg", "--routing", routing]) == 0
+    assert svg.out == capsys.readouterr().out
+
+
 def test_native_legend_and_font(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

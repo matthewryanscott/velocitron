@@ -6,9 +6,11 @@ import {build_model} from "./model.js";
 import {layout as place} from "./placement.js";
 import {canonical, compare} from "./util.js";
 
+type ResolvedRouting = "rounded-ortho" | "bezier";
+
 export interface LayoutOptions {
   view?: string;
-  routing?: "rounded-ortho" | "bezier";
+  routing?: ResolvedRouting | "auto";
   crossings?: "gap" | "plain" | "hop";
   style?: "minimal" | "inscriptions" | "callout";
   legend?: boolean;
@@ -64,7 +66,9 @@ export interface LayoutScene {
   version: 1;
   name: string;
   viewBox: Box;
-  options: Required<Pick<LayoutOptions, "routing" | "crossings" | "style">> & Pick<LayoutOptions, "fontFamily">;
+  options: Required<Pick<LayoutOptions, "crossings" | "style">> & Pick<LayoutOptions, "fontFamily"> & {
+    routing: ResolvedRouting;
+  };
   places: Place[];
   transitions: Transition[];
   arcs: Arc[];
@@ -162,14 +166,15 @@ function addLegend(scene: LayoutScene): void {
 /** Lay out a validated net document in points, with positive y down. */
 export function layout(raw: NetDocument, options: LayoutOptions = {}): LayoutScene {
   const {view, routing = "rounded-ortho", crossings = "gap", style = "minimal"} = options;
-  if (!["rounded-ortho", "bezier"].includes(routing)) throw new Error(`Unknown routing: ${routing}`);
+  if (!["rounded-ortho", "bezier", "auto"].includes(routing)) throw new Error(`Unknown routing: ${routing}`);
   if (!["gap", "plain", "hop"].includes(crossings)) throw new Error(`Unknown crossings: ${crossings}`);
   if (!["minimal", "inscriptions", "callout"].includes(style)) throw new Error(`Unknown style: ${style}`);
   const graph = place(build_model(raw, view), "causal", routing === "rounded-ortho" ? "ortho" : routing, style);
   const [left, bottom, right, top] = bounds(graph);
   const scene: LayoutScene = {
     version: 1, name: graph.name, viewBox: box([left - 8, bottom - 8, right + 8, top + 8]),
-    options: {routing, crossings, style}, places: [], transitions: [], arcs: [],
+    options: {routing: graph.routing === "ortho" ? "rounded-ortho" : "bezier", crossings, style},
+    places: [], transitions: [], arcs: [],
   };
   const ports = new Map<string, Transition["ports"]>();
   for (const id of Object.keys(graph.nodes).sort(compare)) {

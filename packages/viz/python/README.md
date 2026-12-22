@@ -19,6 +19,11 @@ the net and selects a font. Use `render_svg(scene)` to draw the scene.
 `net_to_svg` accepts the same options as `layout`. The CLI equivalents are
 `--format svg --legend --font Georgia`.
 
+Use `routing="auto"` or `--routing auto` to select `bezier` when the
+causal ranks span at most two steps and every arc advances one rank.
+Otherwise the layout uses `rounded-ortho`, the default. The scene records
+the selected style.
+
 `net_to_dot` draws one net. `net_render_model` returns that DOT plus the
 line index a view needs. `apply_view` writes positions and routes through
 that index. `fusion_layout` places plain and fusion copies. `stamp_arc_ids` writes

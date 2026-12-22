@@ -74,7 +74,7 @@ def _glyph(kind: str) -> str:
     if kind == "token":
         return f'<circle cx="12" cy="8" r="3" fill="{TEAL}"/>'
     if kind == "count":
-        return f'<text x="12" y="12" fill="{TEAL}" textLength="12" lengthAdjust="spacingAndGlyphs">×4</text>'
+        return f'<text x="12" y="12" fill="{TEAL}" textLength="12" lengthAdjust="spacingAndGlyphs">×n</text>'
     color, dash = ARCS[kind]
     shaft = f'<path d="M1 8 H17" stroke="{color}"{dash} stroke-width="1.6"/>'
     if kind == "inhibit":

@@ -79,7 +79,9 @@ def layout(
         if variant.startswith("wide") and best and not (any(best[:2]) or best[3]):
             continue
         try:
-            alternative = _candidate(model, strategy, routing, style, variant)
+            alternative = _candidate(
+                model, strategy, graph["routing"] if graph else routing, style, variant
+            )
         except NoRoute:
             if variant == variants[-1] and not best:
                 raise
@@ -111,7 +113,7 @@ def layout(
             )
             try:
                 route(alternative)
-                if routing == "bezier":
+                if alternative["routing"] == "bezier":
                     smooth(alternative)
             except NoRoute:
                 continue
@@ -224,6 +226,13 @@ def _candidate(
         if n["kind"] == "place" and k not in grouped and not inputs[k] and outputs[k]:
             first = min(ranks[owner[t]] for t in outputs[k])
             ranks[owner[k]] = max(ranks[owner[k]], first - 1)
+    if routing == "auto":
+        depth = max(ranks.values(), default=0) - min(ranks.values(), default=0)
+        shallow_forward = depth <= 2 and all(
+            ranks[owner[e["target"]]] == ranks[owner[e["source"]]] + 1
+            for e in graph["edges"]
+        )
+        graph["routing"] = "bezier" if shallow_forward else "ortho"
 
     widths: dict[Block, float] = {}
     offsets: dict[str, float] = {}
@@ -357,7 +366,7 @@ def _candidate(
     if variant != "direct":
         _cross_axes(nodes, inputs, outputs, grouped)
     route(graph)
-    if routing == "bezier":
+    if graph["routing"] == "bezier":
         # Keep room for names that fit beside the unsmoothed lanes.
         probe: Record = dict(
             graph,

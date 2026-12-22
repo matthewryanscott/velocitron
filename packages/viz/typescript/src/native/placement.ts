@@ -98,7 +98,7 @@ export function layout(model: RowData, strategy = "causal", routing = "ortho", s
     if (variant.startsWith("wide") && best && !(best[0] || best[1] || best[3])) continue;
     let alternative: RowData;
     try {
-      alternative = _candidate(model, strategy, routing, style, variant);
+      alternative = _candidate(model, strategy, graph?.routing ?? routing, style, variant);
     } catch (error) {
       if (!(error instanceof NoRoute) || (variant === variants.at(-1) && !best)) throw error;
       continue;
@@ -126,7 +126,7 @@ export function layout(model: RowData, strategy = "causal", routing = "ortho", s
       };
       try {
         route(alternative);
-        if (routing === "bezier") smooth(alternative);
+        if (alternative.routing === "bezier") smooth(alternative);
       } catch (error) {
         if (!(error instanceof NoRoute)) throw error;
         continue;
@@ -235,6 +235,17 @@ function _candidate(model: RowData, strategy: string, routing: string, style: st
       const first = Math.min(...outputs[k].map(t => owner[t].rank));
       owner[k].rank = Math.max(owner[k].rank, first - 1);
     }
+  }
+  if (routing === "auto") {
+    let lowest = Infinity, highest = -Infinity;
+    for (const {rank} of blocks) {
+      lowest = Math.min(lowest, rank);
+      highest = Math.max(highest, rank);
+    }
+    const shallowForward = highest - lowest <= 2 && graph.edges.every(
+      ({source, target}: RowData) => owner[target].rank === owner[source].rank + 1,
+    );
+    graph.routing = shallowForward ? "bezier" : "ortho";
   }
 
   const offsets: Record<string, number> = Object.create(null);
@@ -372,7 +383,7 @@ function _candidate(model: RowData, strategy: string, routing: string, style: st
   }
   if (variant !== "direct") _cross_axes(nodes, inputs, outputs, grouped);
   route(graph);
-  if (routing === "bezier") {
+  if (graph.routing === "bezier") {
     // Keep room for names that fit beside the unsmoothed lanes.
     const probe: RowData = {
       ...graph, style: "minimal", nodes: Object.fromEntries(keys.map(k => [k, {...nodes[k]}])),

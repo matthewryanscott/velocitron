@@ -42,9 +42,15 @@ velocitron-viz design.json --format scene --routing bezier --crossings hop --sty
 ```
 
 The default format is `dot`. SVG and scene JSON accept standalone nets and need no Graphviz.
-For these formats, choose `--routing rounded-ortho|bezier`, `--crossings gap|plain|hop`,
+For these formats, choose `--routing rounded-ortho|bezier|auto`, `--crossings gap|plain|hop`,
 and `--style minimal|inscriptions|callout`. The first value in each list is the default.
 Use `--view NAME` or `--no-view` to override the default view.
+
+`--routing auto` selects `bezier` if the final layout spans at most three
+consecutive ranks and every drawn arc advances exactly one rank. This includes
+read and inhibit arcs and arcs to or from grouped copies. An empty net also
+qualifies. Otherwise, the command uses `rounded-ortho`. Scene JSON reports
+the selected mode in `options.routing`.
 
 For SVG and scene JSON, `--legend` adds a key for the symbols in the drawing.
 `--font FAMILY` sets a font or fallback list (default: `Menlo,Consolas,monospace`).
