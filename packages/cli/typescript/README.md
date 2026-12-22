@@ -16,7 +16,7 @@ workloads.
 ## Draw a standalone net
 
 ```sh
-velocitron-ts viz design.petrinet --format svg -o design.svg
+velocitron-ts viz design.petrinet --format svg --legend --font "IBM Plex Mono, monospace" -o design.svg
 velocitron-ts viz design.json --format scene --routing bezier --crossings hop --style inscriptions
 ```
 
@@ -27,6 +27,8 @@ The default format is `dot`. Use `--output` (`-o` or `--out`) to write a file in
 SVG and scene JSON need no Graphviz. For these formats, choose
 `--routing rounded-ortho|bezier`, `--crossings gap|plain|hop`, and
 `--style minimal|inscriptions|callout`. The first value in each list is the default.
+For both formats, `--legend` adds a key for the symbols in the drawing.
+`--font FAMILY` sets a font or fallback list (default: `Menlo,Consolas,monospace`).
 
 ## Generate a module
 

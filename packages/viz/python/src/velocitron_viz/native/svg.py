@@ -36,6 +36,14 @@ def _path(commands: list[list[Any]]) -> str:
     return " ".join(op + _numbers(coords) for op, *coords in commands)
 
 
+def _text(line: Record) -> str:
+    return (
+        f'<text x="{canonical(line["x"])}" y="{canonical(line["y"])}" '
+        f'textLength="{canonical(line["width"])}" lengthAdjust="spacingAndGlyphs">'
+        f"{escape(line['text'])}</text>"
+    )
+
+
 def _label(out: list[str], label: Record, color: str) -> None:
     kind = label["kind"]
     weight = ' font-size="11" font-weight="600"' if kind == "name" else ""
@@ -47,21 +55,46 @@ def _label(out: list[str], label: Record, color: str) -> None:
             f'<rect {_rect(label["box"])} rx="6" fill="#eaf8f5" stroke="#70ada1"/>'
         )
     for line in label["lines"]:
-        out.append(
-            f'<text x="{canonical(line["x"])}" y="{canonical(line["y"])}" textLength="{canonical(line["width"])}" lengthAdjust="spacingAndGlyphs">{escape(line["text"])}</text>'
-        )
+        out.append(_text(line))
     out.append("</g>")
+
+
+def _place_style(copy: bool, fusion: bool) -> str:
+    stroke = "#66717f" if copy or fusion else INK
+    dash = ' stroke-dasharray="5 3"' if fusion else ""
+    return f'stroke="{stroke}"{dash} stroke-width="1.5" fill="white"'
+
+
+def _glyph(kind: str) -> str:
+    if kind in ("place", "copy", "fusion"):
+        style = _place_style(kind == "copy", kind == "fusion")
+        return f'<circle cx="12" cy="8" r="6.5" {style}/>'
+    if kind == "transition":
+        return f'<rect x="9" y="1" width="6" height="14" fill="{INK}"/>'
+    if kind == "token":
+        return f'<circle cx="12" cy="8" r="3" fill="{TEAL}"/>'
+    if kind == "count":
+        return f'<text x="12" y="12" fill="{TEAL}" textLength="12" lengthAdjust="spacingAndGlyphs">×4</text>'
+    color, dash = ARCS[kind]
+    shaft = f'<path d="M1 8 H17" stroke="{color}"{dash} stroke-width="1.6"/>'
+    if kind == "inhibit":
+        return (
+            shaft
+            + f'<circle cx="19" cy="8" r="3.5" fill="white" stroke="{color}" stroke-width="1.6"/>'
+        )
+    return shaft + f'<polygon points="23 8 14 4 16 8 14 12" fill="{color}"/>'
 
 
 def render_svg(scene: LayoutScene) -> str:
     """Return an SVG document with semantic metadata on each node and arc."""
     view = scene["viewBox"]
+    family = scene["options"].get("fontFamily", "Menlo,Consolas,monospace")
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{canonical(view[2])}pt" height="{canonical(view[3])}pt" viewBox="{_numbers(view)}" role="img">',
         f"<title>{escape(scene['name'])}</title>",
         "<desc>Circles are places. Bars are transitions. Dark arrows consume, green arrows produce, dashed blue arrows read and red circles inhibit.</desc>",
         f'<rect {_rect(view)} fill="white"/>',
-        '<g font-family="Menlo,Consolas,monospace" font-size="10" text-anchor="middle">',
+        f'<g font-family="{escape(family)}" font-size="10" text-anchor="middle">',
     ]
     for i, arc in enumerate(scene["arcs"]):
         kind = arc["kind"]
@@ -110,11 +143,10 @@ def render_svg(scene: LayoutScene) -> str:
                 f'<g class="{kind}" data-kind="{kind}" data-id="{escape(node["id"])}" data-name="{name}" data-detail="{escape(canonical(node["detail"]))}"><title>{name}</title>'
             )
             if kind == "place":
-                stroke = "#66717f" if node["copy"] or node["fusion"] else INK
-                dash = ' stroke-dasharray="5 3"' if node["fusion"] else ""
+                style = _place_style(node["copy"], node["fusion"])
                 count = node["tokens"]
                 out.append(
-                    f'<g transform="translate({_numbers(node["center"])})" fill="{TEAL}"><circle r="{canonical(node["radius"])}" stroke="{stroke}"{dash} stroke-width="1.5" fill="white"/>'
+                    f'<g transform="translate({_numbers(node["center"])})" fill="{TEAL}"><circle r="{canonical(node["radius"])}" {style}/>'
                 )
                 if count <= 3:
                     for j in range(count):
@@ -136,6 +168,21 @@ def render_svg(scene: LayoutScene) -> str:
                     ],
                 )
             out.append("</g>")
+    if legend := scene.get("legend"):
+        out.append(f'<g class="legend" fill="{INK}">')
+        out.append(
+            f'<rect {_rect(legend["box"])} rx="6" fill="#f8fafc" stroke="#d4dee8"/>'
+        )
+        for item in legend["items"]:
+            x, y, _, _ = item["glyph"]
+            kind = item["kind"]
+            out.append(f'<g data-kind="{kind}">')
+            out.append(
+                f'<g transform="translate({canonical(x)} {canonical(y)})">{_glyph(kind)}</g>'
+            )
+            out.append(_text(item["label"]))
+            out.append("</g>")
+        out.append("</g>")
     return "\n".join([*out, "</g>", "</svg>", ""])
 
 
@@ -146,8 +193,18 @@ def net_to_svg(
     routing: str = "rounded-ortho",
     crossings: str = "gap",
     style: str = "minimal",
+    legend: bool = False,
+    font_family: str | None = None,
 ) -> str:
     """Lay out a net document and draw its SVG."""
     return render_svg(
-        layout(raw, view=view, routing=routing, crossings=crossings, style=style)
+        layout(
+            raw,
+            view=view,
+            routing=routing,
+            crossings=crossings,
+            style=style,
+            legend=legend,
+            font_family=font_family,
+        )
     )

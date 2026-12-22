@@ -35,7 +35,7 @@ import {
 const vizUsage = `Usage: velocitron-ts viz <file.petrinet|file.json> [--format dot|svg|scene]
   [--view <name> | --no-view] [--no-marking] [-o <path> | --output <path>]
   SVG and scene only: [--routing rounded-ortho|bezier] [--crossings gap|plain|hop]
-                      [--style minimal|inscriptions|callout]
+                      [--style minimal|inscriptions|callout] [--legend] [--font <family>]
 Defaults: dot, rounded-ortho, gap, minimal. Output goes to stdout unless you give a path.`;
 const usage = `Usage: velocitron-ts codegen <file.petrinet> [--actor <name>] [--out <path>] [--check]
 ${vizUsage}`;
@@ -178,6 +178,8 @@ function draw(args: string[]): void {
       routing: {type: "string"},
       crossings: {type: "string"},
       style: {type: "string"},
+      legend: {type: "boolean"},
+      font: {type: "string"},
       view: {type: "string"},
       "no-view": {type: "boolean"},
       "no-marking": {type: "boolean"},
@@ -198,6 +200,9 @@ function draw(args: string[]): void {
     throw new Error("Specify only one output path");
   }
   const format = choice("format", values.format, "dot", "svg", "scene");
+  if (format === "dot" && (values.legend || values.font !== undefined)) {
+    throw new Error("--legend and --font require --format svg or scene");
+  }
   if (format === "dot" && [values.routing, values.crossings, values.style].some(v => v !== undefined)) {
     throw new Error("--routing, --crossings and --style require --format svg or scene");
   }
@@ -241,6 +246,8 @@ function draw(args: string[]): void {
       routing: choice("routing", values.routing, "rounded-ortho", "bezier"),
       crossings: choice("crossings", values.crossings, "gap", "plain", "hop"),
       style: choice("style", values.style, "minimal", "inscriptions", "callout"),
+      legend: values.legend,
+      fontFamily: values.font,
     });
     text = format === "svg" ? renderSvg(scene) : sceneJson(scene);
   }

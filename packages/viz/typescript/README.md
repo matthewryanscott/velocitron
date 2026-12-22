@@ -1,6 +1,6 @@
 # `@velocitron/viz`
 
-Render an already-built Velocitron net as Graphviz DOT. The Python
+Render an already-built Velocitron net as SVG, scene JSON, or Graphviz DOT. The Python
 distribution name is `velocitron-viz` (import `velocitron_viz`).
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
@@ -16,6 +16,11 @@ workloads.
 
 ## What this package does
 
+`layout(document, {legend: true, fontFamily: "Georgia"})` adds a key below
+the net and selects a font. Use `renderSvg(scene)` to draw the scene.
+`netToSvg` accepts the same options as `layout`. The CLI equivalents are
+`--format svg --legend --font Georgia`.
+
 `netToDot` draws one net. `netRenderModel` returns that DOT plus the line
 index a view needs. `applyView` writes positions and routes through that
 index. `fusionLayout` places plain and fusion copies, including one shared copy
@@ -23,7 +28,7 @@ between two neighbor transitions of one choice.
 
 Pass a net in the same shape `@velocitron/engine` accepts (`Net`, `Place`,
 `Arc`). This package does not parse JSON or compile `.petrinet`. It does
-not draw a composition, a feature legend, or a paired walkthrough. Those
+not draw a composition, a standalone DOT legend, or a paired walkthrough. Those
 stay in the Python package, because they need a parsed composition or the
 play checker.
 

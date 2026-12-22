@@ -37,7 +37,7 @@ The console scripts are `velocitron = velocitron_cli:main` and
 `install_default_hooks` before it parses arguments.
 
 ```sh
-velocitron-viz design.petrinet --format svg -o design.svg
+velocitron-viz design.petrinet --format svg --legend --font "Helvetica Neue, Arial, sans-serif" -o design.svg
 velocitron-viz design.json --format scene --routing bezier --crossings hop --style inscriptions
 ```
 
@@ -45,6 +45,10 @@ The default format is `dot`. SVG and scene JSON accept standalone nets and need 
 For these formats, choose `--routing rounded-ortho|bezier`, `--crossings gap|plain|hop`,
 and `--style minimal|inscriptions|callout`. The first value in each list is the default.
 Use `--view NAME` or `--no-view` to override the default view.
+
+For SVG and scene JSON, `--legend` adds a key for the symbols in the drawing.
+`--font FAMILY` sets a font or fallback list (default: `Menlo,Consolas,monospace`).
+For DOT, `velocitron-viz --legend` still emits the standalone feature legend.
 
 `velocitron-viz --metrics` prints layout metrics for a net. It runs the
 Graphviz engine named in the DOT, and `--metrics -` reads `-Tjson` from

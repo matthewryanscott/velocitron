@@ -1,6 +1,6 @@
 # `velocitron-viz`
 
-Render an already-built Velocitron net as Graphviz DOT. The import name is
+Render an already-built Velocitron net as SVG, scene JSON, or Graphviz DOT. The import name is
 `velocitron_viz`. The TypeScript package is `@velocitron/viz`.
 
 This package is part of the [velocitron](https://github.com/matthewryanscott/velocitron)
@@ -13,6 +13,11 @@ Support is best-effort. Do not use Velocitron for production or sensitive
 workloads.
 
 ## What this package does
+
+`layout(document, legend=True, font_family="Georgia")` adds a key below
+the net and selects a font. Use `render_svg(scene)` to draw the scene.
+`net_to_svg` accepts the same options as `layout`. The CLI equivalents are
+`--format svg --legend --font Georgia`.
 
 `net_to_dot` draws one net. `net_render_model` returns that DOT plus the
 line index a view needs. `apply_view` writes positions and routes through

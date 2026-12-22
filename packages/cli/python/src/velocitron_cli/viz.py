@@ -422,6 +422,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Decoration style for SVG and scene JSON (default: minimal).",
     )
     parser.add_argument(
+        "--font",
+        metavar="FAMILY",
+        help="Set the font family for SVG and scene JSON.",
+    )
+    parser.add_argument(
         "--direction",
         "--rankdir",
         dest="rankdir",
@@ -544,7 +549,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--legend",
         action="store_true",
-        help="Emit the feature legend instead of rendering a document.",
+        help=(
+            "Add a legend for the symbols in this net to SVG or scene JSON. "
+            "For DOT, emit the standalone feature legend instead of the document."
+        ),
     )
     parser.add_argument(
         "--metrics",
@@ -559,6 +567,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.format == "dot":
+        if args.font is not None:
+            parser.error("--font requires --format svg or scene")
         if args.routing or args.crossings or args.style:
             parser.error(
                 "--routing, --crossings and --style require --format svg or scene"
@@ -566,7 +576,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         for flag in (
             "metrics",
-            "legend",
             "fence",
             "doc",
             "detail",
@@ -612,11 +621,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     has_marking_selector = args.marking is not None or args.marking_json is not None
-    if args.legend:
+    if args.format == "dot" and args.legend:
         if has_marking_selector:
             parser.error("--marking and --marking-json are invalid with --legend")
         dot = legend_dot(rankdir=args.rankdir or "LR")
     elif args.source is None:
+        if args.format != "dot":
+            parser.error("a source document is required for SVG and scene JSON")
         parser.error("a source document is required unless --legend is given")
     else:
         try:
@@ -657,6 +668,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         routing=args.routing or "rounded-ortho",
                         crossings=args.crossings or "gap",
                         style=args.style or "minimal",
+                        legend=args.legend,
+                        font_family=args.font,
                     )
                     text = (
                         render_svg(scene) if args.format == "svg" else scene_json(scene)

@@ -1,5 +1,5 @@
 import type {NetDocument} from "./model.js";
-import {layout, type Command, type Label, type LayoutOptions, type LayoutScene} from "./scene.js";
+import {layout, type Command, type Label, type LayoutOptions, type LayoutScene, type LegendItem} from "./scene.js";
 import {canonical} from "./util.js";
 
 const INK = "#203650", TEAL = "#007666";
@@ -22,6 +22,10 @@ function path(commands: Command[]): string {
   return commands.map(([op, ...coords]) => op + coords.join(" ")).join(" ");
 }
 
+function text(line: Label["lines"][number]): string {
+  return `<text x="${line.x}" y="${line.y}" textLength="${line.width}" lengthAdjust="spacingAndGlyphs">${escape(line.text)}</text>`;
+}
+
 function label(out: string[], item: Label, color: string): void {
   const weight = item.kind === "name" ? ' font-size="11" font-weight="600"' : "";
   out.push(`<g class="${item.kind}" fill="${color}"${weight}>`);
@@ -30,21 +34,42 @@ function label(out: string[], item: Label, color: string): void {
     out.push(`<path d="M${start.join(" ")} L${end.join(" ")}" stroke="#559a8e"/>`);
     out.push(`<rect ${rect(item.box)} rx="6" fill="#eaf8f5" stroke="#70ada1"/>`);
   }
-  for (const line of item.lines) {
-    out.push(`<text x="${line.x}" y="${line.y}" textLength="${line.width}" lengthAdjust="spacingAndGlyphs">${escape(line.text)}</text>`);
-  }
+  for (const line of item.lines) out.push(text(line));
   out.push("</g>");
+}
+
+function placeStyle(copy: boolean, fusion: boolean): string {
+  const stroke = copy || fusion ? "#66717f" : INK;
+  const dash = fusion ? ' stroke-dasharray="5 3"' : "";
+  return `stroke="${stroke}"${dash} stroke-width="1.5" fill="white"`;
+}
+
+function glyph(kind: LegendItem["kind"]): string {
+  if (kind === "place" || kind === "copy" || kind === "fusion") {
+    const style = placeStyle(kind === "copy", kind === "fusion");
+    return `<circle cx="12" cy="8" r="6.5" ${style}/>`;
+  }
+  if (kind === "transition") return `<rect x="9" y="1" width="6" height="14" fill="${INK}"/>`;
+  if (kind === "token") return `<circle cx="12" cy="8" r="3" fill="${TEAL}"/>`;
+  if (kind === "count") return `<text x="12" y="12" fill="${TEAL}" textLength="12" lengthAdjust="spacingAndGlyphs">×4</text>`;
+  const [color, dash] = ARCS[kind];
+  const shaft = `<path d="M1 8 H17" stroke="${color}"${dash} stroke-width="1.6"/>`;
+  if (kind === "inhibit") {
+    return shaft + `<circle cx="19" cy="8" r="3.5" fill="white" stroke="${color}" stroke-width="1.6"/>`;
+  }
+  return shaft + `<polygon points="23 8 14 4 16 8 14 12" fill="${color}"/>`;
 }
 
 /** Draw an SVG document with semantic metadata on each node and arc. */
 export function renderSvg(scene: LayoutScene): string {
   const view = scene.viewBox;
+  const family = scene.options.fontFamily ?? "Menlo,Consolas,monospace";
   const out = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${view[2]}pt" height="${view[3]}pt" viewBox="${view.join(" ")}" role="img">`,
     `<title>${escape(scene.name)}</title>`,
     '<desc>Circles are places. Bars are transitions. Dark arrows consume, green arrows produce, dashed blue arrows read and red circles inhibit.</desc>',
     `<rect ${rect(view)} fill="white"/>`,
-    '<g font-family="Menlo,Consolas,monospace" font-size="10" text-anchor="middle">',
+    `<g font-family="${escape(family)}" font-size="10" text-anchor="middle">`,
   ];
   for (const [i, arc] of scene.arcs.entries()) {
     const {kind, arrow} = arc;
@@ -78,10 +103,9 @@ export function renderSvg(scene: LayoutScene): string {
       const name = escape(node.detail.name as string);
       out.push(`<g class="${kind}" data-kind="${kind}" data-id="${escape(node.id)}" data-name="${name}" data-detail="${escape(canonical(node.detail))}"><title>${name}</title>`);
       if ("center" in node) {
-        const stroke = node.copy || node.fusion ? "#66717f" : INK;
-        const dash = node.fusion ? ' stroke-dasharray="5 3"' : "";
+        const style = placeStyle(node.copy, node.fusion);
         const count = node.tokens;
-        out.push(`<g transform="translate(${node.center.join(" ")})" fill="${TEAL}"><circle r="${node.radius}" stroke="${stroke}"${dash} stroke-width="1.5" fill="white"/>`);
+        out.push(`<g transform="translate(${node.center.join(" ")})" fill="${TEAL}"><circle r="${node.radius}" ${style}/>`);
         if (count <= 3) {
           for (let j = 0; j < count; j++) out.push(`<circle cx="${(2*j-count+1)*4}" r="3"/>`);
         } else {
@@ -95,6 +119,18 @@ export function renderSvg(scene: LayoutScene): string {
       for (const tag of node.tags) label(out, tag, tag.kind === "callout" ? "#005f54" : tag.kind === "type" ? "#486380" : "#844d21");
       out.push("</g>");
     }
+  }
+  if (scene.legend) {
+    out.push(`<g class="legend" fill="${INK}">`);
+    out.push(`<rect ${rect(scene.legend.box)} rx="6" fill="#f8fafc" stroke="#d4dee8"/>`);
+    for (const item of scene.legend.items) {
+      const [x, y] = item.glyph;
+      out.push(`<g data-kind="${item.kind}">`);
+      out.push(`<g transform="translate(${x} ${y})">${glyph(item.kind)}</g>`);
+      out.push(text(item.label));
+      out.push("</g>");
+    }
+    out.push("</g>");
   }
   out.push("</g>", "</svg>", "");
   return out.join("\n");

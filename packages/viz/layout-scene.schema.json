@@ -155,29 +155,7 @@
         },
         "lines": {
           "items": {
-            "additionalProperties": false,
-            "properties": {
-              "text": {
-                "type": "string"
-              },
-              "width": {
-                "minimum": 0,
-                "type": "number"
-              },
-              "x": {
-                "type": "number"
-              },
-              "y": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "text",
-              "x",
-              "y",
-              "width"
-            ],
-            "type": "object"
+            "$ref": "#/$defs/line"
           },
           "type": "array"
         }
@@ -192,6 +170,91 @@
           "leader"
         ]
       },
+      "type": "object"
+    },
+    "legend": {
+      "additionalProperties": false,
+      "properties": {
+        "box": {
+          "$ref": "#/$defs/box"
+        },
+        "items": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "glyph": {
+                "$ref": "#/$defs/box",
+                "description": "24 by 16 point viewport for the miniature symbol in scene coordinates.",
+                "prefixItems": [
+                  {},
+                  {},
+                  {
+                    "const": 24
+                  },
+                  {
+                    "const": 16
+                  }
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "place",
+                  "transition",
+                  "consume",
+                  "produce",
+                  "read",
+                  "inhibit",
+                  "copy",
+                  "fusion",
+                  "token",
+                  "count"
+                ]
+              },
+              "label": {
+                "$ref": "#/$defs/line"
+              }
+            },
+            "required": [
+              "kind",
+              "glyph",
+              "label"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "box",
+        "items"
+      ],
+      "type": "object"
+    },
+    "line": {
+      "additionalProperties": false,
+      "description": "Center the text at x on baseline y and fit it to width.",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "width": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "text",
+        "x",
+        "y",
+        "width"
+      ],
       "type": "object"
     },
     "node": {
@@ -358,6 +421,9 @@
       },
       "type": "array"
     },
+    "legend": {
+      "$ref": "#/$defs/legend"
+    },
     "name": {
       "type": "string"
     },
@@ -370,6 +436,10 @@
             "plain",
             "hop"
           ]
+        },
+        "fontFamily": {
+          "default": "Menlo,Consolas,monospace",
+          "type": "string"
         },
         "routing": {
           "enum": [

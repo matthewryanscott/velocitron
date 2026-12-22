@@ -248,5 +248,135 @@
     "options": {},
     "sceneSha256": "7d24061f57ccc4825bb70ca93b9b8a04d1a3912db1db5d0c7e4142877f677dc9",
     "svgSha256": "6a31586adabdd201e8560de1c00a667e8c9e7222f17ad731d4b5f2fb9b829c01"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "read",
+      "token"
+    ],
+    "name": "read_heavy",
+    "options": {
+      "legend": true
+    },
+    "sceneSha256": "2a978d09d0795175a62cf6d65743cb94c8ecd47acd00a5e45e9a1053af9d6421",
+    "svgSha256": "fc5dc0eb92ce136acf7b973c3c0a6a6ef37fb0af037e70649e7d072e5e26cce7"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "read",
+      "fusion",
+      "token"
+    ],
+    "name": "mirrored_lanes",
+    "options": {
+      "legend": true
+    },
+    "sceneSha256": "5e4ddd848712e4b6eea59cabe3243e95a82c06c02fe023f1a40e33a3ce31c431",
+    "svgSha256": "dbe1c736343d586793d469764c1566907299c147eb9a520896bd2800ee27c886"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "token",
+      "count"
+    ],
+    "name": "ladder_cookie_vending",
+    "options": {
+      "fontFamily": "Helvetica Neue, Arial, sans-serif",
+      "legend": true,
+      "style": "inscriptions"
+    },
+    "sceneSha256": "fae5a2a9a758a6a17242677b7232cd735c75736741bdc45b92e43c56030b8db1",
+    "svgSha256": "695979fe6ab0b48e1824fb93d82e3cbe92d77d3afa0fd04f89518f4f11005b99"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "read",
+      "fusion",
+      "token"
+    ],
+    "name": "mirrored_lanes",
+    "options": {
+      "legend": true,
+      "routing": "bezier",
+      "view": "overview"
+    },
+    "sceneSha256": "15d657fa428a2d63a713f42ff7f454d5209b1ccadf860a65bf3275c9e99fe43c",
+    "svgSha256": "f537de53ccb0a63f6bed23e90e957a75711a1007a1ea23a6aa0ab366610950dc"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "read",
+      "copy",
+      "fusion"
+    ],
+    "name": "decoration_copies",
+    "options": {
+      "fontFamily": "IBM Plex Mono, monospace",
+      "legend": true
+    },
+    "sceneSha256": "58bcc6aa6542156de58910ff0139b9eeeec6930587f760b3be9a26639d022fa4",
+    "svgSha256": "e43ba8162a29dec907bc28aff92b63fd842fc9eae153fd73b001dc61b70f80f7"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "inhibit",
+      "token",
+      "count"
+    ],
+    "name": "inhibitor_gates",
+    "options": {
+      "crossings": "hop",
+      "fontFamily": "Georgia",
+      "legend": true,
+      "style": "inscriptions"
+    },
+    "sceneSha256": "f67699a449e1ca4d6f997cea2af4982f31e90879c71e1073cf514928f59e128c",
+    "svgSha256": "9700f3aa4b670257c4b0546732e3570ecf16a8c97d29564d32ada3d11c0ccdc2"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume"
+    ],
+    "name": "distinct_endpoints",
+    "options": {
+      "fontFamily": "\"A&B <C>\", 'D', monospace",
+      "legend": true
+    },
+    "sceneSha256": "2829204626d2804ab69830c4c3dc8534c1b2ca99ab2ad9c2c65d3a298811a2ec",
+    "svgSha256": "423e53f61f6f47cff1248b6688773d59ed92cf961189a2af3bb3c1c107836e42"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "fontFamily": "monospace",
+      "style": "callout"
+    },
+    "sceneSha256": "712dcafb3a39d11d03d37554a977e567f306e04f64fc35192beb57cb480938ae",
+    "svgSha256": "5bb2953932f56aaa78825a78058f45981e0f9482d95de1852e43fae9dbd5d7bf"
   }
 ]

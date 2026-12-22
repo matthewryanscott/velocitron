@@ -1,8 +1,8 @@
 """Convert the layout's Cartesian coordinates to a portable, y-down scene."""
 
 from collections.abc import Iterable, Sequence
-from math import floor, hypot
-from typing import Any, TypedDict
+from math import ceil, floor, hypot
+from typing import Any, NotRequired, TypedDict
 
 from . import placement
 from .crossings import decorated_edges
@@ -21,6 +21,7 @@ class LayoutScene(TypedDict):
     places: list[Record]
     transitions: list[Record]
     arcs: list[Record]
+    legend: NotRequired[Record]
 
 
 def scene_json(scene: LayoutScene) -> str:
@@ -88,6 +89,83 @@ def _arrow(path: Sequence[Sequence[Any]], kind: str) -> Record:
     }
 
 
+def _add_legend(scene: LayoutScene) -> None:
+    present = {arc["kind"] for arc in scene["arcs"]}
+    if scene["transitions"]:
+        present.add("transition")
+    fusion_label = "Fusion copy"
+    for place in scene["places"]:
+        if place["fusion"]:
+            present.add("fusion")
+            if not place["copy"]:
+                fusion_label = "Fusion place"
+        else:
+            present.add("copy" if place["copy"] else "place")
+        if place["tokens"] > 0:
+            present.add("count" if place["tokens"] > 3 else "token")
+    if not present:
+        return
+
+    labels = {
+        "place": "Place",
+        "transition": "Transition",
+        "consume": "Consume",
+        "produce": "Produce",
+        "read": "Read",
+        "inhibit": "Inhibitor",
+        "copy": "Plain copy",
+        "fusion": fusion_label,
+        "token": "Token",
+        "count": "Token count",
+    }
+    entries = [(k, text, 6 * len(text)) for k, text in labels.items() if k in present]
+    left, top, width, height = scene["viewBox"]
+    center = left + width / 2
+    y = _q(top + height + 8)
+    glyph_width, label_gap, item_gap = 24, 4, 16
+    stride = glyph_width + label_gap + item_gap
+    widest = stride + max(w for _, _, w in entries)
+    columns = max(3, floor((width - 16) / widest))
+    row_count = ceil(len(entries) / columns)
+    items: list[Record] = []
+    legend_width = 0
+    for row in range(row_count):
+        start = len(items)
+        count = ceil((len(entries) - start) / (row_count - row))
+        group = entries[start : start + count]
+        row_width = count * stride + sum(w for _, _, w in group)
+        legend_width = max(legend_width, row_width)
+        x = _q(center - row_width / 2 + item_gap / 2)
+        row_y = _q(y + 8 + row * 24)
+        for kind, text, w in group:
+            items.append(
+                {
+                    "kind": kind,
+                    "glyph": [x, row_y, glyph_width, 16],
+                    "label": {
+                        "text": text,
+                        "x": _q(x + glyph_width + label_gap + w / 2),
+                        "y": _q(row_y + 8 + 3.7),
+                        "width": w,
+                    },
+                }
+            )
+            x = _q(x + stride + w)
+
+    legend_height = row_count * 24 + 8
+    scene["legend"] = {
+        "box": [_q(center - legend_width / 2), y, legend_width, legend_height],
+        "items": items,
+    }
+    new_width = max(width, legend_width + 16)
+    scene["viewBox"] = [
+        _q(left - (new_width - width) / 2),
+        top,
+        new_width,
+        _q(height + legend_height + 16),
+    ]
+
+
 def layout(
     raw: Record,
     *,
@@ -95,6 +173,8 @@ def layout(
     routing: str = "rounded-ortho",
     crossings: str = "gap",
     style: str = "minimal",
+    legend: bool = False,
+    font_family: str | None = None,
 ) -> LayoutScene:
     """Lay out a validated net document in points, with positive y down."""
     if routing not in ("rounded-ortho", "bezier"):
@@ -169,4 +249,8 @@ def layout(
         if "label_box" in e:
             arc["label"] = _label(e["label"], e["label_box"], "inscription")
         scene["arcs"].append(arc)
+    if font_family is not None:
+        scene["options"]["fontFamily"] = font_family
+    if legend:
+        _add_legend(scene)
     return scene

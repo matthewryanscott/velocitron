@@ -37,7 +37,7 @@ modes. The native router computes its own paths.
 ```python
 from velocitron_viz import layout, scene_json, render_svg, net_to_svg
 
-scene = layout(document, style="inscriptions")
+scene = layout(document, style="inscriptions", legend=True, font_family="Georgia")
 encoded = scene_json(scene)
 svg = render_svg(scene)
 default_svg = net_to_svg(document)
@@ -46,7 +46,7 @@ default_svg = net_to_svg(document)
 ```ts
 import {layout, sceneJson, renderSvg, netToSvg} from "@velocitron/viz";
 
-const scene = layout(document, {style: "inscriptions"});
+const scene = layout(document, {style: "inscriptions", legend: true, fontFamily: "Georgia"});
 const encoded = sceneJson(scene);
 const svg = renderSvg(scene);
 const defaultSvg = netToSvg(document);
@@ -54,13 +54,20 @@ const defaultSvg = netToSvg(document);
 
 `velocitron-viz FILE` and `velocitron-ts viz FILE` default to DOT.
 Use `--format svg` for the image or `--format scene` for the coordinates.
-Use `-o PATH` to write a file. The API accepts the same option names without `--`.
+Use `-o PATH` to write a file.
 
 | Option | Default | Alternatives |
 | --- | --- | --- |
 | `--routing` | `rounded-ortho` | `bezier` |
 | `--crossings` | `gap` | `plain`, `hop` |
 | `--style` | `minimal` | `inscriptions`, `callout` |
+| `--legend` | Off | Show only the symbols in the drawing |
+| `--font FAMILY` | `Menlo,Consolas,monospace` | A family or list, e.g. `"Helvetica Neue, Arial, sans-serif"` |
+
+`layout` and `net_to_svg` accept `legend` and `font_family` in Python.
+`layout` and `netToSvg` accept `legend` and `fontFamily` in TypeScript.
+The SVG viewer selects the first available font. Layout uses fixed character
+widths for all families, so installed fonts do not affect coordinates.
 
 ### Layout scene, version 1
 
@@ -87,6 +94,11 @@ Node `tags` hold type and guard labels or a marking card with a leader.
 The inscription style labels every arc. The callout style selects a place
 by token count and space for the card.
 
+If present, `legend.box` encloses a strip below the net. Draw each symbol
+in `items[].glyph` according to its `kind`. Draw its `label` as one text
+line. `options.fontFamily` applies to all text, including the legend.
+If absent, use `Menlo,Consolas,monospace`.
+
 `detail` retains the semantic record, including the marking on each place.
 SVG groups expose it as JSON in `data-detail`. Use `data-kind`, `data-id`,
 `data-name`, `data-source`, and `data-target` for inspection. The SVG
@@ -112,7 +124,7 @@ compilation ships in `packages/petrinet`. The play walkthrough ships in
 The Python package also draws composition clusters, port diagrams, the
 business overview, the feature legend, and the paired graphs a walkthrough
 uses (`net_twin_dots`). The TypeScript package does not. It has no
-composition overview, no legend, and no per-token step marks. Those need
+composition overview, no standalone DOT legend, and no per-token step marks. Those need
 the parsed composition and the play checker, which this package does not
 carry. `@velocitron/core` still has no renderer of its own.
 

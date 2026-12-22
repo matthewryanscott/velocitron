@@ -50,12 +50,45 @@ describe("velocitron-ts", () => {
     assert.match(readFileSync(join(cwd, "net.svg"), "utf8"), /<svg/);
   });
 
-  it("rejects native options with DOT output", (t) => {
+  it("adds a net legend and uses the selected font in both native formats", (t) => {
+    // given: a net with consume and produce arcs
     const {input, run} = fixture(t);
-    const result = run("viz", input, "--format", "dot", "--routing", "bezier");
+    const options = ["--legend", "--font", "Source Sans 3"];
+    // when: both native formats use the same options
+    const scene = run("viz", input, "--format", "scene", ...options);
+    const svg = run("viz", input, "--format", "svg", ...options);
+    // then: the legend describes this net and both formats use the selected font
+    assert.equal(scene.status, 0, scene.stderr);
+    const drawing = JSON.parse(scene.stdout);
+    assert.equal(drawing.options.fontFamily, "Source Sans 3");
+    assert.deepEqual(drawing.legend.items.map(item => item.kind), ["place", "transition", "consume", "produce"]);
+    assert.equal(svg.status, 0, svg.stderr);
+    assert.match(svg.stdout, /font-family="Source Sans 3"/);
+    assert.match(svg.stdout, />Consume</);
+  });
+
+  it("requires a source for a native legend", (t) => {
+    // given: no source document
+    const {run} = fixture(t);
+    // when: the caller asks for a native legend
+    const result = run("viz", "--format", "scene", "--legend");
+    // then: the command shows the required input
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /--format/);
+    assert.match(result.stderr, /Usage: velocitron-ts viz <file/);
     assert.equal(result.stdout, "");
+  });
+
+  it("rejects native options with DOT output", (t) => {
+    // given: a standalone net
+    const {input, run} = fixture(t);
+    for (const options of [["--routing", "bezier"], ["--legend"], ["--font", "serif"]]) {
+      // when: the caller requests a native option with DOT
+      const result = run("viz", input, "--format", "dot", ...options);
+      // then: the command explains which formats support the option
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /--format svg or scene/);
+      assert.equal(result.stdout, "");
+    }
   });
 
   it("writes the net module beside its source unless --out names another file", (t) => {

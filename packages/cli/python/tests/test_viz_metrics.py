@@ -127,11 +127,52 @@ def test_native_scene_and_svg(
     assert "<svg" in svg.read_text(encoding="utf-8")
 
 
-def test_native_options_require_a_native_format(
-    capsys: pytest.CaptureFixture[str],
+def test_native_legend_and_font(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # given: a net with consume and produce arcs and an explicit empty marking
+    path = tmp_path / "sample.petrinet"
+    path.write_text(_LEAF, encoding="utf-8")
+    args = [str(path), "--marking-json", "{}", "--legend", "--font", "Source Sans 3"]
+    # when: both native formats use the same options
+    assert viz_main([*args, "--format", "scene"]) == 0
+    scene = json.loads(capsys.readouterr().out)
+    assert viz_main([*args, "--format", "svg"]) == 0
+    svg = capsys.readouterr().out
+    # then: the legend describes this net and both formats use the selected font
+    assert scene["options"]["fontFamily"] == "Source Sans 3"
+    assert [item["kind"] for item in scene["legend"]["items"]] == [
+        "place",
+        "transition",
+        "consume",
+        "produce",
+    ]
+    assert 'font-family="Source Sans 3"' in svg
+    assert ">Consume<" in svg
+
+
+@pytest.mark.parametrize("output_format", ["scene", "svg"])
+def test_native_legend_requires_a_source(
+    output_format: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # given: no source document
+    # when: the caller asks for a native legend
     with pytest.raises(SystemExit) as caught:
-        viz_main(["--format", "dot", "--routing", "bezier", "--legend"])
+        viz_main(["--format", output_format, "--legend"])
+    # then: the command does not fall back to the standalone DOT legend
+    assert caught.value.code == 2
+    assert "a source document is required" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("options", [["--routing", "bezier"], ["--font", "serif"]])
+def test_native_options_require_a_native_format(
+    options: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # given: the standalone DOT legend
+    # when: the caller requests a native option
+    with pytest.raises(SystemExit) as caught:
+        viz_main(["--format", "dot", *options, "--legend"])
+    # then: the command explains which formats support the option
     assert caught.value.code == 2
     assert "--format" in capsys.readouterr().err
 

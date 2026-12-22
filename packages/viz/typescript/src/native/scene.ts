@@ -11,6 +11,8 @@ export interface LayoutOptions {
   routing?: "rounded-ortho" | "bezier";
   crossings?: "gap" | "plain" | "hop";
   style?: "minimal" | "inscriptions" | "callout";
+  legend?: boolean;
+  fontFamily?: string;
 }
 
 type Point = [number, number];
@@ -53,14 +55,20 @@ interface Arc {
   label?: Label;
   arrow: {kind: "circle"; center: Point; radius: number} | {kind: "polygon"; points: Point[]};
 }
+export interface LegendItem {
+  kind: Arc["kind"] | "place" | "transition" | "copy" | "fusion" | "token" | "count";
+  glyph: Box;
+  label: Label["lines"][number];
+}
 export interface LayoutScene {
   version: 1;
   name: string;
   viewBox: Box;
-  options: Required<Omit<LayoutOptions, "view">>;
+  options: Required<Pick<LayoutOptions, "routing" | "crossings" | "style">> & Pick<LayoutOptions, "fontFamily">;
   places: Place[];
   transitions: Transition[];
   arcs: Arc[];
+  legend?: {box: Box; items: LegendItem[]};
 }
 
 export function sceneJson(scene: LayoutScene): string {
@@ -94,6 +102,61 @@ function arrow(path: Command[], kind: string): Arc["arrow"] {
   const offset = (a: number, b: number) => point([x + a * dx - b * dy, y + a * dy + b * dx]);
   if (kind === "inhibit") return {kind: "circle", center: offset(4, 0), radius: 3.5};
   return {kind: "polygon", points: [offset(0, 0), offset(9, 4), offset(7, 0), offset(9, -4)]};
+}
+
+function addLegend(scene: LayoutScene): void {
+  const present = new Set<LegendItem["kind"]>();
+  for (const arc of scene.arcs) present.add(arc.kind);
+  if (scene.transitions.length) present.add("transition");
+  let fusionLabel = "Fusion copy";
+  for (const place of scene.places) {
+    if (place.fusion) {
+      present.add("fusion");
+      if (!place.copy) fusionLabel = "Fusion place";
+    } else {
+      present.add(place.copy ? "copy" : "place");
+    }
+    if (place.tokens > 0) present.add(place.tokens > 3 ? "count" : "token");
+  }
+  if (!present.size) return;
+
+  const labels: [LegendItem["kind"], string][] = [
+    ["place", "Place"], ["transition", "Transition"], ["consume", "Consume"],
+    ["produce", "Produce"], ["read", "Read"], ["inhibit", "Inhibitor"],
+    ["copy", "Plain copy"], ["fusion", fusionLabel], ["token", "Token"],
+    ["count", "Token count"],
+  ];
+  const entries = labels.filter(([kind]) => present.has(kind))
+    .map(([kind, text]) => ({kind, text, width: 6 * text.length}));
+  const [left, top, width, height] = scene.viewBox;
+  const center = left + width / 2, y = q(top + height + 8);
+  const glyphWidth = 24, labelGap = 4, itemGap = 16;
+  const stride = glyphWidth + labelGap + itemGap;
+  const widest = stride + entries.reduce((max, entry) => Math.max(max, entry.width), 0);
+  const columns = Math.max(3, Math.floor((width - 16) / widest));
+  const rowCount = Math.ceil(entries.length / columns);
+  const items: LegendItem[] = [];
+  let legendWidth = 0;
+  for (let row = 0; row < rowCount; row++) {
+    const start = items.length;
+    const count = Math.ceil((entries.length - start) / (rowCount - row));
+    const group = entries.slice(start, start + count);
+    const rowWidth = group.reduce((sum, entry) => sum + entry.width, count * stride);
+    legendWidth = Math.max(legendWidth, rowWidth);
+    let x = q(center - rowWidth / 2 + itemGap / 2);
+    const rowY = q(y + 8 + row * 24);
+    for (const {kind, text, width: w} of group) {
+      items.push({
+        kind, glyph: [x, rowY, glyphWidth, 16],
+        label: {text, x: q(x + glyphWidth + labelGap + w / 2), y: q(rowY + 8 + 3.7), width: w},
+      });
+      x = q(x + stride + w);
+    }
+  }
+  const legendHeight = rowCount * 24 + 8;
+  scene.legend = {box: [q(center - legendWidth / 2), y, legendWidth, legendHeight], items};
+  const newWidth = Math.max(width, legendWidth + 16);
+  scene.viewBox = [q(left - (newWidth - width) / 2), top, newWidth, q(height + legendHeight + 16)];
 }
 
 /** Lay out a validated net document in points, with positive y down. */
@@ -135,5 +198,7 @@ export function layout(raw: NetDocument, options: LayoutOptions = {}): LayoutSce
     if (e.label_box) arc.label = label(e.label, e.label_box, "inscription");
     scene.arcs.push(arc);
   }
+  if (options.fontFamily !== undefined) scene.options.fontFamily = options.fontFamily;
+  if (options.legend) addLegend(scene);
   return scene;
 }

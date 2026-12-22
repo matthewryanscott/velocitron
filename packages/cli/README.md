@@ -28,6 +28,8 @@ unless `configure(skill_source=...)` overrides it.
 - `velocitron-viz`, including document loading
 - `velocitron-ts viz` for standalone nets. Both drawing commands support
   `--format dot` (default), `--format svg`, and `--format scene` (JSON).
+  For SVG and scene JSON, `--legend` adds a key below the net.
+  `--font "Georgia, serif"` sets the font family for all text.
 - `velocitron-ts codegen` for TypeScript leaf nets and compositions
 - `to-petrinet`, `explain`, and `equiv`, with the default hooks `main`
   installs
