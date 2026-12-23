@@ -27,6 +27,99 @@ console script lives in `velocitron-cli`. `python3 tools/viz_package.py
 check` fails if a retired facade grows the renderer back. The TypeScript
 renderer is a port of the standalone-net surface.
 
+## Native layout and SVG
+
+Pass a validated net **JSON document**, not DSL text or a Python `Net`
+instance. Both packages compute the drawing without Graphviz, browser APIs,
+or font measurements. Use `view` to select authored positions and copy
+modes. The native router computes its own paths.
+
+```python
+from velocitron_viz import layout, scene_json, render_svg, net_to_svg
+
+scene = layout(document, style="inscriptions", legend=True, font_family="Georgia")
+encoded = scene_json(scene)
+svg = render_svg(scene)
+default_svg = net_to_svg(document)
+```
+
+```ts
+import {layout, sceneJson, renderSvg, netToSvg} from "@velocitron/viz";
+
+const scene = layout(document, {style: "inscriptions", legend: true, fontFamily: "Georgia"});
+const encoded = sceneJson(scene);
+const svg = renderSvg(scene);
+const defaultSvg = netToSvg(document);
+```
+
+`velocitron-viz FILE` and `velocitron-ts viz FILE` default to DOT.
+Use `--format svg` for the image or `--format scene` for the coordinates.
+Use `-o PATH` to write a file.
+
+| Option | Default | Alternatives |
+| --- | --- | --- |
+| `--routing` | `auto` | `rounded-ortho`, `bezier` |
+| `--crossings` | `gap` | `plain`, `hop` |
+| `--style` | `minimal` | `inscriptions`, `callout` |
+| `--legend` | Off | Show only the symbols in the drawing |
+| `--font FAMILY` | `Menlo,Consolas,monospace` | A family or list, e.g. `"Helvetica Neue, Arial, sans-serif"` |
+
+Native layout and SVG default to `auto` (`--routing auto`, `routing="auto"`
+in Python, or `routing: "auto"` in TypeScript). After grouping nodes and
+adjusting supply places, the layout selects `bezier` for the whole drawing
+if both conditions hold:
+
+- The highest and lowest causal ranks differ by at most two.
+- Every drawn arc advances exactly one rank. This includes read and inhibitor
+  arcs and arcs to or from grouped copies.
+
+An empty net also qualifies. Otherwise, `auto` selects `rounded-ortho` to
+keep lanes for returns, same-rank arcs, long spans, and deeper nets.
+Set `routing` to `rounded-ortho` or `bezier` to force that style.
+The scene records the selected style in `options.routing`, never `auto`.
+With `--crossings gap`, a mask
+breaks the lower stroke at a crossing, including on curves.
+
+`layout` and `net_to_svg` accept `legend` and `font_family` in Python.
+`layout` and `netToSvg` accept `legend` and `fontFamily` in TypeScript.
+The SVG viewer selects the first available font. Layout uses fixed character
+widths for all families, so installed fonts do not affect coordinates.
+
+### Layout scene, version 1
+
+[JSON Schema](layout-scene.schema.json) defines the wire format.
+`scene_json` and `sceneJson` use the package's canonical JSON encoder:
+UTF-16 key order, compact UTF-8, finite binary64 numbers, no trailing newline.
+The layout rounds geometry to 0.001 point, with ties toward positive infinity.
+`viewBox` and all boxes are `[left, top, width, height]`. Points are `[x,y]`.
+The x axis points right and the y axis points down. Coordinates can be negative.
+
+Draw `arcs` before `places` and `transitions`. Each arc starts at its
+`source` and ends at its `target`. Both refer to drawing IDs, not necessarily
+place names. `M` moves to a point, `L` draws a line, and `C` draws a cubic
+with two controls and an endpoint. Mask `gaps` out of that arc only.
+`bridges` repeat the hop curves so a dashed stroke can show a solid crest.
+Draw `arrow` as a polygon or an open inhibitor circle. Arc kinds are
+`consume`, `read`, `inhibit` (inputs), and `produce` (output).
+
+Place circles carry a token count and separate `copy` and `fusion` flags.
+Transition ports pair a point with a zero-based index into `arcs`.
+For each label, center each line at `x` on baseline `y` and fit it to
+`width`. Names use 11-point bold text. Other lines use 10-point text.
+Node `tags` hold type and guard labels or a marking card with a leader.
+The inscription style labels every arc. The callout style selects a place
+by token count and space for the card.
+
+If present, `legend.box` encloses a strip below the net. Draw each symbol
+in `items[].glyph` according to its `kind`. Draw its `label` as one text
+line. `options.fontFamily` applies to all text, including the legend.
+If absent, use `Menlo,Consolas,monospace`.
+
+`detail` retains the semantic record, including the marking on each place.
+SVG groups expose it as JSON in `data-detail`. Use `data-kind`, `data-id`,
+`data-name`, `data-source`, and `data-target` for inspection. The SVG
+includes token data, guards and predicates, even when the labels omit them.
+
 ## What this package draws
 
 - Places, ports, transitions, and consume / read / inhibit / produce arcs
@@ -47,7 +140,7 @@ compilation ships in `packages/petrinet`. The play walkthrough ships in
 The Python package also draws composition clusters, port diagrams, the
 business overview, the feature legend, and the paired graphs a walkthrough
 uses (`net_twin_dots`). The TypeScript package does not. It has no
-composition overview, no legend, and no per-token step marks. Those need
+composition overview, no standalone DOT legend, and no per-token step marks. Those need
 the parsed composition and the play checker, which this package does not
 carry. `@velocitron/core` still has no renderer of its own.
 

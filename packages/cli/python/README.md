@@ -35,6 +35,28 @@ optional.
 The console scripts are `velocitron = velocitron_cli:main` and
 `velocitron-viz = velocitron_cli:viz_main`. `main` calls
 `install_default_hooks` before it parses arguments.
+
+```sh
+velocitron-viz design.petrinet --format svg --legend --font "Helvetica Neue, Arial, sans-serif" -o design.svg
+velocitron-viz design.json --format scene --routing bezier --crossings hop --style inscriptions
+```
+
+The default format is `dot`. SVG and scene JSON accept standalone nets and need no Graphviz.
+For these formats, choose `--routing auto|rounded-ortho|bezier`, `--crossings gap|plain|hop`,
+and `--style minimal|inscriptions|callout`. The first value in each list is the default.
+Use `--view NAME` or `--no-view` to override the default view.
+
+The default `--routing auto` selects `bezier` if the final layout spans at most three
+consecutive ranks and every drawn arc advances exactly one rank. This includes
+read and inhibit arcs and arcs to or from grouped copies. An empty net also
+qualifies. Otherwise, the command uses `rounded-ortho`. Use `--routing bezier`
+or `--routing rounded-ortho` to force either style. Scene JSON reports the
+selected style in `options.routing`, never `auto`.
+
+For SVG and scene JSON, `--legend` adds a key for the symbols in the drawing.
+`--font FAMILY` sets a font or fallback list (default: `Menlo,Consolas,monospace`).
+For DOT, `velocitron-viz --legend` still emits the standalone feature legend.
+
 `velocitron-viz --metrics` prints layout metrics for a net. It runs the
 Graphviz engine named in the DOT, and `--metrics -` reads `-Tjson` from
 stdin. Compare the numbers only across the same Graphviz version.

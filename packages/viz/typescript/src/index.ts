@@ -69,3 +69,7 @@ export {
   viewSetting,
 } from "./view.js";
 export type {Decoration, Decorations} from "./view.js";
+export {layout, sceneJson} from "./native/scene.js";
+export type {LayoutOptions, LayoutScene} from "./native/scene.js";
+export {netToSvg, renderSvg} from "./native/svg.js";
+export type {NetDocument} from "./native/model.js";

@@ -1,0 +1,219 @@
+{
+  "annotations": {
+    "petrinet.dsl/v1": {
+      "arcHandles": {},
+      "decorations": {
+        "place:lock": {
+          "beside": {
+            "side": "left"
+          }
+        }
+      },
+      "extensions": {},
+      "markings": {},
+      "views": {}
+    }
+  },
+  "arcs": [
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "ready_a"
+      },
+      "to": {
+        "transition": "start_a"
+      }
+    },
+    {
+      "consume": {
+        "type": "permit"
+      },
+      "from": {
+        "place": "lock"
+      },
+      "to": {
+        "transition": "start_a"
+      }
+    },
+    {
+      "from": {
+        "transition": "start_a"
+      },
+      "produce": {
+        "destination": "busy_a",
+        "type": "job"
+      },
+      "to": {
+        "place": "busy_a"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "busy_a"
+      },
+      "to": {
+        "transition": "finish_a"
+      }
+    },
+    {
+      "from": {
+        "transition": "finish_a"
+      },
+      "produce": {
+        "destination": "done_a",
+        "type": "job"
+      },
+      "to": {
+        "place": "done_a"
+      }
+    },
+    {
+      "from": {
+        "transition": "finish_a"
+      },
+      "produce": {
+        "destination": "lock",
+        "type": "permit"
+      },
+      "to": {
+        "place": "lock"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "ready_b"
+      },
+      "to": {
+        "transition": "start_b"
+      }
+    },
+    {
+      "consume": {
+        "type": "permit"
+      },
+      "from": {
+        "place": "lock"
+      },
+      "to": {
+        "transition": "start_b"
+      }
+    },
+    {
+      "from": {
+        "transition": "start_b"
+      },
+      "produce": {
+        "destination": "busy_b",
+        "type": "job"
+      },
+      "to": {
+        "place": "busy_b"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "busy_b"
+      },
+      "to": {
+        "transition": "finish_b"
+      }
+    },
+    {
+      "from": {
+        "transition": "finish_b"
+      },
+      "produce": {
+        "destination": "done_b",
+        "type": "job"
+      },
+      "to": {
+        "place": "done_b"
+      }
+    },
+    {
+      "from": {
+        "transition": "finish_b"
+      },
+      "produce": {
+        "destination": "lock",
+        "type": "permit"
+      },
+      "to": {
+        "place": "lock"
+      }
+    }
+  ],
+  "name": "clock_reads",
+  "places": [
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "ready_a"
+    },
+    {
+      "accepts": [
+        "permit"
+      ],
+      "annotations": {
+        "fusion": true
+      },
+      "name": "lock"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "busy_a"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "done_a"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "ready_b"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "busy_b"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "done_b"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "start_a"
+    },
+    {
+      "name": "finish_a"
+    },
+    {
+      "name": "start_b"
+    },
+    {
+      "name": "finish_b"
+    }
+  ]
+}
