@@ -137,17 +137,25 @@ def test_auto_routing_in_scene_and_svg(
     # given: a net and its expected routing
     path = Path(__file__).resolve().parents[3] / "viz/fixtures/native" / source
     args = [str(path), "--format"]
-    # when: the command selects routing for both native formats
-    scene_code = viz_main([*args, "scene", "--routing", "auto"])
-    scene = capsys.readouterr()
-    svg_code = viz_main([*args, "svg", "--routing", "auto"])
-    svg = capsys.readouterr()
-    # then: the scene names the route and the SVG matches the explicit choice
-    assert scene_code == 0, scene.err
-    assert json.loads(scene.out)["options"]["routing"] == routing
-    assert svg_code == 0, svg.err
     assert viz_main([*args, "svg", "--routing", routing]) == 0
-    assert svg.out == capsys.readouterr().out
+    expected = capsys.readouterr().out
+    for options in ((), ("--routing", "auto")):
+        # when: the command selects routing for both native formats
+        scene_code = viz_main([*args, "scene", *options])
+        scene = capsys.readouterr()
+        svg_code = viz_main([*args, "svg", *options])
+        svg = capsys.readouterr()
+        # then: the scene names the route and the SVG matches the explicit choice
+        assert scene_code == 0, scene.err
+        assert json.loads(scene.out)["options"]["routing"] == routing
+        assert svg_code == 0, svg.err
+        assert svg.out == expected
+
+    # when: the caller forces the other style
+    override = "rounded-ortho" if routing == "bezier" else "bezier"
+    assert viz_main([*args, "scene", "--routing", override]) == 0
+    # then: the explicit choice takes precedence
+    assert json.loads(capsys.readouterr().out)["options"]["routing"] == override
 
 
 def test_native_legend_and_font(
@@ -187,7 +195,9 @@ def test_native_legend_requires_a_source(
     assert "a source document is required" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("options", [["--routing", "bezier"], ["--font", "serif"]])
+@pytest.mark.parametrize(
+    "options", [["--routing", "auto"], ["--routing", "bezier"], ["--font", "serif"]]
+)
 def test_native_options_require_a_native_format(
     options: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:

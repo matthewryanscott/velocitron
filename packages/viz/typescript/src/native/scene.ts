@@ -165,7 +165,7 @@ function addLegend(scene: LayoutScene): void {
 
 /** Lay out a validated net document in points, with positive y down. */
 export function layout(raw: NetDocument, options: LayoutOptions = {}): LayoutScene {
-  const {view, routing = "rounded-ortho", crossings = "gap", style = "minimal"} = options;
+  const {view, routing = "auto", crossings = "gap", style = "minimal"} = options;
   if (!["rounded-ortho", "bezier", "auto"].includes(routing)) throw new Error(`Unknown routing: ${routing}`);
   if (!["gap", "plain", "hop"].includes(crossings)) throw new Error(`Unknown crossings: ${crossings}`);
   if (!["minimal", "inscriptions", "callout"].includes(style)) throw new Error(`Unknown style: ${style}`);

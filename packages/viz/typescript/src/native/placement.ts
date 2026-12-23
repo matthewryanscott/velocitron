@@ -89,7 +89,7 @@ function better(cost: Score, best: Score): boolean {
   return false;
 }
 
-export function layout(model: RowData, strategy = "causal", routing = "ortho", style = "minimal"): RowData {
+export function layout(model: RowData, strategy = "causal", routing = "auto", style = "minimal"): RowData {
   const variants = ["down", "outside", "up", "direct", "wide", "wide-outside"];
   let graph!: RowData;
   let best: Score | undefined;

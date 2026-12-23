@@ -25,16 +25,17 @@ The default format is `dot`. Use `--output` (`-o` or `--out`) to write a file in
 `--no-marking` hides the initial marking.
 
 SVG and scene JSON need no Graphviz. For these formats, choose
-`--routing rounded-ortho|bezier|auto`, `--crossings gap|plain|hop`, and
+`--routing auto|rounded-ortho|bezier`, `--crossings gap|plain|hop`, and
 `--style minimal|inscriptions|callout`. The first value in each list is the default.
 For both formats, `--legend` adds a key for the symbols in the drawing.
 `--font FAMILY` sets a font or fallback list (default: `Menlo,Consolas,monospace`).
 
-`--routing auto` selects `bezier` if the final layout spans at most three
+The default `--routing auto` selects `bezier` if the final layout spans at most three
 consecutive ranks and every drawn arc advances exactly one rank. This includes
 read and inhibit arcs and arcs to or from grouped copies. An empty net also
-qualifies. Otherwise, the command uses `rounded-ortho`. Scene JSON reports
-the selected mode in `options.routing`.
+qualifies. Otherwise, the command uses `rounded-ortho`. Use `--routing bezier`
+or `--routing rounded-ortho` to force either style. Scene JSON reports the
+selected style in `options.routing`, never `auto`.
 
 ## Generate a module
 

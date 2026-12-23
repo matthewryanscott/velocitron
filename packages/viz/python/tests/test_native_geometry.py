@@ -20,7 +20,7 @@ def _cases() -> list[tuple[str, str | None, str, str]]:
     cases: dict[tuple[str, str | None, str, str], None] = {}
     for case in json.loads((FIXTURES / "cases.json").read_text(encoding="utf-8")):
         options = case["options"]
-        routing = options.get("routing", "rounded-ortho")
+        routing = options.get("routing", "auto")
         key = (
             case["name"],
             options.get("view"),

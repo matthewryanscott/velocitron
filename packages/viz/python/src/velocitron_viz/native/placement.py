@@ -46,7 +46,7 @@ def _pack(
 def layout(
     model: Record,
     strategy: str = "causal",
-    routing: str = "ortho",
+    routing: str = "auto",
     style: str = "minimal",
 ) -> Record:
     variants = ("down", "outside", "up", "direct", "wide", "wide-outside")

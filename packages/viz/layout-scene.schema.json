@@ -442,7 +442,7 @@
           "type": "string"
         },
         "routing": {
-          "description": "The resolved routing for all arcs. The layout replaces auto with one of these values.",
+          "description": "The selected routing style for all arcs. The layout resolves the default input (auto) to bezier or rounded-ortho before it writes the scene.",
           "enum": [
             "rounded-ortho",
             "bezier"

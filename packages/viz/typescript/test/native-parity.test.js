@@ -40,9 +40,11 @@ for (const {name, options, resolvedRouting, legendKinds, sceneSha256, svgSha256}
     // then: both UTF-8 outputs match the shared digests byte for byte
     assert.equal(sha256(text), sceneSha256);
     assert.equal(sha256(svg), svgSha256);
-    if (options.routing === "auto") {
+    if ((options.routing ?? "auto") === "auto") {
       assert.equal(scene.options.routing, resolvedRouting);
-      assert.deepEqual(scene, layout(raw, {...options, routing: resolvedRouting}));
+      const explicit = {...options, routing: resolvedRouting};
+      assert.deepEqual(scene, layout(raw, explicit));
+      assert.equal(netToSvg(raw, explicit), svg);
     }
     if (["shallow_crossing", "k33_nonplanar"].includes(name)
         && scene.options.routing === "bezier" && scene.options.crossings === "gap") {
@@ -110,7 +112,8 @@ test("an empty net needs no legend", () => {
   assert.ok(!("legend" in scene));
   assert.deepEqual(scene, layout(raw));
   assert.equal(renderSvg(scene), netToSvg(raw));
-  assert.deepEqual(layout(raw, {routing: "auto"}), layout(raw, {routing: "bezier"}));
+  assert.deepEqual(scene, layout(raw, {routing: "auto"}));
+  assert.deepEqual(scene, layout(raw, {routing: "bezier"}));
 });
 
 for (const mode of ["read", "inhibit"]) {

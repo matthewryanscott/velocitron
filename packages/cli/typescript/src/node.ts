@@ -34,11 +34,11 @@ import {
 
 const vizUsage = `Usage: velocitron-ts viz <file.petrinet|file.json> [--format dot|svg|scene]
   [--view <name> | --no-view] [--no-marking] [-o <path> | --output <path>]
-  SVG and scene only: [--routing rounded-ortho|bezier|auto] [--crossings gap|plain|hop]
+  SVG and scene only: [--routing auto|rounded-ortho|bezier] [--crossings gap|plain|hop]
                       [--style minimal|inscriptions|callout] [--legend] [--font <family>]
 Auto uses bezier for up to three consecutive ranks if every arc advances one rank.
 Otherwise it uses rounded-ortho.
-Defaults: dot, rounded-ortho, gap, minimal. Output goes to stdout unless you give a path.`;
+Defaults: dot, auto, gap, minimal. Output goes to stdout unless you give a path.`;
 const usage = `Usage: velocitron-ts codegen <file.petrinet> [--actor <name>] [--out <path>] [--check]
 ${vizUsage}`;
 
@@ -245,7 +245,7 @@ function draw(args: string[]): void {
     // Preserve the authored arc fields. parseNet adds defaults for the DOT model.
     const scene = layout(raw as Parameters<typeof layout>[0], {
       view: values.view,
-      routing: choice("routing", values.routing, "rounded-ortho", "bezier", "auto"),
+      routing: choice("routing", values.routing, "auto", "rounded-ortho", "bezier"),
       crossings: choice("crossings", values.crossings, "gap", "plain", "hop"),
       style: choice("style", values.style, "minimal", "inscriptions", "callout"),
       legend: values.legend,

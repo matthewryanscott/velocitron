@@ -30,6 +30,10 @@ unless `configure(skill_source=...)` overrides it.
   `--format dot` (default), `--format svg`, and `--format scene` (JSON).
   For SVG and scene JSON, `--legend` adds a key below the net.
   `--font "Georgia, serif"` sets the font family for all text.
+  Both formats default to `--routing auto`. It selects `bezier` if the final
+  causal ranks span at most two steps and every drawn arc advances exactly
+  one rank. Otherwise it selects `rounded-ortho`. Use `--routing bezier`
+  or `--routing rounded-ortho` to force either style.
 - `velocitron-ts codegen` for TypeScript leaf nets and compositions
 - `to-petrinet`, `explain`, and `equiv`, with the default hooks `main`
   installs

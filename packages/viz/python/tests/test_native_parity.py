@@ -66,10 +66,11 @@ def test_native_parity(case: dict[str, Any]) -> None:
     assert sha256(text.encode()).hexdigest() == case["sceneSha256"]
     assert sha256(svg.encode()).hexdigest() == case["svgSha256"]
     SCHEMA.validate(scene)
-    if options.get("routing") == "auto":
+    if options.get("routing", "auto") == "auto":
         assert scene["options"]["routing"] == case["resolvedRouting"]
         explicit = {**options, "routing": case["resolvedRouting"]}
         assert scene == layout(raw, **explicit)
+        assert net_to_svg(raw, **explicit) == svg
     places = {n["id"] for n in scene["places"]}
     bars = {n["id"] for n in scene["transitions"]}
     assert places.isdisjoint(bars)
@@ -182,7 +183,7 @@ def test_empty_net_has_no_legend() -> None:
     assert scene == layout(raw)
     assert render_svg(scene) == net_to_svg(raw)
     SCHEMA.validate(scene)
-    assert layout(raw, routing="auto") == layout(raw, routing="bezier")
+    assert scene == layout(raw, routing="auto") == layout(raw, routing="bezier")
 
 
 def test_scene_schema_rejects_invalid_legend_and_font() -> None:

@@ -58,22 +58,26 @@ Use `-o PATH` to write a file.
 
 | Option | Default | Alternatives |
 | --- | --- | --- |
-| `--routing` | `rounded-ortho` | `bezier`, `auto` |
+| `--routing` | `auto` | `rounded-ortho`, `bezier` |
 | `--crossings` | `gap` | `plain`, `hop` |
 | `--style` | `minimal` | `inscriptions`, `callout` |
 | `--legend` | Off | Show only the symbols in the drawing |
 | `--font FAMILY` | `Menlo,Consolas,monospace` | A family or list, e.g. `"Helvetica Neue, Arial, sans-serif"` |
 
-Use `--routing auto`, `routing="auto"` in Python, or `routing: "auto"` in
-TypeScript to choose one style for the whole drawing. After the layout
-groups nodes and adjusts supply places, `auto` selects `bezier` if:
+Native layout and SVG default to `auto` (`--routing auto`, `routing="auto"`
+in Python, or `routing: "auto"` in TypeScript). After grouping nodes and
+adjusting supply places, the layout selects `bezier` for the whole drawing
+if both conditions hold:
 
 - The highest and lowest causal ranks differ by at most two.
-- Every arc advances exactly one rank, including read and inhibitor arcs.
+- Every drawn arc advances exactly one rank. This includes read and inhibitor
+  arcs and arcs to or from grouped copies.
 
-Otherwise it selects `rounded-ortho`. This keeps lanes for returns,
-same-rank arcs, long spans, and deeper nets. The scene records the chosen
-style in `options.routing`, never `auto`. With `--crossings gap`, a mask
+An empty net also qualifies. Otherwise, `auto` selects `rounded-ortho` to
+keep lanes for returns, same-rank arcs, long spans, and deeper nets.
+Set `routing` to `rounded-ortho` or `bezier` to force that style.
+The scene records the selected style in `options.routing`, never `auto`.
+With `--crossings gap`, a mask
 breaks the lower stroke at a crossing, including on curves.
 
 `layout` and `net_to_svg` accept `legend` and `font_family` in Python.

@@ -408,9 +408,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument(
         "--routing",
-        choices=("rounded-ortho", "bezier", "auto"),
+        choices=("auto", "rounded-ortho", "bezier"),
         help=(
-            "Arc routing for SVG and scene JSON (default: rounded-ortho). "
+            "Arc routing for SVG and scene JSON (default: auto). "
             "Auto uses bezier for up to three consecutive ranks if every arc "
             "advances one rank. Otherwise it uses rounded-ortho."
         ),
@@ -669,7 +669,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     scene = layout(
                         raw_document,
                         view=args.view,
-                        routing=args.routing or "rounded-ortho",
+                        routing=args.routing or "auto",
                         crossings=args.crossings or "gap",
                         style=args.style or "minimal",
                         legend=args.legend,

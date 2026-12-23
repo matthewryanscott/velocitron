@@ -190,7 +190,7 @@ def net_to_svg(
     raw: Record,
     *,
     view: str | None = None,
-    routing: str = "rounded-ortho",
+    routing: str = "auto",
     crossings: str = "gap",
     style: str = "minimal",
     legend: bool = False,

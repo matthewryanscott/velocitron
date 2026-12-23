@@ -51,20 +51,29 @@ describe("velocitron-ts", () => {
   });
 
   for (const [source, routing] of [["shallow_crossing.json", "bezier"], ["read_heavy.json", "rounded-ortho"]]) {
-    it(`selects ${routing} for ${source} with --routing auto`, (t) => {
+    it(`selects ${routing} for ${source} by default and with --routing auto`, (t) => {
       // given: a net and its expected routing
       const {run} = fixture(t);
       const input = fileURLToPath(new URL(`../../../viz/fixtures/native/${source}`, import.meta.url));
       const expected = run("viz", input, "--format", "svg", "--routing", routing);
-      // when: the command selects routing for both native formats
-      const scene = run("viz", input, "--format", "scene", "--routing", "auto");
-      const svg = run("viz", input, "--format", "svg", "--routing", "auto");
-      // then: the scene names the route and the SVG matches the explicit choice
-      assert.equal(scene.status, 0, scene.stderr);
-      assert.equal(JSON.parse(scene.stdout).options.routing, routing);
-      assert.equal(svg.status, 0, svg.stderr);
       assert.equal(expected.status, 0, expected.stderr);
-      assert.equal(svg.stdout, expected.stdout);
+      for (const options of [[], ["--routing", "auto"]]) {
+        // when: the command selects routing for both native formats
+        const scene = run("viz", input, "--format", "scene", ...options);
+        const svg = run("viz", input, "--format", "svg", ...options);
+        // then: the scene names the route and the SVG matches the explicit choice
+        assert.equal(scene.status, 0, scene.stderr);
+        assert.equal(JSON.parse(scene.stdout).options.routing, routing);
+        assert.equal(svg.status, 0, svg.stderr);
+        assert.equal(svg.stdout, expected.stdout);
+      }
+
+      // when: the caller forces the other style
+      const override = routing === "bezier" ? "rounded-ortho" : "bezier";
+      const forced = run("viz", input, "--format", "scene", "--routing", override);
+      // then: the explicit choice takes precedence
+      assert.equal(forced.status, 0, forced.stderr);
+      assert.equal(JSON.parse(forced.stdout).options.routing, override);
     });
   }
 
@@ -99,7 +108,7 @@ describe("velocitron-ts", () => {
   it("rejects native options with DOT output", (t) => {
     // given: a standalone net
     const {input, run} = fixture(t);
-    for (const options of [["--routing", "bezier"], ["--legend"], ["--font", "serif"]]) {
+    for (const options of [["--routing", "auto"], ["--routing", "bezier"], ["--legend"], ["--font", "serif"]]) {
       // when: the caller requests a native option with DOT
       const result = run("viz", input, "--format", "dot", ...options);
       // then: the command explains which formats support the option
