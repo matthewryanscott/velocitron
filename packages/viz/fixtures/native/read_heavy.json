@@ -1,0 +1,410 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "idle"
+      },
+      "to": {
+        "transition": "prime"
+      }
+    },
+    {
+      "from": {
+        "transition": "prime"
+      },
+      "produce": {
+        "destination": "primed",
+        "type": "token"
+      },
+      "to": {
+        "place": "primed"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "primed"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "from": {
+        "transition": "start"
+      },
+      "produce": {
+        "destination": "running",
+        "type": "token"
+      },
+      "to": {
+        "place": "running"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "running"
+      },
+      "to": {
+        "transition": "stop"
+      }
+    },
+    {
+      "from": {
+        "transition": "stop"
+      },
+      "produce": {
+        "destination": "draining",
+        "type": "token"
+      },
+      "to": {
+        "place": "draining"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "draining"
+      },
+      "to": {
+        "transition": "drain"
+      }
+    },
+    {
+      "from": {
+        "transition": "drain"
+      },
+      "produce": {
+        "destination": "idle",
+        "type": "token"
+      },
+      "to": {
+        "place": "idle"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "primed"
+      },
+      "to": {
+        "transition": "abort"
+      }
+    },
+    {
+      "from": {
+        "transition": "abort"
+      },
+      "produce": {
+        "destination": "draining",
+        "type": "token"
+      },
+      "to": {
+        "place": "draining"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "running"
+      },
+      "to": {
+        "transition": "trip"
+      }
+    },
+    {
+      "from": {
+        "transition": "trip"
+      },
+      "produce": {
+        "destination": "fault",
+        "type": "token"
+      },
+      "to": {
+        "place": "fault"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "fault"
+      },
+      "to": {
+        "transition": "reset"
+      }
+    },
+    {
+      "from": {
+        "transition": "reset"
+      },
+      "produce": {
+        "destination": "idle",
+        "type": "token"
+      },
+      "to": {
+        "place": "idle"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "power"
+      },
+      "to": {
+        "transition": "prime"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "power"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "power"
+      },
+      "to": {
+        "transition": "stop"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "power"
+      },
+      "to": {
+        "transition": "reset"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "valve_open"
+      },
+      "to": {
+        "transition": "prime"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "valve_open"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "valve_open"
+      },
+      "to": {
+        "transition": "drain"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "operator"
+      },
+      "to": {
+        "transition": "prime"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "operator"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "operator"
+      },
+      "to": {
+        "transition": "stop"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "operator"
+      },
+      "to": {
+        "transition": "abort"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "token"
+      },
+      "from": {
+        "place": "operator"
+      },
+      "to": {
+        "transition": "reset"
+      }
+    }
+  ],
+  "description": "Pump controller",
+  "initialMarking": {
+    "idle": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ],
+    "operator": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ],
+    "power": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ],
+    "valve_open": [
+      {
+        "data": {},
+        "type": "token"
+      }
+    ]
+  },
+  "name": "read_heavy",
+  "places": [
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "idle"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "primed"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "running"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "draining"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "fault"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "power"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "valve_open"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "operator"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "prime"
+    },
+    {
+      "name": "start"
+    },
+    {
+      "name": "stop"
+    },
+    {
+      "name": "drain"
+    },
+    {
+      "name": "abort"
+    },
+    {
+      "name": "trip"
+    },
+    {
+      "name": "reset"
+    }
+  ]
+}

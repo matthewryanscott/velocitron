@@ -9,7 +9,7 @@
   "dependencies": {
     "antlr4": "4.13.2"
   },
-  "description": "Generates TypeScript modules from .petrinet nets and compositions.",
+  "description": "Draws nets and generates TypeScript modules from .petrinet sources.",
   "devDependencies": {
     "@types/node": "24.10.1",
     "typescript": "7.0.2"
@@ -53,7 +53,8 @@
   "type": "module",
   "velocitronGitDependencies": {
     "@velocitron/codegen": "../../codegen/typescript",
-    "@velocitron/petrinet": "../../petrinet/typescript"
+    "@velocitron/petrinet": "../../petrinet/typescript",
+    "@velocitron/viz": "../../viz/typescript"
   },
   "version": "0.1.0"
 }

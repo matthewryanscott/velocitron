@@ -1,0 +1,137 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p1"
+      },
+      "to": {
+        "transition": "t1"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p1"
+      },
+      "to": {
+        "transition": "t2"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p1"
+      },
+      "to": {
+        "transition": "t3"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p2"
+      },
+      "to": {
+        "transition": "t1"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p2"
+      },
+      "to": {
+        "transition": "t2"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p2"
+      },
+      "to": {
+        "transition": "t3"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p3"
+      },
+      "to": {
+        "transition": "t1"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p3"
+      },
+      "to": {
+        "transition": "t2"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p3"
+      },
+      "to": {
+        "transition": "t3"
+      }
+    }
+  ],
+  "description": "K3,3",
+  "initialMarking": {},
+  "name": "k33_nonplanar",
+  "places": [
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "p1"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "p2"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "p3"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "t1"
+    },
+    {
+      "name": "t2"
+    },
+    {
+      "name": "t3"
+    }
+  ]
+}

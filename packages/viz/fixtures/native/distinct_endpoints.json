@@ -1,0 +1,64 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "token",
+        "weight": 2.0
+      },
+      "from": {
+        "place": "ready"
+      },
+      "to": {
+        "transition": "ready"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "\ue000"
+      },
+      "to": {
+        "transition": "ready"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "\ud800\udc00"
+      },
+      "to": {
+        "transition": "ready"
+      }
+    }
+  ],
+  "name": "shared <names> & controls\u0001",
+  "places": [
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "ready"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "\ue000"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "\ud800\udc00"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "ready"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "annotations": {
+    "petrinet.dsl/v1": {
+      "arcHandles": {},
+      "decorations": {
+        "place:power": {
+          "copies": true
+        },
+        "place:seed": {
+          "beside": {
+            "side": "left"
+          },
+          "copies": true
+        },
+        "place:switch": {
+          "beside": {}
+        }
+      },
+      "extensions": {},
+      "markings": {},
+      "views": {
+        "detail": {
+          "positions": {
+            "place:seed@transition:start": {
+              "x": 10,
+              "y": 20
+            }
+          },
+          "routes": {}
+        },
+        "lanes": {
+          "fusion": {
+            "place:switch": "copies"
+          },
+          "positions": {
+            "place:switch@transition:start": {
+              "x": 30,
+              "y": 40
+            }
+          },
+          "routes": {}
+        },
+        "overview": {
+          "fusion": {
+            "place:seed": "single"
+          },
+          "positions": {},
+          "routes": {}
+        }
+      }
+    }
+  },
+  "arcs": [
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "seed"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "seed"
+      },
+      "to": {
+        "transition": "retry"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "flag"
+      },
+      "from": {
+        "place": "switch"
+      },
+      "to": {
+        "transition": "start"
+      }
+    },
+    {
+      "consume": {
+        "mode": "read",
+        "type": "flag"
+      },
+      "from": {
+        "place": "power"
+      },
+      "to": {
+        "transition": "retry"
+      }
+    }
+  ],
+  "name": "decoration_copies",
+  "places": [
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "seed"
+    },
+    {
+      "accepts": [
+        "flag"
+      ],
+      "name": "switch"
+    },
+    {
+      "accepts": [
+        "flag"
+      ],
+      "annotations": {
+        "fusion": true
+      },
+      "name": "power"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "start"
+    },
+    {
+      "name": "retry"
+    }
+  ]
+}

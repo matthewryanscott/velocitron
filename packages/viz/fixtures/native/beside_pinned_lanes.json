@@ -1,0 +1,370 @@
+{
+  "annotations": {
+    "petrinet.dsl/v1": {
+      "arcHandles": {},
+      "decorations": {
+        "place:lock": {
+          "beside": {
+            "side": "left"
+          }
+        }
+      },
+      "extensions": {},
+      "markings": {},
+      "views": {
+        "lanes": {
+          "positions": {
+            "place:busy_a": {
+              "x": 0,
+              "y": 200
+            },
+            "place:busy_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "place:busy_a"
+            },
+            "place:done_a": {
+              "x": 0,
+              "y": 0
+            },
+            "place:done_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "place:done_a"
+            },
+            "place:ready_a": {
+              "x": 0,
+              "y": 400
+            },
+            "place:ready_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "place:ready_a"
+            },
+            "transition:give_a": {
+              "x": 0,
+              "y": 100
+            },
+            "transition:give_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "transition:give_a"
+            },
+            "transition:take_a": {
+              "x": 0,
+              "y": 300
+            },
+            "transition:take_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "transition:take_a"
+            }
+          },
+          "routes": {}
+        },
+        "lanes_lock": {
+          "positions": {
+            "place:busy_a": {
+              "x": 0,
+              "y": 200
+            },
+            "place:busy_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "place:busy_a"
+            },
+            "place:done_a": {
+              "x": 0,
+              "y": 0
+            },
+            "place:done_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "place:done_a"
+            },
+            "place:lock@transition:give_a": {
+              "x": -80,
+              "y": 100
+            },
+            "place:lock@transition:give_b": {
+              "x": 220,
+              "y": 100
+            },
+            "place:lock@transition:take_a": {
+              "x": -80,
+              "y": 300
+            },
+            "place:lock@transition:take_b": {
+              "x": 220,
+              "y": 300
+            },
+            "place:marker": {
+              "delta": {
+                "x": 0,
+                "y": 40
+              },
+              "from": "place:lock@transition:take_a"
+            },
+            "place:ready_a": {
+              "x": 0,
+              "y": 400
+            },
+            "place:ready_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "place:ready_a"
+            },
+            "transition:give_a": {
+              "x": 0,
+              "y": 100
+            },
+            "transition:give_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "transition:give_a"
+            },
+            "transition:take_a": {
+              "x": 0,
+              "y": 300
+            },
+            "transition:take_b": {
+              "delta": {
+                "x": 300,
+                "y": 0
+              },
+              "from": "transition:take_a"
+            }
+          },
+          "routes": {}
+        }
+      }
+    }
+  },
+  "arcs": [
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "ready_a"
+      },
+      "to": {
+        "transition": "take_a"
+      }
+    },
+    {
+      "consume": {
+        "type": "permit"
+      },
+      "from": {
+        "place": "lock"
+      },
+      "to": {
+        "transition": "take_a"
+      }
+    },
+    {
+      "from": {
+        "transition": "take_a"
+      },
+      "produce": {
+        "destination": "busy_a",
+        "type": "job"
+      },
+      "to": {
+        "place": "busy_a"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "busy_a"
+      },
+      "to": {
+        "transition": "give_a"
+      }
+    },
+    {
+      "from": {
+        "transition": "give_a"
+      },
+      "produce": {
+        "destination": "done_a",
+        "type": "job"
+      },
+      "to": {
+        "place": "done_a"
+      }
+    },
+    {
+      "from": {
+        "transition": "give_a"
+      },
+      "produce": {
+        "destination": "lock",
+        "type": "permit"
+      },
+      "to": {
+        "place": "lock"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "ready_b"
+      },
+      "to": {
+        "transition": "take_b"
+      }
+    },
+    {
+      "consume": {
+        "type": "permit"
+      },
+      "from": {
+        "place": "lock"
+      },
+      "to": {
+        "transition": "take_b"
+      }
+    },
+    {
+      "from": {
+        "transition": "take_b"
+      },
+      "produce": {
+        "destination": "busy_b",
+        "type": "job"
+      },
+      "to": {
+        "place": "busy_b"
+      }
+    },
+    {
+      "consume": {
+        "type": "job"
+      },
+      "from": {
+        "place": "busy_b"
+      },
+      "to": {
+        "transition": "give_b"
+      }
+    },
+    {
+      "from": {
+        "transition": "give_b"
+      },
+      "produce": {
+        "destination": "done_b",
+        "type": "job"
+      },
+      "to": {
+        "place": "done_b"
+      }
+    },
+    {
+      "from": {
+        "transition": "give_b"
+      },
+      "produce": {
+        "destination": "lock",
+        "type": "permit"
+      },
+      "to": {
+        "place": "lock"
+      }
+    }
+  ],
+  "description": "Two workers share one lock",
+  "name": "beside_pinned",
+  "places": [
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "ready_a"
+    },
+    {
+      "accepts": [
+        "permit"
+      ],
+      "annotations": {
+        "fusion": true
+      },
+      "name": "lock"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "busy_a"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "done_a"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "ready_b"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "busy_b"
+    },
+    {
+      "accepts": [
+        "job"
+      ],
+      "name": "done_b"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "marker"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "take_a"
+    },
+    {
+      "name": "give_a"
+    },
+    {
+      "name": "take_b"
+    },
+    {
+      "name": "give_b"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-packageExtensionsChecksum: sha256-hrL0dbrqgZwPBm2cRREDpUqLzD+SFUeFLuemJXTNchA=
+packageExtensionsChecksum: sha256-B0l/e/lJXbqntA0lno/6DrvaViQmeItBwgypU5qDMJc=
 
 importers:
 
@@ -91,6 +91,9 @@ importers:
       '@velocitron/petrinet':
         specifier: workspace:*
         version: link:../../petrinet/typescript
+      '@velocitron/viz':
+        specifier: workspace:*
+        version: link:../../viz/typescript
       antlr4:
         specifier: 4.13.2
         version: 4.13.2

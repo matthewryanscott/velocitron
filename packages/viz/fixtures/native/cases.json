@@ -1,0 +1,573 @@
+[
+  {
+    "name": "mirrored_lanes",
+    "options": {
+      "view": "detail"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "46b7c676d9906220484765536a0fffcac8127f9fdb7e852f7e4329806031f76c",
+    "svgSha256": "f863410ddc8c6090f32f76f33a045bbe8fcf33381fda999645499033db5e535f"
+  },
+  {
+    "name": "mirrored_lanes",
+    "options": {
+      "routing": "bezier",
+      "view": "overview"
+    },
+    "sceneSha256": "668e100091619fee253b8159db9b35ce6b0860f9443b051503fd8e9965d8fb02",
+    "svgSha256": "57937e0daa91d8e32a7b9ccc2f848b273f41c535a777dacb0fa1abe43d687657"
+  },
+  {
+    "name": "decoration_copies",
+    "options": {},
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "85243bf0fa4e4bcdd9bcf9e4f36f40fb0902379055371fa062ddf2b56bb3a0d5",
+    "svgSha256": "1693da2ac452f0dc191721a67d7d05103a77f4f499f751aa4b7d7a6aaa6e3c73"
+  },
+  {
+    "name": "decoration_copies",
+    "options": {
+      "routing": "rounded-ortho",
+      "view": "overview"
+    },
+    "sceneSha256": "1d50a397c6b797593b356a1d8d4e617efcb0ea1dd5e4182464c37925d3593e67",
+    "svgSha256": "2b620d50a969e2e8a37a0ff8d09abcd06cd0aec8009bc8686e7c88bdd06e0101"
+  },
+  {
+    "name": "decoration_copies",
+    "options": {
+      "view": "overview"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "184ffeca1603a8df6f14ce34ebf8a2b00a4b9d90c67ab82e2c614001849d0fb9",
+    "svgSha256": "fbc464a731c0d260cd4f012bc4e40a7640f675052165826ab60848f93e8f99b2"
+  },
+  {
+    "name": "beside_pinned_lanes",
+    "options": {
+      "view": "lanes"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "7313ca96419cadcbab15ffd6f0204cfdb76af6f92fcaaef53fe5ddfef735e640",
+    "svgSha256": "5d56a43f74076455514b0d63eac17749616930c3fa725893543cf186424e19b0"
+  },
+  {
+    "name": "beside_pinned_lanes",
+    "options": {
+      "view": "lanes_lock"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "8ec15bfad678213e127fba1eda0a928db18261a55051a60be0523734febfa482",
+    "svgSha256": "265ab5c55e38720ce4e81dcde7d9231d4d7adc7371cc939d33dccaa2db56bb06"
+  },
+  {
+    "name": "nested_retries",
+    "options": {},
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "aedbdc1f23fb4a9f6477118e159780db25cf5918d5214366b1f2b64d82237b73",
+    "svgSha256": "d9d28abb6e028e5c6fbdca539518464c7a7a25392625e37c054463a86b25a5ed"
+  },
+  {
+    "name": "nested_retries",
+    "options": {
+      "crossings": "hop",
+      "routing": "bezier",
+      "style": "inscriptions"
+    },
+    "sceneSha256": "b91940e89fe505f6406806ac92cfbcdbb925cb4528d61821b984ffa5dc6949d7",
+    "svgSha256": "6c4f553f87d2853ce2395737729c3933c7d70bdbb3763f71eb7dc2e98a7c109c"
+  },
+  {
+    "name": "clock_reads",
+    "options": {
+      "style": "inscriptions"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "f5485f361e567d30268e8e47bb954ba0d200a84a1bb6f890174f34606666e139",
+    "svgSha256": "e7691c8f9de9bcedf51aadada7e66b4fd79e202188137d7a71d3a83c081abbe6"
+  },
+  {
+    "name": "clock_reads",
+    "options": {
+      "crossings": "plain",
+      "routing": "bezier",
+      "style": "inscriptions"
+    },
+    "sceneSha256": "3fe949c102bd40babd607b986134f5498b04d89ca3c3908775a423a38f97a17b",
+    "svgSha256": "e7691c8f9de9bcedf51aadada7e66b4fd79e202188137d7a71d3a83c081abbe6"
+  },
+  {
+    "name": "inhibitor_gates",
+    "options": {
+      "crossings": "hop",
+      "style": "inscriptions"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "3a57f68e8c4a0f3beb9b60921162eea55043cf074f35bb026e4bcbe017aee86d",
+    "svgSha256": "d1aeff34f608c169cca51e391dcd6ba961475f528b2f096ef222cf351f902555"
+  },
+  {
+    "name": "ladder_guarded_curation_choice",
+    "options": {
+      "crossings": "plain",
+      "routing": "rounded-ortho",
+      "style": "inscriptions"
+    },
+    "sceneSha256": "fc9531bfa9fa2326e4b6846de960b2d4846970100f6b03100c32631473412fa6",
+    "svgSha256": "cf2e2ff89214522cf01e2de8d7b45e5aff72f5b1bea7a3d9dd4efacbf451c98b"
+  },
+  {
+    "name": "ladder_guarded_curation_choice",
+    "options": {
+      "crossings": "plain",
+      "style": "inscriptions"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "ed88ae3f21318ba30296b58642bd26f3c49114ef6fc4bcee88ec396f9b86d09d",
+    "svgSha256": "f1aab477c5011f134d18c79914d8aefeec0a8bde88de4199301687f6567c17b2"
+  },
+  {
+    "name": "ladder_guarded_curation_choice",
+    "options": {
+      "routing": "bezier",
+      "style": "inscriptions"
+    },
+    "sceneSha256": "2276fa210c2c1316aa868cec8cc01085cfc78528167bc00ea3a5e63776e77411",
+    "svgSha256": "f1aab477c5011f134d18c79914d8aefeec0a8bde88de4199301687f6567c17b2"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {},
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "f4b4c31152914a0fd12383fdf30acea457cfdfbe210985ae0b1b00fe61dd47cd",
+    "svgSha256": "3c747093938a49293933eb561e1e2e888acf1b43aae1581e5732ba04a97daaf0"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "style": "inscriptions"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "70a485842f473ea12ea46b0a5fe6e09c6302178db5a6c9457e2239d54271de50",
+    "svgSha256": "3a4e179fa86cf45563c7dd5b9b11f87286476c28a24181a92f05d04fd83e7429"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "style": "callout"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "400d968950608bdfbf4689469a8800f19add7098a6dd1d2222346731bdbcdd1f",
+    "svgSha256": "e7ded8f3b1e74311bbaa3a40ebd6006e2180461b2bee1df9eb732d8c4fa7af4b"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "crossings": "plain",
+      "style": "callout"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "d6b9795b8b0eacacc205b53d9675462ac331576dc661b57113150653fa72fe8e",
+    "svgSha256": "e7ded8f3b1e74311bbaa3a40ebd6006e2180461b2bee1df9eb732d8c4fa7af4b"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "crossings": "hop",
+      "style": "callout"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "c8217152c6d6a67b9a19a1355ab1ee83c3c43308b45b0aef5bd746437209e9ce",
+    "svgSha256": "e7ded8f3b1e74311bbaa3a40ebd6006e2180461b2bee1df9eb732d8c4fa7af4b"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "routing": "bezier",
+      "style": "callout"
+    },
+    "sceneSha256": "d951b358c9df10532486784b009bd3e5e879a46c2a86589ac83b92f69648ed7a",
+    "svgSha256": "972ffb182f5a4a952e9a8aecd82bade189f70b5178aedb84b4c3c537c1189313"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "crossings": "plain",
+      "routing": "bezier",
+      "style": "callout"
+    },
+    "sceneSha256": "5a1fd42235d304a1942a74ae72683d843fb8ce70ed18d598349e9dce500f5c04",
+    "svgSha256": "972ffb182f5a4a952e9a8aecd82bade189f70b5178aedb84b4c3c537c1189313"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "crossings": "hop",
+      "routing": "bezier",
+      "style": "callout"
+    },
+    "sceneSha256": "d89fe6ab6624f29c827f73745b554e6420b7cfc8ffd71d8b9a83c68c07f482dc",
+    "svgSha256": "972ffb182f5a4a952e9a8aecd82bade189f70b5178aedb84b4c3c537c1189313"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "crossings": "gap",
+      "routing": "rounded-ortho",
+      "style": "minimal"
+    },
+    "sceneSha256": "665bdb9f604f603fa0daa850e585bfdcc2dbf2776115bcf167cc469391ae986b",
+    "svgSha256": "9849f1d16ab462a1f641017c12e6667d6ed895382fe0ed64ae6457ae25672d99"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "crossings": "plain",
+      "routing": "rounded-ortho"
+    },
+    "sceneSha256": "a981cf4d1b4e14a4ac74bd343cf45f5e177f4fd0fd0fc827e5bf3fa511357cd6",
+    "svgSha256": "6dce68cc024f265c913dcf7f3c13d5b93087908f7a480df59e8dc63d2bbf70b7"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "crossings": "plain"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "8369534b3be20dd8b1602dac57dd476cb5d2e16d7b115bcad2294f6da8feca74",
+    "svgSha256": "587f0906cb4e8426009cfa09d192cec09554b8556de3da54018adc87151a8fd3"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "crossings": "hop",
+      "routing": "rounded-ortho"
+    },
+    "sceneSha256": "d063639591e304c6bddcc299833ff1b360f2861217976b387792a20a73520221",
+    "svgSha256": "644fe2f0faa87b340a20410b75848ae644562b41572269033672a3b96e7abab7"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "crossings": "hop"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "b4473170720b3a77ab9d349d3f46b3c6bebda144ee88e4b890bed0bcb5d059bf",
+    "svgSha256": "4c47539261f8260bb3cd035c3f7014defd4c366a7284c08d5d824504ab201ee9"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "routing": "bezier"
+    },
+    "sceneSha256": "2d5d31be5aea5b8a8c12d15782a6806180b4ae3e5ff3ffaf7f26ca8bdeb137f1",
+    "svgSha256": "0a8fab064d945c8118b00ca9929ba24d1e98280c55961b044070727da5db542e"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "crossings": "plain",
+      "routing": "bezier"
+    },
+    "sceneSha256": "8369534b3be20dd8b1602dac57dd476cb5d2e16d7b115bcad2294f6da8feca74",
+    "svgSha256": "587f0906cb4e8426009cfa09d192cec09554b8556de3da54018adc87151a8fd3"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "crossings": "hop",
+      "routing": "bezier"
+    },
+    "sceneSha256": "b4473170720b3a77ab9d349d3f46b3c6bebda144ee88e4b890bed0bcb5d059bf",
+    "svgSha256": "4c47539261f8260bb3cd035c3f7014defd4c366a7284c08d5d824504ab201ee9"
+  },
+  {
+    "name": "read_heavy",
+    "options": {},
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "e941fc6e0389b616e862cd562ac6b9d671e31e896915707a1098dc845efa1f17",
+    "svgSha256": "0c9309a960523eb142f748c51380c6c00b43e3cf43ebac4b76768124dd979beb"
+  },
+  {
+    "name": "read_heavy",
+    "options": {
+      "crossings": "hop",
+      "routing": "bezier"
+    },
+    "sceneSha256": "98123eea87866b147ff9949b63c493a6c29e92c1f9be8422914e1ef29267332b",
+    "svgSha256": "328652c99ab9fb8d73f8191320934a193328b836a6e999fe4399e7e224ccb7d3"
+  },
+  {
+    "name": "distinct_endpoints",
+    "options": {
+      "routing": "rounded-ortho"
+    },
+    "sceneSha256": "7d24061f57ccc4825bb70ca93b9b8a04d1a3912db1db5d0c7e4142877f677dc9",
+    "svgSha256": "f19df10a48852a1cd8947b9d2cccf0c7a4ae423cf294340e8c208de6a8c2553c"
+  },
+  {
+    "name": "distinct_endpoints",
+    "options": {},
+    "resolvedRouting": "bezier",
+    "sceneSha256": "ba78b4dde45c3144c8e9c45fd85ef563c827fd87469a86925be34f547fabb0cc",
+    "svgSha256": "a2a8d57eda124ab2a39945bfa5dd40ced9edc9db226ceebb08b3d8ca39efe8e7"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "read",
+      "token"
+    ],
+    "name": "read_heavy",
+    "options": {
+      "legend": true
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "2a978d09d0795175a62cf6d65743cb94c8ecd47acd00a5e45e9a1053af9d6421",
+    "svgSha256": "7823aa1b82a9bad550b777ec74736c98cb1e361318fa7371801230a6ba72d28b"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "read",
+      "fusion",
+      "token"
+    ],
+    "name": "mirrored_lanes",
+    "options": {
+      "legend": true
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "5e4ddd848712e4b6eea59cabe3243e95a82c06c02fe023f1a40e33a3ce31c431",
+    "svgSha256": "c263d3cc222e52030950aff890a54ac46df5aaf0dd23780a8ee1c4b9bf64a68d"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "token",
+      "count"
+    ],
+    "name": "ladder_cookie_vending",
+    "options": {
+      "fontFamily": "Helvetica Neue, Arial, sans-serif",
+      "legend": true,
+      "style": "inscriptions"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "fae5a2a9a758a6a17242677b7232cd735c75736741bdc45b92e43c56030b8db1",
+    "svgSha256": "9bcfead7a9a0ae9d0205601a212c1e963df794e1a1d3d4af8de2bb04d7ecd46f"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "read",
+      "fusion",
+      "token"
+    ],
+    "name": "mirrored_lanes",
+    "options": {
+      "legend": true,
+      "routing": "bezier",
+      "view": "overview"
+    },
+    "sceneSha256": "15d657fa428a2d63a713f42ff7f454d5209b1ccadf860a65bf3275c9e99fe43c",
+    "svgSha256": "f1d22d781cf3aabe76d32010e404d8a9657b642e5893111a1ffd3cd22f2e61e9"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "read",
+      "copy",
+      "fusion"
+    ],
+    "name": "decoration_copies",
+    "options": {
+      "fontFamily": "IBM Plex Mono, monospace",
+      "legend": true
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "58bcc6aa6542156de58910ff0139b9eeeec6930587f760b3be9a26639d022fa4",
+    "svgSha256": "dc2b733916e9d55c73e78b3ce60162595c7c4609c3a37e94f17603a8bda0d6dd"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "inhibit",
+      "token",
+      "count"
+    ],
+    "name": "inhibitor_gates",
+    "options": {
+      "crossings": "hop",
+      "fontFamily": "Georgia",
+      "legend": true,
+      "style": "inscriptions"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "f67699a449e1ca4d6f997cea2af4982f31e90879c71e1073cf514928f59e128c",
+    "svgSha256": "efa3d71dbffd7005025839469d0d300bc8bded043411dccf2216a0c8f4ea0574"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume"
+    ],
+    "name": "distinct_endpoints",
+    "options": {
+      "fontFamily": "\"A&B <C>\", 'D', monospace",
+      "legend": true,
+      "routing": "rounded-ortho"
+    },
+    "sceneSha256": "2829204626d2804ab69830c4c3dc8534c1b2ca99ab2ad9c2c65d3a298811a2ec",
+    "svgSha256": "bec84e5032ecf0e4ed4428d586d8b11b591774582b712c277a0dfb04ef02c32a"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume"
+    ],
+    "name": "distinct_endpoints",
+    "options": {
+      "fontFamily": "\"A&B <C>\", 'D', monospace",
+      "legend": true
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "804f845c5016c1e25061b9c8458b8184f849e69cfc89cd55d12e392deeec8f76",
+    "svgSha256": "f173a4376cc77083446ee64d5aca6a6a3f4662937f1a70cd890ae0dfe5b12f82"
+  },
+  {
+    "name": "ladder_cookie_vending",
+    "options": {
+      "fontFamily": "monospace",
+      "style": "callout"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "712dcafb3a39d11d03d37554a977e567f306e04f64fc35192beb57cb480938ae",
+    "svgSha256": "8623db5ba6227790810ca70b986bba1ca061d9436f80de209d77d6e9e7ef281f"
+  },
+  {
+    "name": "shallow_crossing",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "167fe0a1ff831a3c71992c9ec8dc78ade2f2652da61eb0de2102c295ef4bbbfd",
+    "svgSha256": "fe8377027c13ce77d81830c90edb3a5c2485bc5501ba5ec0b50f6270dd866345"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "2d5d31be5aea5b8a8c12d15782a6806180b4ae3e5ff3ffaf7f26ca8bdeb137f1",
+    "svgSha256": "0a8fab064d945c8118b00ca9929ba24d1e98280c55961b044070727da5db542e"
+  },
+  {
+    "name": "ladder_guarded_curation_choice",
+    "options": {
+      "routing": "auto",
+      "style": "inscriptions"
+    },
+    "resolvedRouting": "bezier",
+    "sceneSha256": "2276fa210c2c1316aa868cec8cc01085cfc78528167bc00ea3a5e63776e77411",
+    "svgSha256": "f1aab477c5011f134d18c79914d8aefeec0a8bde88de4199301687f6567c17b2"
+  },
+  {
+    "name": "decoration_copies",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "85243bf0fa4e4bcdd9bcf9e4f36f40fb0902379055371fa062ddf2b56bb3a0d5",
+    "svgSha256": "1693da2ac452f0dc191721a67d7d05103a77f4f499f751aa4b7d7a6aaa6e3c73"
+  },
+  {
+    "name": "read_heavy",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "e941fc6e0389b616e862cd562ac6b9d671e31e896915707a1098dc845efa1f17",
+    "svgSha256": "0c9309a960523eb142f748c51380c6c00b43e3cf43ebac4b76768124dd979beb"
+  },
+  {
+    "name": "nested_retries",
+    "options": {
+      "routing": "auto"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "aedbdc1f23fb4a9f6477118e159780db25cf5918d5214366b1f2b64d82237b73",
+    "svgSha256": "d9d28abb6e028e5c6fbdca539518464c7a7a25392625e37c054463a86b25a5ed"
+  },
+  {
+    "name": "mirrored_lanes",
+    "options": {
+      "routing": "auto",
+      "view": "detail"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "46b7c676d9906220484765536a0fffcac8127f9fdb7e852f7e4329806031f76c",
+    "svgSha256": "f863410ddc8c6090f32f76f33a045bbe8fcf33381fda999645499033db5e535f"
+  },
+  {
+    "legendKinds": [
+      "place",
+      "transition",
+      "consume",
+      "produce",
+      "token",
+      "count"
+    ],
+    "name": "ladder_cookie_vending",
+    "options": {
+      "legend": true,
+      "routing": "auto"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "55e38f37bd570a949b652cd4369e35a2c613cc13fb5cb60feb48bf2241fd4f87",
+    "svgSha256": "8afa3833b7af9d226702f0d064ebc613656ef3f62e1e5c3e4fa2504892b88846"
+  },
+  {
+    "name": "shallow_crossing",
+    "options": {},
+    "resolvedRouting": "bezier",
+    "sceneSha256": "167fe0a1ff831a3c71992c9ec8dc78ade2f2652da61eb0de2102c295ef4bbbfd",
+    "svgSha256": "fe8377027c13ce77d81830c90edb3a5c2485bc5501ba5ec0b50f6270dd866345"
+  },
+  {
+    "name": "k33_nonplanar",
+    "options": {},
+    "resolvedRouting": "bezier",
+    "sceneSha256": "2d5d31be5aea5b8a8c12d15782a6806180b4ae3e5ff3ffaf7f26ca8bdeb137f1",
+    "svgSha256": "0a8fab064d945c8118b00ca9929ba24d1e98280c55961b044070727da5db542e"
+  },
+  {
+    "name": "mirrored_lanes",
+    "options": {
+      "view": "overview"
+    },
+    "resolvedRouting": "rounded-ortho",
+    "sceneSha256": "71e879affa110307a35ddb53dbcb2cb70526b0a869037dc3ace9541d58898d1f",
+    "svgSha256": "2e9d3fffb4cdbe10aa6999d84bf8c8f5825cfe946f5a487bb5c70ceffa11a3a5"
+  }
+]

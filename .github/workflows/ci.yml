@@ -472,3 +472,4 @@ jobs:
           echo "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609  /tmp/deno.zip" | sha256sum -c
           unzip -q -d /tmp/deno-bin /tmp/deno.zip
           /tmp/deno-bin/deno run --no-lock -A tools/deno_smoke.mjs
+          /tmp/deno-bin/deno test --no-lock --allow-read packages/viz/typescript/test/native-parity.test.js

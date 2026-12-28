@@ -179,7 +179,7 @@ export function netRenderModel(net: Net, options: NetRenderOptions = {}): Render
 type FlowKey = readonly ["place" | "transition", string];
 
 /** Distance from the initial marking. Same rule as Python `_flow_ranks` (ADR 0069). */
-function flowRanks(net: Net): Map<string, number> {
+export function flowRanks(net: Net): Map<string, number> {
   const places = net.places.map((place) => place.name);
   const transitions = net.transitions.map((transition) => transition.name);
   const placeSet = new Set(places);
@@ -1124,7 +1124,7 @@ function styleOf(style: RenderStyle | undefined): Style {
   };
 }
 
-function isFusionPlace(place: Place): boolean {
+export function isFusionPlace(place: Place): boolean {
   return pythonTruthy(place.annotations?.fusion);
 }
 

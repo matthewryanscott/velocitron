@@ -30,6 +30,94 @@ function libraryFixture(t) {
 }
 
 describe("velocitron-ts", () => {
+  it("draws a standalone net as DOT, scene JSON, or SVG", (t) => {
+    const {cwd, input, run} = fixture(t);
+    const dot = run("viz", input);
+    assert.equal(dot.status, 0, dot.stderr);
+    assert.match(dot.stdout, /digraph/);
+
+    const options = ["--routing", "bezier", "--crossings", "hop", "--style", "inscriptions"];
+    const scene = run("viz", input, "--format", "scene", ...options);
+    assert.equal(scene.status, 0, scene.stderr);
+    const drawing = JSON.parse(scene.stdout);
+    assert.deepEqual(drawing.options, {routing: "bezier", crossings: "hop", style: "inscriptions"});
+    assert.equal(drawing.places.length, 2);
+    assert.equal(drawing.arcs.length, 2);
+
+    const svg = run("viz", input, "--format", "svg", ...options, "-o", "net.svg");
+    assert.equal(svg.status, 0, svg.stderr);
+    assert.equal(svg.stdout, "");
+    assert.match(readFileSync(join(cwd, "net.svg"), "utf8"), /<svg/);
+  });
+
+  for (const [source, routing] of [["shallow_crossing.json", "bezier"], ["read_heavy.json", "rounded-ortho"]]) {
+    it(`selects ${routing} for ${source} by default and with --routing auto`, (t) => {
+      // given: a net and its expected routing
+      const {run} = fixture(t);
+      const input = fileURLToPath(new URL(`../../../viz/fixtures/native/${source}`, import.meta.url));
+      const expected = run("viz", input, "--format", "svg", "--routing", routing);
+      assert.equal(expected.status, 0, expected.stderr);
+      for (const options of [[], ["--routing", "auto"]]) {
+        // when: the command selects routing for both native formats
+        const scene = run("viz", input, "--format", "scene", ...options);
+        const svg = run("viz", input, "--format", "svg", ...options);
+        // then: the scene names the route and the SVG matches the explicit choice
+        assert.equal(scene.status, 0, scene.stderr);
+        assert.equal(JSON.parse(scene.stdout).options.routing, routing);
+        assert.equal(svg.status, 0, svg.stderr);
+        assert.equal(svg.stdout, expected.stdout);
+      }
+
+      // when: the caller forces the other style
+      const override = routing === "bezier" ? "rounded-ortho" : "bezier";
+      const forced = run("viz", input, "--format", "scene", "--routing", override);
+      // then: the explicit choice takes precedence
+      assert.equal(forced.status, 0, forced.stderr);
+      assert.equal(JSON.parse(forced.stdout).options.routing, override);
+    });
+  }
+
+  it("adds a net legend and uses the selected font in both native formats", (t) => {
+    // given: a net with consume and produce arcs
+    const {input, run} = fixture(t);
+    const options = ["--legend", "--font", "Source Sans 3"];
+    // when: both native formats use the same options
+    const scene = run("viz", input, "--format", "scene", ...options);
+    const svg = run("viz", input, "--format", "svg", ...options);
+    // then: the legend describes this net and both formats use the selected font
+    assert.equal(scene.status, 0, scene.stderr);
+    const drawing = JSON.parse(scene.stdout);
+    assert.equal(drawing.options.fontFamily, "Source Sans 3");
+    assert.deepEqual(drawing.legend.items.map(item => item.kind), ["place", "transition", "consume", "produce"]);
+    assert.equal(svg.status, 0, svg.stderr);
+    assert.match(svg.stdout, /font-family="Source Sans 3"/);
+    assert.match(svg.stdout, />Consume</);
+  });
+
+  it("requires a source for a native legend", (t) => {
+    // given: no source document
+    const {run} = fixture(t);
+    // when: the caller asks for a native legend
+    const result = run("viz", "--format", "scene", "--legend");
+    // then: the command shows the required input
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Usage: velocitron-ts viz <file/);
+    assert.equal(result.stdout, "");
+  });
+
+  it("rejects native options with DOT output", (t) => {
+    // given: a standalone net
+    const {input, run} = fixture(t);
+    for (const options of [["--routing", "auto"], ["--routing", "bezier"], ["--legend"], ["--font", "serif"]]) {
+      // when: the caller requests a native option with DOT
+      const result = run("viz", input, "--format", "dot", ...options);
+      // then: the command explains which formats support the option
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /--format svg or scene/);
+      assert.equal(result.stdout, "");
+    }
+  });
+
   it("writes the net module beside its source unless --out names another file", (t) => {
     // given: a source whose file name and net name differ
     const {cwd, input, run} = fixture(t);

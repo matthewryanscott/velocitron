@@ -95,6 +95,121 @@ def test_a_rendered_net_stamps_arc_ids(
     assert 'id="arc:1"' in captured.out
 
 
+def test_native_scene_and_svg(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "sample.petrinet"
+    path.write_text(_LEAF, encoding="utf-8")
+    svg = tmp_path / "sample.svg"
+    options = [
+        str(path),
+        "--view",
+        "placed",
+        "--routing",
+        "bezier",
+        "--crossings",
+        "hop",
+        "--style",
+        "inscriptions",
+    ]
+
+    assert viz_main([*options, "--format", "scene"]) == 0
+    scene = json.loads(capsys.readouterr().out)
+    assert scene["options"] == {
+        "routing": "bezier",
+        "crossings": "hop",
+        "style": "inscriptions",
+    }
+    assert len(scene["places"]) == 2
+    assert len(scene["arcs"]) == 2
+    assert viz_main([*options, "--format", "svg", "-o", str(svg)]) == 0
+    assert capsys.readouterr().out == ""
+    assert "<svg" in svg.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("source", "routing"),
+    [("shallow_crossing.json", "bezier"), ("read_heavy.json", "rounded-ortho")],
+)
+def test_auto_routing_in_scene_and_svg(
+    source: str, routing: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # given: a net and its expected routing
+    path = Path(__file__).resolve().parents[3] / "viz/fixtures/native" / source
+    args = [str(path), "--format"]
+    assert viz_main([*args, "svg", "--routing", routing]) == 0
+    expected = capsys.readouterr().out
+    for options in ((), ("--routing", "auto")):
+        # when: the command selects routing for both native formats
+        scene_code = viz_main([*args, "scene", *options])
+        scene = capsys.readouterr()
+        svg_code = viz_main([*args, "svg", *options])
+        svg = capsys.readouterr()
+        # then: the scene names the route and the SVG matches the explicit choice
+        assert scene_code == 0, scene.err
+        assert json.loads(scene.out)["options"]["routing"] == routing
+        assert svg_code == 0, svg.err
+        assert svg.out == expected
+
+    # when: the caller forces the other style
+    override = "rounded-ortho" if routing == "bezier" else "bezier"
+    assert viz_main([*args, "scene", "--routing", override]) == 0
+    # then: the explicit choice takes precedence
+    assert json.loads(capsys.readouterr().out)["options"]["routing"] == override
+
+
+def test_native_legend_and_font(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # given: a net with consume and produce arcs and an explicit empty marking
+    path = tmp_path / "sample.petrinet"
+    path.write_text(_LEAF, encoding="utf-8")
+    args = [str(path), "--marking-json", "{}", "--legend", "--font", "Source Sans 3"]
+    # when: both native formats use the same options
+    assert viz_main([*args, "--format", "scene"]) == 0
+    scene = json.loads(capsys.readouterr().out)
+    assert viz_main([*args, "--format", "svg"]) == 0
+    svg = capsys.readouterr().out
+    # then: the legend describes this net and both formats use the selected font
+    assert scene["options"]["fontFamily"] == "Source Sans 3"
+    assert [item["kind"] for item in scene["legend"]["items"]] == [
+        "place",
+        "transition",
+        "consume",
+        "produce",
+    ]
+    assert 'font-family="Source Sans 3"' in svg
+    assert ">Consume<" in svg
+
+
+@pytest.mark.parametrize("output_format", ["scene", "svg"])
+def test_native_legend_requires_a_source(
+    output_format: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # given: no source document
+    # when: the caller asks for a native legend
+    with pytest.raises(SystemExit) as caught:
+        viz_main(["--format", output_format, "--legend"])
+    # then: the command does not fall back to the standalone DOT legend
+    assert caught.value.code == 2
+    assert "a source document is required" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "options", [["--routing", "auto"], ["--routing", "bezier"], ["--font", "serif"]]
+)
+def test_native_options_require_a_native_format(
+    options: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # given: the standalone DOT legend
+    # when: the caller requests a native option
+    with pytest.raises(SystemExit) as caught:
+        viz_main(["--format", "dot", *options, "--legend"])
+    # then: the command explains which formats support the option
+    assert caught.value.code == 2
+    assert "--format" in capsys.readouterr().err
+
+
 def test_plain_copies_follow_the_selected_view_and_keep_arc_ids(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

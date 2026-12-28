@@ -11,6 +11,7 @@ packageExtensions:
     dependencies:
       "@velocitron/codegen": "workspace:*"
       "@velocitron/petrinet": "workspace:*"
+      "@velocitron/viz": "workspace:*"
   "@velocitron/codegen":
     dependencies:
       "@velocitron/engine": "workspace:*"

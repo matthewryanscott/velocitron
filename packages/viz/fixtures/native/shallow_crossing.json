@@ -1,0 +1,73 @@
+{
+  "arcs": [
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p1"
+      },
+      "to": {
+        "transition": "t1"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p1"
+      },
+      "to": {
+        "transition": "t2"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p2"
+      },
+      "to": {
+        "transition": "t1"
+      }
+    },
+    {
+      "consume": {
+        "type": "token"
+      },
+      "from": {
+        "place": "p2"
+      },
+      "to": {
+        "transition": "t2"
+      }
+    }
+  ],
+  "description": "K2,2 between adjacent ranks",
+  "initialMarking": {},
+  "name": "shallow_crossing",
+  "places": [
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "p1"
+    },
+    {
+      "accepts": [
+        "token"
+      ],
+      "name": "p2"
+    }
+  ],
+  "transitions": [
+    {
+      "name": "t1"
+    },
+    {
+      "name": "t2"
+    }
+  ]
+}
