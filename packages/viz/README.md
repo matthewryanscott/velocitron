@@ -85,6 +85,27 @@ breaks the lower stroke at a crossing, including on curves.
 The SVG viewer selects the first available font. Layout uses fixed character
 widths for all families, so installed fonts do not affect coordinates.
 
+### Show a run without moving the drawing
+
+Call `layout` once on the original document. Replacing `initialMarking`
+before layout can change where a cycle starts. Instead, reuse the scene:
+
+- Python: `render_svg(scene, marking=current)` accepts an engine `Marking`
+  or a JSON marking (place names to arrays of token objects).
+- TypeScript: `renderSvg(scene, {marking: current})` accepts a `Marking`.
+
+Pass a complete, validated marking. An omitted place is empty, so `{}`
+clears all places. Omit the option to draw the original scene. Neither
+call changes the scene. Every copy shows the same tokens. In the SVG,
+`data-detail.initialMarking` on each place describes the displayed tokens.
+
+The callout stays on its original place. Its text shows the current count
+and token types, or `• ×0` when empty. Longer text uses a smaller font.
+If the types would need less than six-point text, the card shows only the
+count. The full token data remains in `data-detail`.
+The legend stays as drawn for the original scene, even if a later count
+uses a different symbol. The viewport and all drawing coordinates stay fixed.
+
 ### Layout scene, version 1
 
 [JSON Schema](layout-scene.schema.json) defines the wire format.

@@ -1,6 +1,7 @@
 import type {NetDocument} from "./model.js";
 import {layout, type Command, type Label, type LayoutOptions, type LayoutScene, type LegendItem} from "./scene.js";
-import {canonical} from "./util.js";
+import type {Marking} from "../schema/types.js";
+import {canonical, compare} from "./util.js";
 
 const INK = "#203650", TEAL = "#007666";
 const ARCS = {
@@ -69,8 +70,27 @@ function glyph(kind: LegendItem["kind"]): string {
   return shaft + `<polygon points="23 8 14 4 16 8 14 12" fill="${color}"/>`;
 }
 
-/** Draw an SVG document with semantic metadata on each node and arc. */
-export function renderSvg(scene: LayoutScene): string {
+type Place = LayoutScene["places"][number];
+
+function markedPlace(place: Place, marking: Marking): Place {
+  const name = place.detail.name as string;
+  const tokens = Object.hasOwn(marking, name) ? marking[name]! : [];
+  const detail = {...place.detail, initialMarking: tokens.map(({type, data}) => ({type, data}))};
+  const tags = place.tags.map(tag => {
+    if (tag.kind !== "callout") return tag;
+    const types = [...new Set(tokens.map(token => token.type))].sort(compare);
+    const line = tag.lines[0]!;
+    const count = `• ×${tokens.length}`;
+    const full = types.length ? `${count} ${types.join(" | ")}` : count;
+    // Keep the count if the type list would need less than six-point text.
+    const text = 3.6 * [...full].length <= line.width ? full : count;
+    return {...tag, lines: [{...line, text}]};
+  });
+  return {...place, detail, tokens: tokens.length, tags};
+}
+
+/** Paint a complete marking without changing the scene geometry or legend. */
+export function renderSvg(scene: LayoutScene, {marking}: {marking?: Marking} = {}): string {
   const view = scene.viewBox;
   const family = scene.options.fontFamily ?? "Menlo,Consolas,monospace";
   const out = [
@@ -106,7 +126,8 @@ export function renderSvg(scene: LayoutScene): string {
     if (arc.label) label(out, arc.label, color);
     out.push("</g>");
   }
-  for (const nodes of [scene.places, scene.transitions]) {
+  const places = marking === undefined ? scene.places : scene.places.map(p => markedPlace(p, marking));
+  for (const nodes of [places, scene.transitions]) {
     for (const node of nodes) {
       const kind = "center" in node ? "place" : "transition";
       const name = escape(node.detail.name as string);
@@ -118,8 +139,8 @@ export function renderSvg(scene: LayoutScene): string {
         if (count <= 3) {
           for (let j = 0; j < count; j++) out.push(`<circle cx="${(2*j-count+1)*4}" r="3"/>`);
         } else {
-          const marking = `×${count}`;
-          out.push(`<text y="4"${fontSize(marking, 22)}>${marking}</text>`);
+          const badge = `×${count}`;
+          out.push(`<text y="4"${fontSize(badge, 22)}>${badge}</text>`);
         }
         out.push("</g>");
       } else {

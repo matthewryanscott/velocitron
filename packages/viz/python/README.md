@@ -16,6 +16,8 @@ workloads.
 
 `layout(document, legend=True, font_family="Georgia")` adds a key below
 the net and selects a font. Use `render_svg(scene)` to draw the scene.
+Use `render_svg(scene, marking=current)` to show a complete marking without moving
+the drawing. Missing places are empty. The legend stays fixed.
 `net_to_svg` accepts the same options as `layout`. The CLI equivalents are
 `--format svg --legend --font Georgia`.
 

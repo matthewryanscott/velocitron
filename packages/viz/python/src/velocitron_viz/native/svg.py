@@ -2,9 +2,11 @@
 
 import html
 import re
+from collections.abc import Mapping, Sequence
 from math import floor
 from typing import Any
 
+from ..schema import Marking, Token
 from .scene import LayoutScene, Record, layout
 from .util import canonical
 
@@ -94,8 +96,32 @@ def _glyph(kind: str) -> str:
     return shaft + f'<polygon points="23 8 14 4 16 8 14 12" fill="{color}"/>'
 
 
-def render_svg(scene: LayoutScene) -> str:
-    """Return an SVG document with semantic metadata on each node and arc."""
+type _Marking = Marking | Mapping[str, Sequence[Record]]
+
+
+def _marked_place(place: Record, marking: _Marking) -> Record:
+    name = place["detail"]["name"]
+    tokens: list[Record] = [
+        {"type": token.type, "data": token.data} if isinstance(token, Token) else token
+        for token in marking.get(name, ())
+    ]
+    detail = {**place["detail"], "initialMarking": tokens}
+    tags: list[Record] = []
+    for tag in place["tags"]:
+        if tag["kind"] == "callout":
+            types = sorted({token["type"] for token in tokens})
+            line = tag["lines"][0]
+            count = f"• ×{len(tokens)}"
+            full = f"{count} {' | '.join(types)}" if types else count
+            # Keep the count if the type list would need less than six-point text.
+            text = full if 3.6 * len(full) <= line["width"] else count
+            tag = {**tag, "lines": [{**line, "text": text}]}
+        tags.append(tag)
+    return {**place, "detail": detail, "tokens": len(tokens), "tags": tags}
+
+
+def render_svg(scene: LayoutScene, *, marking: _Marking | None = None) -> str:
+    """Paint a complete marking without changing the scene geometry or legend."""
     view = scene["viewBox"]
     family = scene["options"].get("fontFamily", "Menlo,Consolas,monospace")
     out = [
@@ -142,8 +168,11 @@ def render_svg(scene: LayoutScene) -> str:
         if "label" in arc:
             _label(out, arc["label"], color)
         out.append("</g>")
+    places = scene["places"]
+    if marking is not None:
+        places = [_marked_place(place, marking) for place in places]
     for kind, nodes in (
-        ("place", scene["places"]),
+        ("place", places),
         ("transition", scene["transitions"]),
     ):
         for node in nodes:
@@ -161,9 +190,9 @@ def render_svg(scene: LayoutScene) -> str:
                     for j in range(count):
                         out.append(f'<circle cx="{(2 * j - count + 1) * 4}" r="3"/>')
                 else:
-                    marking = f"×{count}"
-                    fit = _font_size(marking, 22)
-                    out.append(f'<text y="4"{fit}>{marking}</text>')
+                    badge = f"×{count}"
+                    fit = _font_size(badge, 22)
+                    out.append(f'<text y="4"{fit}>{badge}</text>')
                 out.append("</g>")
             else:
                 out.append(f'<rect {_rect(node["box"])} fill="{INK}"/>')
