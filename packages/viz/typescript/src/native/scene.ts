@@ -1,4 +1,4 @@
-import type {JsonValue, ReadonlyJsonObject} from "../schema/types.js";
+import type {JsonValue, Marking, ReadonlyJsonObject} from "../schema/types.js";
 import type {NetDocument} from "./model.js";
 import {decorated_edges} from "./crossings.js";
 import {bounds} from "./measure.js";
@@ -77,6 +77,28 @@ export interface LayoutScene {
 
 export function sceneJson(scene: LayoutScene): string {
   return canonical(scene as unknown as JsonValue);
+}
+
+function markedPlace(place: Place, marking: Marking): Place {
+  const name = place.detail.name as string;
+  const tokens = Object.hasOwn(marking, name) ? marking[name]! : [];
+  const detail = {...place.detail, initialMarking: tokens.map(({type, data}) => ({type, data}))};
+  const tags = place.tags.map(tag => {
+    if (tag.kind !== "callout" || !tag.lines.length) return tag;
+    const types = [...new Set(tokens.map(token => token.type))].sort(compare);
+    const line = tag.lines[0]!;
+    const count = `• ×${tokens.length}`;
+    const full = types.length ? `${count} ${types.join(" | ")}` : count;
+    // Keep the count if the type list would need less than six-point text.
+    const text = 3.6 * [...full].length <= line.width ? full : count;
+    return {...tag, lines: tag.lines.map((slot, i) => ({...slot, text: i === 0 ? text : ""}))};
+  });
+  return {...place, detail, tokens: tokens.length, tags};
+}
+
+/** Return a new frame with a complete marking. Unchanged geometry is shared. */
+export function withMarking(scene: LayoutScene, marking: Marking): LayoutScene {
+  return {...scene, places: scene.places.map(p => markedPlace(p, marking))};
 }
 
 const q = (value: number): number => Math.floor(value * 1000 + 0.5) / 1000;

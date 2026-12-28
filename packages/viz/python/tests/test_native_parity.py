@@ -8,7 +8,15 @@ from xml.etree import ElementTree
 import pytest
 from jsonschema import Draft202012Validator
 
-from velocitron_viz import layout, net_to_svg, render_svg, scene_json
+from velocitron_viz import (
+    Marking,
+    Token,
+    layout,
+    net_to_svg,
+    render_svg,
+    scene_json,
+    with_marking,
+)
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "native"
 SCHEMA = Draft202012Validator(
@@ -229,3 +237,87 @@ def test_compact_text_keeps_glyph_proportions() -> None:
     for text in ("gate", "×1234"):
         assert "textLength" not in lines[text]
         assert "lengthAdjust" not in lines[text]
+
+
+def test_live_marking_preserves_scene() -> None:
+    # given: a callout on the fusion copy and two plain copies of seed
+    raw = json.loads((FIXTURES / "decoration_copies.json").read_bytes())
+    long_type = "x" * 1000
+    power = next(p for p in raw["places"] if p["name"] == "power")
+    power["accepts"].extend([long_type, "job\u0085"])
+    raw["initialMarking"] = {"power": [{"type": "flag", "data": {}}]}
+    scene = layout(raw, style="callout", legend=True)
+    original = scene_json(scene)
+    base = render_svg(scene)
+    assert sum(p["detail"]["name"] == "seed" for p in scene["places"]) == 2
+    assert "• ×1 flag" in base
+
+    # when: a new type does not fit or ends in a Unicode space
+    def frame(kind: str) -> str:
+        return render_svg(scene, marking={"power": [{"type": kind, "data": {}}]})
+
+    # then: keep the count readable and preserve the exact type in metadata
+    assert "• ×1</text>" in frame(long_type)
+    assert long_type in frame(long_type)
+    assert "• ×1 job\u0085</text>" in frame("job\u0085")
+
+    previous = scene
+    for count in (0, 1, 3, 4, 10, 0):
+        marking = {
+            name: [{"type": kind, "data": {"i": i}} for i in range(count)]
+            for name, kind in (("seed", "job"), ("power", "flag"))
+            if count
+        }
+
+        # when: apply a complete marking to the previous frame
+        before = scene_json(previous)
+        updated = with_marking(previous, marking)
+
+        # then: only token details, symbols and callout text can differ
+        expected = json.loads(original)
+        for place in expected["places"]:
+            tokens = marking.get(place["detail"]["name"], [])
+            place["detail"]["initialMarking"] = tokens
+            place["tokens"] = len(tokens)
+            for tag in place["tags"]:
+                if tag["kind"] == "callout":
+                    tag["lines"][0]["text"] = f"• ×{count} flag" if count else "• ×0"
+        assert updated == expected
+        assert scene_json(updated) == scene_json(with_marking(scene, marking))
+        SCHEMA.validate(updated)
+        assert render_svg(updated) == render_svg(scene, marking=marking)
+        assert scene_json(previous) == before
+        previous = updated
+        assert scene_json(scene) == original
+        assert render_svg(scene) == base
+
+
+def test_live_marking_keeps_cycle_coordinates() -> None:
+    # given: a cycle whose ranking starts at the marked place
+    raw = json.loads((FIXTURES / "nested_retries.json").read_bytes())
+    scene = layout(raw)
+    base = render_svg(scene)
+    current = Marking({"routed": [Token("token", {})]})
+
+    # when: move the token from ready to routed
+    updated = with_marking(json.loads(scene_json(scene)), current)
+    svg = render_svg(updated)
+
+    # then: remove only the token dot and place metadata before comparing geometry
+    def geometry(frame: str) -> bytes:
+        root = ElementTree.fromstring(frame)
+        for place in root.findall(".//{*}g[@class='place']"):
+            del place.attrib["data-detail"]
+            group = place.find("{*}g")
+            assert group is not None
+            for dot in group.findall("{*}circle[@r='3']"):
+                group.remove(dot)
+        return ElementTree.tostring(root)
+
+    assert updated["arcs"] == scene["arcs"]
+    assert updated["transitions"] == scene["transitions"]
+    assert updated["viewBox"] == scene["viewBox"]
+    assert [p["detail"]["name"] for p in updated["places"] if p["tokens"]] == ["routed"]
+    assert svg != base
+    assert geometry(svg) == geometry(base)
+    assert svg == render_svg(scene, marking={"routed": raw["initialMarking"]["ready"]})

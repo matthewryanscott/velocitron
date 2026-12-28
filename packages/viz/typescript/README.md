@@ -18,6 +18,9 @@ workloads.
 
 `layout(document, {legend: true, fontFamily: "Georgia"})` adds a key below
 the net and selects a font. Use `renderSvg(scene)` to draw the scene.
+`withMarking(scene, marking)` returns a new scene for any renderer.
+Pass a complete marking. Missing places are empty. The geometry and legend
+stay fixed. `renderSvg(scene, {marking})` uses the same scene API.
 `netToSvg` accepts the same options as `layout`. The CLI equivalents are
 `--format svg --legend --font Georgia`.
 

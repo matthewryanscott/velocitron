@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 
-import {layout, netToSvg, renderSvg, sceneJson} from "../dist/index.js";
+import {layout, netToSvg, renderSvg, sceneJson, withMarking} from "../dist/index.js";
 
 const fixtures = new URL("../../fixtures/native/", import.meta.url);
 const cases = JSON.parse(readFileSync(new URL("cases.json", fixtures), "utf8"));
@@ -149,4 +149,75 @@ test("compact text keeps glyph proportions", () => {
   assert.match(svg, /<text [^>]*font-size="8\.8">gate<\/text>/);
   assert.match(svg, /<text [^>]*font-size="7\.3">×1234<\/text>/);
   assert.doesNotMatch(svg, / (?:textLength|lengthAdjust)=/);
+});
+
+test("live markings keep every copy, callout and legend in the original scene", () => {
+  // given: a callout on the fusion copy and two plain copies of seed
+  const raw = JSON.parse(readFileSync(new URL("decoration_copies.json", fixtures), "utf8"));
+  const longType = "x".repeat(1000);
+  raw.places.find(p => p.name === "power").accepts.push(longType, "job\u0085");
+  raw.initialMarking = {power: [{type: "flag", data: {}}]};
+  const scene = layout(raw, {style: "callout", legend: true});
+  const original = sceneJson(scene);
+  const base = renderSvg(scene);
+  assert.equal(scene.places.filter(p => p.detail.name === "seed").length, 2);
+  assert.match(base, /• ×1 flag/);
+
+  // when: a new type does not fit or ends in a Unicode space
+  const frame = type => renderSvg(scene, {marking: {power: [{type, data: {}}]}});
+
+  // then: keep the count readable and preserve the exact type in metadata
+  assert.ok(frame(longType).includes("• ×1</text>"));
+  assert.ok(frame(longType).includes(longType));
+  assert.ok(frame("job\u0085").includes("• ×1 job\u0085</text>"));
+
+  let previous = scene;
+  for (const count of [0, 1, 3, 4, 10, 0]) {
+    const seed = Array.from({length: count}, (_, i) => ({type: "job", data: {i}}));
+    const marking = count ? {seed, power: seed.map(({data}) => ({type: "flag", data}))} : {};
+
+    // when: apply a complete marking to the previous frame
+    const before = sceneJson(previous);
+    const updated = withMarking(previous, marking);
+
+    // then: only token details, symbols and callout text can differ
+    const expected = JSON.parse(original);
+    for (const place of expected.places) {
+      const tokens = marking[place.detail.name] ?? [];
+      place.detail.initialMarking = tokens;
+      place.tokens = tokens.length;
+      for (const tag of place.tags) {
+        if (tag.kind === "callout") tag.lines[0].text = count ? `• ×${count} flag` : "• ×0";
+      }
+    }
+    assert.equal(sceneJson(updated), sceneJson(expected));
+    assert.equal(sceneJson(updated), sceneJson(withMarking(scene, marking)));
+    assert.equal(renderSvg(updated), renderSvg(scene, {marking}));
+    assert.equal(sceneJson(previous), before);
+    previous = updated;
+    assert.equal(sceneJson(scene), original);
+    assert.equal(renderSvg(scene), base);
+  }
+});
+
+test("moving a token around a cycle keeps the original coordinates", () => {
+  // given: a cycle whose ranking starts at the marked place
+  const raw = JSON.parse(readFileSync(new URL("nested_retries.json", fixtures), "utf8"));
+  const scene = layout(raw);
+  const base = renderSvg(scene);
+
+  // when: move the token from ready to routed
+  const marking = {routed: raw.initialMarking.ready};
+  const updated = withMarking(JSON.parse(sceneJson(scene)), marking);
+  const svg = renderSvg(updated);
+
+  // then: remove only the token dot and metadata before comparing geometry
+  const geometry = frame => frame.replaceAll(/ data-detail="[^"]*"/g, "").replace('<circle cx="0" r="3"/>\n', "");
+  assert.deepEqual(updated.arcs, scene.arcs);
+  assert.deepEqual(updated.transitions, scene.transitions);
+  assert.deepEqual(updated.viewBox, scene.viewBox);
+  assert.deepEqual(updated.places.filter(p => p.tokens).map(p => p.detail.name), ["routed"]);
+  assert.equal(svg, renderSvg(scene, {marking}));
+  assert.notEqual(svg, base);
+  assert.equal(geometry(svg), geometry(base));
 });

@@ -1,5 +1,6 @@
 import type {NetDocument} from "./model.js";
-import {layout, type Command, type Label, type LayoutOptions, type LayoutScene, type LegendItem} from "./scene.js";
+import {layout, withMarking, type Command, type Label, type LayoutOptions, type LayoutScene, type LegendItem} from "./scene.js";
+import type {Marking} from "../schema/types.js";
 import {canonical} from "./util.js";
 
 const INK = "#203650", TEAL = "#007666";
@@ -69,8 +70,9 @@ function glyph(kind: LegendItem["kind"]): string {
   return shaft + `<polygon points="23 8 14 4 16 8 14 12" fill="${color}"/>`;
 }
 
-/** Draw an SVG document with semantic metadata on each node and arc. */
-export function renderSvg(scene: LayoutScene): string {
+/** Paint a complete marking without changing the scene geometry or legend. */
+export function renderSvg(scene: LayoutScene, {marking}: {marking?: Marking} = {}): string {
+  if (marking !== undefined) scene = withMarking(scene, marking);
   const view = scene.viewBox;
   const family = scene.options.fontFamily ?? "Menlo,Consolas,monospace";
   const out = [
@@ -118,8 +120,8 @@ export function renderSvg(scene: LayoutScene): string {
         if (count <= 3) {
           for (let j = 0; j < count; j++) out.push(`<circle cx="${(2*j-count+1)*4}" r="3"/>`);
         } else {
-          const marking = `×${count}`;
-          out.push(`<text y="4"${fontSize(marking, 22)}>${marking}</text>`);
+          const badge = `×${count}`;
+          out.push(`<text y="4"${fontSize(badge, 22)}>${badge}</text>`);
         }
         out.push("</g>");
       } else {

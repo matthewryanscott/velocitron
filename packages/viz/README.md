@@ -85,6 +85,49 @@ breaks the lower stroke at a crossing, including on curves.
 The SVG viewer selects the first available font. Layout uses fixed character
 widths for all families, so installed fonts do not affect coordinates.
 
+### Show a run without moving the drawing
+
+Call `layout` once on the original document. Replacing `initialMarking`
+before layout can change where a cycle starts. Instead, apply the current
+marking to the scene. Any renderer can use the resulting frame.
+
+```python
+from velocitron_viz import with_marking
+
+frame = with_marking(scene, current)
+encoded = scene_json(frame)
+svg = render_svg(frame)
+```
+
+```ts
+import {withMarking} from "@velocitron/viz";
+
+const frame = withMarking(scene, current);
+const encodedFrame = sceneJson(frame);
+const frameSvg = renderSvg(frame);
+```
+
+Pass a complete, validated marking. Python accepts an engine `Marking`
+or a JSON marking (place names to arrays of token objects). TypeScript
+accepts a `Marking`. An omitted place is empty, so `{}` clears all places.
+
+The result is a new version 1 scene. Each place copy gets the current
+`tokens` count and `detail.initialMarking` array. The input scene does not
+change. Treat frames and token data as read-only: frames share unchanged
+geometry and can share token payloads. Apply the next marking to the
+original scene or the previous frame.
+
+For SVG only, `render_svg(scene, marking=current)` and
+`renderSvg(scene, {marking: current})` call the same scene API. Omit the
+marking to draw the scene as given.
+
+The callout stays on its original place. Its text shows the current count
+and token types, or `• ×0` when empty. Longer text uses a smaller font.
+If the types would need less than six-point text, the card shows only the
+count. The full token data remains in `data-detail`.
+The legend stays as drawn for the original scene, even if a later count
+uses a different symbol. The viewport and all drawing coordinates stay fixed.
+
 ### Layout scene, version 1
 
 [JSON Schema](layout-scene.schema.json) defines the wire format.

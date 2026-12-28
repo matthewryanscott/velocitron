@@ -5,7 +5,7 @@ import re
 from math import floor
 from typing import Any
 
-from .scene import LayoutScene, Record, layout
+from .scene import LayoutScene, MarkingInput, Record, layout, with_marking
 from .util import canonical
 
 INK = "#203650"
@@ -94,8 +94,10 @@ def _glyph(kind: str) -> str:
     return shaft + f'<polygon points="23 8 14 4 16 8 14 12" fill="{color}"/>'
 
 
-def render_svg(scene: LayoutScene) -> str:
-    """Return an SVG document with semantic metadata on each node and arc."""
+def render_svg(scene: LayoutScene, *, marking: MarkingInput | None = None) -> str:
+    """Paint a complete marking without changing the scene geometry or legend."""
+    if marking is not None:
+        scene = with_marking(scene, marking)
     view = scene["viewBox"]
     family = scene["options"].get("fontFamily", "Menlo,Consolas,monospace")
     out = [
@@ -161,9 +163,9 @@ def render_svg(scene: LayoutScene) -> str:
                     for j in range(count):
                         out.append(f'<circle cx="{(2 * j - count + 1) * 4}" r="3"/>')
                 else:
-                    marking = f"×{count}"
-                    fit = _font_size(marking, 22)
-                    out.append(f'<text y="4"{fit}>{marking}</text>')
+                    badge = f"×{count}"
+                    fit = _font_size(badge, 22)
+                    out.append(f'<text y="4"{fit}>{badge}</text>')
                 out.append("</g>")
             else:
                 out.append(f'<rect {_rect(node["box"])} fill="{INK}"/>')

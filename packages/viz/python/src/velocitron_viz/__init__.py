@@ -27,7 +27,14 @@ from .metrics import (
     layout_metrics,
     stamp_arc_ids,
 )
-from .native import LayoutScene, layout, net_to_svg, render_svg, scene_json
+from .native import (
+    LayoutScene,
+    layout,
+    net_to_svg,
+    render_svg,
+    scene_json,
+    with_marking,
+)
 from .render import (
     DETAIL_LEVELS,
     BesidePlacement,
@@ -158,6 +165,7 @@ __all__ = [
     "resolve_fusion_mode",
     "resolve_positions",
     "scene_json",
+    "with_marking",
     "sibling_groups",
     "stamp_arc_ids",
     "text_width",
