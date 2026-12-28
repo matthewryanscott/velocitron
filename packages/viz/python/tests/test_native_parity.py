@@ -8,7 +8,15 @@ from xml.etree import ElementTree
 import pytest
 from jsonschema import Draft202012Validator
 
-from velocitron_viz import Marking, Token, layout, net_to_svg, render_svg, scene_json
+from velocitron_viz import (
+    Marking,
+    Token,
+    layout,
+    net_to_svg,
+    render_svg,
+    scene_json,
+    with_marking,
+)
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "native"
 SCHEMA = Draft202012Validator(
@@ -253,6 +261,7 @@ def test_live_marking_preserves_scene() -> None:
     assert long_type in frame(long_type)
     assert "• ×1 job\u0085</text>" in frame("job\u0085")
 
+    previous = scene
     for count in (0, 1, 3, 4, 10, 0):
         marking = {
             name: [{"type": kind, "data": {"i": i}} for i in range(count)]
@@ -260,8 +269,9 @@ def test_live_marking_preserves_scene() -> None:
             if count
         }
 
-        # when: paint the same scene with a complete marking
-        svg = render_svg(scene, marking=marking)
+        # when: apply a complete marking to the previous frame
+        before = scene_json(previous)
+        updated = with_marking(previous, marking)
 
         # then: only token details, symbols and callout text can differ
         expected = json.loads(original)
@@ -272,7 +282,12 @@ def test_live_marking_preserves_scene() -> None:
             for tag in place["tags"]:
                 if tag["kind"] == "callout":
                     tag["lines"][0]["text"] = f"• ×{count} flag" if count else "• ×0"
-        assert svg == render_svg(expected)
+        assert updated == expected
+        assert scene_json(updated) == scene_json(with_marking(scene, marking))
+        SCHEMA.validate(updated)
+        assert render_svg(updated) == render_svg(scene, marking=marking)
+        assert scene_json(previous) == before
+        previous = updated
         assert scene_json(scene) == original
         assert render_svg(scene) == base
 
@@ -285,7 +300,8 @@ def test_live_marking_keeps_cycle_coordinates() -> None:
     current = Marking({"routed": [Token("token", {})]})
 
     # when: move the token from ready to routed
-    svg = render_svg(scene, marking=current)
+    updated = with_marking(json.loads(scene_json(scene)), current)
+    svg = render_svg(updated)
 
     # then: remove only the token dot and place metadata before comparing geometry
     def geometry(frame: str) -> bytes:
@@ -298,6 +314,10 @@ def test_live_marking_keeps_cycle_coordinates() -> None:
                 group.remove(dot)
         return ElementTree.tostring(root)
 
+    assert updated["arcs"] == scene["arcs"]
+    assert updated["transitions"] == scene["transitions"]
+    assert updated["viewBox"] == scene["viewBox"]
+    assert [p["detail"]["name"] for p in updated["places"] if p["tokens"]] == ["routed"]
     assert svg != base
     assert geometry(svg) == geometry(base)
     assert svg == render_svg(scene, marking={"routed": raw["initialMarking"]["ready"]})

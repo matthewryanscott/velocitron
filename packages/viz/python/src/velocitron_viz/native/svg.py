@@ -2,12 +2,10 @@
 
 import html
 import re
-from collections.abc import Mapping, Sequence
 from math import floor
 from typing import Any
 
-from ..schema import Marking, Token
-from .scene import LayoutScene, Record, layout
+from .scene import LayoutScene, MarkingInput, Record, layout, with_marking
 from .util import canonical
 
 INK = "#203650"
@@ -96,32 +94,10 @@ def _glyph(kind: str) -> str:
     return shaft + f'<polygon points="23 8 14 4 16 8 14 12" fill="{color}"/>'
 
 
-type _Marking = Marking | Mapping[str, Sequence[Record]]
-
-
-def _marked_place(place: Record, marking: _Marking) -> Record:
-    name = place["detail"]["name"]
-    tokens: list[Record] = [
-        {"type": token.type, "data": token.data} if isinstance(token, Token) else token
-        for token in marking.get(name, ())
-    ]
-    detail = {**place["detail"], "initialMarking": tokens}
-    tags: list[Record] = []
-    for tag in place["tags"]:
-        if tag["kind"] == "callout":
-            types = sorted({token["type"] for token in tokens})
-            line = tag["lines"][0]
-            count = f"• ×{len(tokens)}"
-            full = f"{count} {' | '.join(types)}" if types else count
-            # Keep the count if the type list would need less than six-point text.
-            text = full if 3.6 * len(full) <= line["width"] else count
-            tag = {**tag, "lines": [{**line, "text": text}]}
-        tags.append(tag)
-    return {**place, "detail": detail, "tokens": len(tokens), "tags": tags}
-
-
-def render_svg(scene: LayoutScene, *, marking: _Marking | None = None) -> str:
+def render_svg(scene: LayoutScene, *, marking: MarkingInput | None = None) -> str:
     """Paint a complete marking without changing the scene geometry or legend."""
+    if marking is not None:
+        scene = with_marking(scene, marking)
     view = scene["viewBox"]
     family = scene["options"].get("fontFamily", "Menlo,Consolas,monospace")
     out = [
@@ -168,11 +144,8 @@ def render_svg(scene: LayoutScene, *, marking: _Marking | None = None) -> str:
         if "label" in arc:
             _label(out, arc["label"], color)
         out.append("</g>")
-    places = scene["places"]
-    if marking is not None:
-        places = [_marked_place(place, marking) for place in places]
     for kind, nodes in (
-        ("place", places),
+        ("place", scene["places"]),
         ("transition", scene["transitions"]),
     ):
         for node in nodes:

@@ -1,9 +1,10 @@
 """Convert the layout's Cartesian coordinates to a portable, y-down scene."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from math import ceil, floor, hypot
 from typing import Any, NotRequired, TypedDict
 
+from ..schema import Marking, Token
 from . import placement
 from .crossings import decorated_edges
 from .measure import bounds
@@ -27,6 +28,40 @@ class LayoutScene(TypedDict):
 def scene_json(scene: LayoutScene) -> str:
     """Serialize a scene without whitespace or a trailing newline."""
     return canonical(scene)
+
+
+type MarkingInput = Marking | Mapping[str, Sequence[Record]]
+
+
+def _marked_place(place: Record, marking: MarkingInput) -> Record:
+    name = place["detail"]["name"]
+    tokens: list[Record] = [
+        {"type": token.type, "data": token.data} if isinstance(token, Token) else token
+        for token in marking.get(name, ())
+    ]
+    detail = {**place["detail"], "initialMarking": tokens}
+    tags: list[Record] = []
+    for tag in place["tags"]:
+        if tag["kind"] == "callout" and tag["lines"]:
+            types = sorted({token["type"] for token in tokens})
+            line = tag["lines"][0]
+            count = f"• ×{len(tokens)}"
+            full = f"{count} {' | '.join(types)}" if types else count
+            # Keep the count if the type list would need less than six-point text.
+            text = full if 3.6 * len(full) <= line["width"] else count
+            lines = [
+                {**slot, "text": text if i == 0 else ""}
+                for i, slot in enumerate(tag["lines"])
+            ]
+            tag = {**tag, "lines": lines}
+        tags.append(tag)
+    return {**place, "detail": detail, "tokens": len(tokens), "tags": tags}
+
+
+def with_marking(scene: LayoutScene, marking: MarkingInput) -> LayoutScene:
+    """Return a new frame with a complete marking. Unchanged geometry is shared."""
+    places = [_marked_place(place, marking) for place in scene["places"]]
+    return {**scene, "places": places}
 
 
 def _q(value: float) -> float:

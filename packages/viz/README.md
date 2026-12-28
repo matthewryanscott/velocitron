@@ -88,16 +88,38 @@ widths for all families, so installed fonts do not affect coordinates.
 ### Show a run without moving the drawing
 
 Call `layout` once on the original document. Replacing `initialMarking`
-before layout can change where a cycle starts. Instead, reuse the scene:
+before layout can change where a cycle starts. Instead, apply the current
+marking to the scene. Any renderer can use the resulting frame.
 
-- Python: `render_svg(scene, marking=current)` accepts an engine `Marking`
-  or a JSON marking (place names to arrays of token objects).
-- TypeScript: `renderSvg(scene, {marking: current})` accepts a `Marking`.
+```python
+from velocitron_viz import with_marking
 
-Pass a complete, validated marking. An omitted place is empty, so `{}`
-clears all places. Omit the option to draw the original scene. Neither
-call changes the scene. Every copy shows the same tokens. In the SVG,
-`data-detail.initialMarking` on each place describes the displayed tokens.
+frame = with_marking(scene, current)
+encoded = scene_json(frame)
+svg = render_svg(frame)
+```
+
+```ts
+import {withMarking} from "@velocitron/viz";
+
+const frame = withMarking(scene, current);
+const encodedFrame = sceneJson(frame);
+const frameSvg = renderSvg(frame);
+```
+
+Pass a complete, validated marking. Python accepts an engine `Marking`
+or a JSON marking (place names to arrays of token objects). TypeScript
+accepts a `Marking`. An omitted place is empty, so `{}` clears all places.
+
+The result is a new version 1 scene. Each place copy gets the current
+`tokens` count and `detail.initialMarking` array. The input scene does not
+change. Treat frames and token data as read-only: frames share unchanged
+geometry and can share token payloads. Apply the next marking to the
+original scene or the previous frame.
+
+For SVG only, `render_svg(scene, marking=current)` and
+`renderSvg(scene, {marking: current})` call the same scene API. Omit the
+marking to draw the scene as given.
 
 The callout stays on its original place. Its text shows the current count
 and token types, or `• ×0` when empty. Longer text uses a smaller font.

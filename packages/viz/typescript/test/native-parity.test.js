@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 
-import {layout, netToSvg, renderSvg, sceneJson} from "../dist/index.js";
+import {layout, netToSvg, renderSvg, sceneJson, withMarking} from "../dist/index.js";
 
 const fixtures = new URL("../../fixtures/native/", import.meta.url);
 const cases = JSON.parse(readFileSync(new URL("cases.json", fixtures), "utf8"));
@@ -171,12 +171,14 @@ test("live markings keep every copy, callout and legend in the original scene", 
   assert.ok(frame(longType).includes(longType));
   assert.ok(frame("job\u0085").includes("• ×1 job\u0085</text>"));
 
+  let previous = scene;
   for (const count of [0, 1, 3, 4, 10, 0]) {
     const seed = Array.from({length: count}, (_, i) => ({type: "job", data: {i}}));
     const marking = count ? {seed, power: seed.map(({data}) => ({type: "flag", data}))} : {};
 
-    // when: paint the same scene with a complete marking
-    const svg = renderSvg(scene, {marking});
+    // when: apply a complete marking to the previous frame
+    const before = sceneJson(previous);
+    const updated = withMarking(previous, marking);
 
     // then: only token details, symbols and callout text can differ
     const expected = JSON.parse(original);
@@ -188,7 +190,11 @@ test("live markings keep every copy, callout and legend in the original scene", 
         if (tag.kind === "callout") tag.lines[0].text = count ? `• ×${count} flag` : "• ×0";
       }
     }
-    assert.equal(svg, renderSvg(expected));
+    assert.equal(sceneJson(updated), sceneJson(expected));
+    assert.equal(sceneJson(updated), sceneJson(withMarking(scene, marking)));
+    assert.equal(renderSvg(updated), renderSvg(scene, {marking}));
+    assert.equal(sceneJson(previous), before);
+    previous = updated;
     assert.equal(sceneJson(scene), original);
     assert.equal(renderSvg(scene), base);
   }
@@ -201,10 +207,17 @@ test("moving a token around a cycle keeps the original coordinates", () => {
   const base = renderSvg(scene);
 
   // when: move the token from ready to routed
-  const svg = renderSvg(scene, {marking: {routed: raw.initialMarking.ready}});
+  const marking = {routed: raw.initialMarking.ready};
+  const updated = withMarking(JSON.parse(sceneJson(scene)), marking);
+  const svg = renderSvg(updated);
 
   // then: remove only the token dot and metadata before comparing geometry
   const geometry = frame => frame.replaceAll(/ data-detail="[^"]*"/g, "").replace('<circle cx="0" r="3"/>\n', "");
+  assert.deepEqual(updated.arcs, scene.arcs);
+  assert.deepEqual(updated.transitions, scene.transitions);
+  assert.deepEqual(updated.viewBox, scene.viewBox);
+  assert.deepEqual(updated.places.filter(p => p.tokens).map(p => p.detail.name), ["routed"]);
+  assert.equal(svg, renderSvg(scene, {marking}));
   assert.notEqual(svg, base);
   assert.equal(geometry(svg), geometry(base));
 });
