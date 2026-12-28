@@ -104,8 +104,11 @@ Draw `arrow` as a polygon or an open inhibitor circle. Arc kinds are
 
 Place circles carry a token count and separate `copy` and `fusion` flags.
 Transition ports pair a point with a zero-based index into `arcs`.
-For each label, center each line at `x` on baseline `y` and fit it to
-`width`. Names use 11-point bold text. Other lines use 10-point text.
+Center each line at `x` on baseline `y`. Names use 11-point bold text.
+Other lines use 10-point text. `width` is a layout estimate, not a target
+for stretching the glyphs. For compact labels and large token counts,
+reduce the font size if the estimated text width (0.6 em per character)
+exceeds the available space. Actual text bounds depend on the viewer’s font.
 Node `tags` hold type and guard labels or a marking card with a leader.
 The inscription style labels every arc. The callout style selects a place
 by token count and space for the card.

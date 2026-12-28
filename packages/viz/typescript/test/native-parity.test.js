@@ -89,7 +89,7 @@ for (const {name, options, resolvedRouting, legendKinds, sceneSha256, svgSha256}
       .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
     assert.ok(svg.includes(`font-family="${escaped}"`));
     for (const [tag] of svg.matchAll(/<text\b[^>]*>/g)) {
-      assert.match(tag, / textLength="[\d.]+" lengthAdjust="spacingAndGlyphs"/);
+      assert.doesNotMatch(tag, / (?:textLength|lengthAdjust)=/);
     }
     for (const other of [repeat, reordered]) {
       assert.equal(sceneJson(other), text);
@@ -134,3 +134,19 @@ for (const mode of ["read", "inhibit"]) {
     assert.equal(scene.options.routing, "rounded-ortho");
   });
 }
+
+test("compact text keeps glyph proportions", () => {
+  // given: a compact name and a count wider than the place interior
+  const scene = layout(JSON.parse(readFileSync(new URL("shallow_crossing.json", fixtures), "utf8")));
+  const place = scene.places[0];
+  Object.assign(place.label.lines[0], {text: "gate", width: 21.2});
+  place.tokens = 1234;
+
+  // when: render the scene without measuring an installed font
+  const svg = renderSvg(scene);
+
+  // then: both labels use smaller fonts without scaling individual glyphs
+  assert.match(svg, /<text [^>]*font-size="8\.8">gate<\/text>/);
+  assert.match(svg, /<text [^>]*font-size="7\.3">×1234<\/text>/);
+  assert.doesNotMatch(svg, / (?:textLength|lengthAdjust)=/);
+});

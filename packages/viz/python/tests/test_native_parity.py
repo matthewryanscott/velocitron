@@ -95,8 +95,8 @@ def test_native_parity(case: dict[str, Any]) -> None:
     drawing = root.find("{*}g")
     assert drawing is not None and drawing.get("font-family") == family
     for line in drawing.iter("{http://www.w3.org/2000/svg}text"):
-        assert float(line.attrib["textLength"]) > 0
-        assert line.get("lengthAdjust") == "spacingAndGlyphs"
+        assert "textLength" not in line.attrib
+        assert "lengthAdjust" not in line.attrib
     legend = drawing.find("./*[@class='legend']")
     if options.get("legend"):
         assert "legend" in scene
@@ -115,7 +115,7 @@ def test_native_parity(case: dict[str, Any]) -> None:
             assert line.text == label["text"] == labels[item["kind"]]
             if item["kind"] == "count":
                 assert group.findtext("{*}g/{*}text") == "×n"
-            assert float(line.attrib["textLength"]) == label["width"]
+            assert label["width"] > 0
             assert float(line.attrib["x"]) == label["x"]
             assert float(line.attrib["y"]) == label["y"]
         if case["name"] == "ladder_cookie_vending":
@@ -208,3 +208,24 @@ def test_scene_schema_rejects_invalid_legend_and_font() -> None:
     assert not SCHEMA.is_valid({**scene, "legend": {**legend, "items": [bad_item]}})
     assert not SCHEMA.is_valid({**scene, "legend": {**legend, "items": [bad_glyph]}})
     assert not SCHEMA.is_valid({**scene, "options": bad_font})
+
+
+def test_compact_text_keeps_glyph_proportions() -> None:
+    # given: a compact name and a count wider than the place interior
+    scene = layout(json.loads((FIXTURES / "shallow_crossing.json").read_bytes()))
+    place = scene["places"][0]
+    place["label"]["lines"][0].update(text="gate", width=21.2)
+    place["tokens"] = 1234
+
+    # when: render the scene without measuring an installed font
+    root = ElementTree.fromstring(render_svg(scene))
+
+    # then: both labels use smaller fonts without scaling individual glyphs
+    lines = {
+        line.text: line.attrib for line in root.iter("{http://www.w3.org/2000/svg}text")
+    }
+    assert lines["gate"]["font-size"] == "8.8"
+    assert lines["×1234"]["font-size"] == "7.3"
+    for text in ("gate", "×1234"):
+        assert "textLength" not in lines[text]
+        assert "lengthAdjust" not in lines[text]

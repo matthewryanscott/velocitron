@@ -233,7 +233,7 @@
     },
     "line": {
       "additionalProperties": false,
-      "description": "Center the text at x on baseline y and fit it to width.",
+      "description": "Center the text at x on baseline y. Width estimates the available space. Preserve glyph proportions.",
       "properties": {
         "text": {
           "type": "string"

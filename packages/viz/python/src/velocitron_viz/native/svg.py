@@ -2,6 +2,7 @@
 
 import html
 import re
+from math import floor
 from typing import Any
 
 from .scene import LayoutScene, Record, layout
@@ -36,10 +37,18 @@ def _path(commands: list[list[Any]]) -> str:
     return " ".join(op + _numbers(coords) for op, *coords in commands)
 
 
-def _text(line: Record) -> str:
+def _font_size(text: str, width: float, size: int = 10) -> str:
+    # Layout reserves 0.6 em per character. Reduce compact lines in tenths of a point.
+    if not text or width >= 6 * size * len(text) / 10:
+        return ""
+    fitted = floor(width * 100 / (6 * len(text))) / 10
+    return f' font-size="{canonical(fitted)}"'
+
+
+def _text(line: Record, size: int = 10) -> str:
+    fit = _font_size(line["text"], line["width"], size)
     return (
-        f'<text x="{canonical(line["x"])}" y="{canonical(line["y"])}" '
-        f'textLength="{canonical(line["width"])}" lengthAdjust="spacingAndGlyphs">'
+        f'<text x="{canonical(line["x"])}" y="{canonical(line["y"])}"{fit}>'
         f"{escape(line['text'])}</text>"
     )
 
@@ -55,7 +64,7 @@ def _label(out: list[str], label: Record, color: str) -> None:
             f'<rect {_rect(label["box"])} rx="6" fill="#eaf8f5" stroke="#70ada1"/>'
         )
     for line in label["lines"]:
-        out.append(_text(line))
+        out.append(_text(line, 11 if kind == "name" else 10))
     out.append("</g>")
 
 
@@ -74,7 +83,7 @@ def _glyph(kind: str) -> str:
     if kind == "token":
         return f'<circle cx="12" cy="8" r="3" fill="{TEAL}"/>'
     if kind == "count":
-        return f'<text x="12" y="12" fill="{TEAL}" textLength="12" lengthAdjust="spacingAndGlyphs">×n</text>'
+        return f'<text x="12" y="12" fill="{TEAL}">×n</text>'
     color, dash = ARCS[kind]
     shaft = f'<path d="M1 8 H17" stroke="{color}"{dash} stroke-width="1.6"/>'
     if kind == "inhibit":
@@ -152,9 +161,9 @@ def render_svg(scene: LayoutScene) -> str:
                     for j in range(count):
                         out.append(f'<circle cx="{(2 * j - count + 1) * 4}" r="3"/>')
                 else:
-                    out.append(
-                        f'<text y="4" textLength="{min(22, 6 * len(str(count)) + 6)}" lengthAdjust="spacingAndGlyphs">×{count}</text>'
-                    )
+                    marking = f"×{count}"
+                    fit = _font_size(marking, 22)
+                    out.append(f'<text y="4"{fit}>{marking}</text>')
                 out.append("</g>")
             else:
                 out.append(f'<rect {_rect(node["box"])} fill="{INK}"/>')

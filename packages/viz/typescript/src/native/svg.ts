@@ -22,8 +22,17 @@ function path(commands: Command[]): string {
   return commands.map(([op, ...coords]) => op + coords.join(" ")).join(" ");
 }
 
-function text(line: Label["lines"][number]): string {
-  return `<text x="${line.x}" y="${line.y}" textLength="${line.width}" lengthAdjust="spacingAndGlyphs">${escape(line.text)}</text>`;
+function fontSize(value: string, width: number, size = 10): string {
+  // Layout reserves 0.6 em per character. Reduce compact lines in tenths of a point.
+  const length = [...value].length;
+  if (!length || width >= 6 * size * length / 10) return "";
+  const fitted = Math.floor(width * 100 / (6 * length)) / 10;
+  return ` font-size="${fitted}"`;
+}
+
+function text(line: Label["lines"][number], size = 10): string {
+  const fit = fontSize(line.text, line.width, size);
+  return `<text x="${line.x}" y="${line.y}"${fit}>${escape(line.text)}</text>`;
 }
 
 function label(out: string[], item: Label, color: string): void {
@@ -34,7 +43,7 @@ function label(out: string[], item: Label, color: string): void {
     out.push(`<path d="M${start.join(" ")} L${end.join(" ")}" stroke="#559a8e"/>`);
     out.push(`<rect ${rect(item.box)} rx="6" fill="#eaf8f5" stroke="#70ada1"/>`);
   }
-  for (const line of item.lines) out.push(text(line));
+  for (const line of item.lines) out.push(text(line, item.kind === "name" ? 11 : 10));
   out.push("</g>");
 }
 
@@ -51,7 +60,7 @@ function glyph(kind: LegendItem["kind"]): string {
   }
   if (kind === "transition") return `<rect x="9" y="1" width="6" height="14" fill="${INK}"/>`;
   if (kind === "token") return `<circle cx="12" cy="8" r="3" fill="${TEAL}"/>`;
-  if (kind === "count") return `<text x="12" y="12" fill="${TEAL}" textLength="12" lengthAdjust="spacingAndGlyphs">×n</text>`;
+  if (kind === "count") return `<text x="12" y="12" fill="${TEAL}">×n</text>`;
   const [color, dash] = ARCS[kind];
   const shaft = `<path d="M1 8 H17" stroke="${color}"${dash} stroke-width="1.6"/>`;
   if (kind === "inhibit") {
@@ -109,7 +118,8 @@ export function renderSvg(scene: LayoutScene): string {
         if (count <= 3) {
           for (let j = 0; j < count; j++) out.push(`<circle cx="${(2*j-count+1)*4}" r="3"/>`);
         } else {
-          out.push(`<text y="4" textLength="${Math.min(22, 6 * String(count).length + 6)}" lengthAdjust="spacingAndGlyphs">×${count}</text>`);
+          const marking = `×${count}`;
+          out.push(`<text y="4"${fontSize(marking, 22)}>${marking}</text>`);
         }
         out.push("</g>");
       } else {
